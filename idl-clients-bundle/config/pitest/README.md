@@ -1061,8 +1061,8 @@ Age alone is not a reason to switch, so each was confirmed against chain:
 The on-chain IDL remains the default unless a replacement is independently
 verified. Kamino Vaults moved off it on 2026-10-01, when the document published
 with a deploy described a later build; see "Kamino Vaults: `"deployed": "vcs"`"
-below. Jupiter Swap remains on chain with a document ahead of its executable,
-described below.
+below. Jupiter Swap kept its on-chain IDL when the November 25 publication
+preceded the November 30 deploy, as described below.
 
 **Switching `squads.v4` drops four generated types**, three of which were
 duplicates the on-chain IDL carried alongside the names the program actually uses:
@@ -1083,18 +1083,14 @@ already accepted and the earlier document lacked: tags 211 `HyloRouterV2` and
 boolean byte. The generated reader, which returned null for them, now decodes
 them.
 
-The same document declares seven encodings the executable does not accept,
-tags 214 `ObsidianV2` to 220 `LendReferralRedeemToFToken`. The image holds the
-names of 211 to 213 and none of those seven, and in unsigned simulations at
-slots 473908114 to 473908170 a one-step `route_v2` built by the generated
-client reaches account counting for 211 to 213 and fails argument
-deserialization (102) for 214 to 220, as it does for the undeclared 221. The
-client follows the published IDL, so it builds routes through those seven that
-the program refuses until Jupiter deploys them.
-
-For 211 to 213, account conventions and successful execution remain
-unverified: parser acceptance alone does not prove execution support.
-`main_net_programs.json` records both against the deploy.
+That executable rejected seven more encodings in the same document, tags 214
+`ObsidianV2` to 220 `LendReferralRedeemToFToken`. In unsigned simulations at
+slots 473908114 to 473908170, a one-step `route_v2` built by the generated
+client reached account counting for 211 to 213 and failed argument
+deserialization (102) for 214 to 220. The November 30 upgrade at slot
+475802870 accepted all seven encodings. The Jupiter Swap review in
+[`main_net_programs.json`](../../../main_net_programs.json) records which
+routes were also observed executing on mainnet.
 
 #### Phoenix Ember: upstream IDL corrections adopted (2026-11-10)
 
