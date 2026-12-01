@@ -46,8 +46,7 @@ current configuration when this registry was written.
 The `hardening {}` block of `idl-clients-bundle/build.gradle.kts` is the authoritative
 declaration of each suite's targets, exclusions, tests and mutators; this is the reading guide.
 Every suite targets a package wildcard with exclusions, never an allowlist, so a new hand-written
-class is mutated by default. The split into three suites means the final mutation gate before a
-push runs only the suites the unpushed range can reach. It does not change coverage:
+class is mutated by default. The split into three suites does not change coverage:
 `pitestClients` is a catch-all by exclusion, taking every hand-written class the other two do not.
 Each suite's own section says what it mutates and which tests it runs.
 

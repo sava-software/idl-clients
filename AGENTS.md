@@ -668,8 +668,8 @@ that is the half `GroundTruth.java` covers for programs whose Rust it can read, 
 Token 2022 is not one of them. The `.java` ones run straight
 from source (`java tools/GroundTruth.java`) and are deliberately not Gradle
 modules, so they stay out of the build, the publish, and
-`mutationOwnershipAudit`. None is wired into Gradle or CI —
-`hardeningCertify` is the release gate; they are investigative aids whose output
+`mutationOwnershipAudit`. None is wired into Gradle or CI;
+they are investigative aids whose output
 needs triage, except that what the `*-vectors.mjs` scripts write are committed
 fixtures and so are checked on every build. `GroundTruth.java` and those vectors are
 also part of what carries the correctness of the generated `**.gen.*` code the mutation
@@ -781,30 +781,16 @@ policy, and `hardeningHelp` is the task reference.
 **Suites and what they own.** `pitestSpl` (idl-clients-spl) and `pitestOrca`,
 `pitestScope`, `pitestClients` (idl-clients-bundle). `clients` is a catch-all by
 exclusion, so a new hand-written class lands in some suite by default rather
-than being silently skipped. Reachability decides which to run, not file paths:
-editing an API also owes any suite — including one in a dependent module —
-whose mutated code calls it. Test-only edits owe the suites whose mutated code
-those tests exercise. Doc and comment changes owe no suite. A
-build-script change owes one only when it changes what PIT is given: here, a
-`hardening {}` block, a dependency or the Java version (`gradle/sava.properties`
-pins the BOM and the Java version), or a sava-build bump whose changed files
-touch the PIT task or what PIT is given, as the compare's file list and the
-patches of its build files (`build.gradle.kts`, `gradle/libs.versions.toml`)
-and of the plugin's source (`src/main/`) show. How a source hunk is read is
-HARDENING.md's to say ("Lifecycle"), not this file's, and a bump that reading
-does not clear owes every suite once, at the range's gate.
+than being silently skipped.
 
 **Suite totals are the build's to print**, not this file's: every
 `pitest<Suite>` run ends by printing what the suite detected and what survived,
 and the accepted rows under each family label, and `pitest<Suite>Debt` reads
 the latest full report without running PIT.
 
-**Who owns certification.** CI runs `check`, which includes no mutation suite.
-`:hardeningCertifyAll` (the root manifest over both modules' receipts) and a
-local `fuzzAll` per module are therefore release-checklist items here, not CI's,
-and so is `verificationKeyStatus` from the root, which HARDENING.md names before
-a release wherever a dependency verification policy is committed and which
-`check` never runs, since it asks the key servers. So is the module-directive
+**Release checklist.** `:hardeningCertifyAll` (the root manifest over both
+modules' receipts), a local `fuzzAll` per module and `verificationKeyStatus`
+from the root are release-checklist items here. So is the module-directive
 scope check, `./gradlew --no-daemon -PdependencyAudit checkModuleDirectivesScope`,
 before a release PR is merged: it fails on a `requires` that should be `requires
 transitive` or on a library a module requires and never uses, and since

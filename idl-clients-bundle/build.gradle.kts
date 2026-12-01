@@ -134,11 +134,10 @@ val zeroCopyLayoutAudit = tasks.register<Test>("zeroCopyLayoutAudit") {
 tasks.check { dependsOn(zeroCopyLayoutAudit) }
 
 hardening {
-  // Suites are split so the mutation gate owed before a push runs only the
-  // suites a range can reach, not for coverage: 'clients' is a catch-all by
-  // exclusion, so a new hand-written class lands in some suite by default. The
-  // shared exclusions drop generated code (owned by idl-src-gen) and the test/fuzz
-  // sources sharing the recompiled root.
+  // Suites are split for inner-loop speed, not for coverage: 'clients' is a
+  // catch-all by exclusion, so a new hand-written class lands in some suite by
+  // default. The shared exclusions drop generated code (owned by idl-src-gen)
+  // and the test/fuzz sources sharing the recompiled root.
   val notMutated = listOf(
     "software.sava.idl.clients.*.gen.*",
     "software.sava.idl.clients.*Test*",
