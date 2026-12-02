@@ -233,7 +233,9 @@
           "excludeTypes": [
             "DatedPrice"
           ],
-          "explicitRules": []
+          "explicitRules": [
+            {"refType": "OraclePrices", "localType": "OraclePrices", "srcMismatch": "KEEP_REF"}
+          ]
         }
       ],
       "review": {
