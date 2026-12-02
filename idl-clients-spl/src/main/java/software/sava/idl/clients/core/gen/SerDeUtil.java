@@ -445,6 +445,53 @@ public final class SerDeUtil {
     return prefixBytes + lenArray(array);
   }
 
+  /// @throws IllegalArgumentException if a presence tag is neither 0 nor 1
+  public static byte[][] readOptionalbyteVectorArray(final int prefixBytes,
+                                                     final int optionalBytes,
+                                                     final int fixedLength,
+                                                     final byte[] data,
+                                                     final int offset) {
+    final int len = readLen(prefixBytes, data, offset);
+    final var result = new byte[len][];
+    int i = offset + prefixBytes;
+    for (int e = 0; e < len; ++e) {
+      final boolean present = isPresent(optionalBytes, data, i);
+      i += optionalBytes;
+      if (present) {
+        final var element = new byte[fixedLength];
+        i += readArray(element, data, i);
+        result[e] = element;
+      }
+    }
+    return result;
+  }
+
+  public static int writeOptionalVectorArrayChecked(final int prefixBytes,
+                                                    final int optionalBytes,
+                                                    final byte[][] array,
+                                                    final int fixedLength,
+                                                    final byte[] data,
+                                                    final int offset) {
+    writeVal(prefixBytes, array.length, data, offset);
+    int i = offset + prefixBytes;
+    for (final var a : array) {
+      writeVal(optionalBytes, a == null ? 0 : 1, data, i);
+      i += optionalBytes;
+      if (a != null) {
+        i += writeArrayChecked(a, fixedLength, data, i);
+      }
+    }
+    return i - offset;
+  }
+
+  public static int lenOptionalVectorArray(final int prefixBytes, final int optionalBytes, final byte[][] array) {
+    int len = prefixBytes;
+    for (final var a : array) {
+      len += a == null ? optionalBytes : optionalBytes + lenArray(a);
+    }
+    return len;
+  }
+
   // Strings
   //
   // Borsh strings are UTF-8 on the wire, matching Rust `String`. Readers reject bytes
