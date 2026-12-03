@@ -7,8 +7,6 @@ nobody took. The standing disagreements live beside this file, at its name with 
 before the extension. Ordered by program and channel, and carrying no timestamp, so
 consecutive runs are worth diffing against each other.
 
-== Movement (2) ==
+== Movement (0) ==
 
-Jupiter Borrow: the vcsHead IDL at github:jup-ag/jupiter-lend@main/target/idl/vaults.json appeared since the last generation
-
-Jupiter Lend: the vcsHead IDL at github:jup-ag/jupiter-lend@main/target/idl/lending.json appeared since the last generation
+Nothing moved since the last generation.
