@@ -144,13 +144,13 @@ public final class SerDeUtil {
           prefixBytes, offset, -remaining, data.length - offset
       ));
     }
-    final int len = val(prefixBytes, data, offset);
+    final long len = prefixBytes == Long.BYTES ? ByteUtil.getInt64LE(data, offset) : val(prefixBytes, data, offset);
     if (len < 0 || len > remaining) {
       throw new IndexOutOfBoundsException(String.format(
           "Length prefix %d exceeds the %d bytes remaining.", len, remaining
       ));
     }
-    return len;
+    return (int) len;
   }
 
   /// Writes a length prefix the way [#readLen(int,byte\[\],int)] reads it, refusing a value
@@ -189,7 +189,7 @@ public final class SerDeUtil {
   ///
   /// @throws IllegalArgumentException if the tag is neither 0 nor 1
   private static boolean present(final int optionalBytes, final byte[] data, final int offset) {
-    final int tag = val(optionalBytes, data, offset);
+    final long tag = optionalBytes == Long.BYTES ? ByteUtil.getInt64LE(data, offset) : val(optionalBytes, data, offset);
     if (tag < 0 || tag > 1) {
       throw new IllegalArgumentException(String.format(
           "Invalid presence tag %d; a %d byte option tag is 0 or 1.", tag, optionalBytes
