@@ -3083,11 +3083,25 @@ public final class SerDeUtil {
                                                 final int offset) {
     int o = offset;
     for (int i = 0; i < result.length; ++i) {
-      final var instance = factory.read(data, o);
+      final var instance = knownElement(factory.read(data, o), i, result.length, data, o);
       result[i] = instance;
       o += instance.l();
     }
     return o - offset;
+  }
+
+  private static <T extends SerDe> T knownElement(final T element,
+                                                  final int index,
+                                                  final int count,
+                                                  final byte[] data,
+                                                  final int offset) {
+    if (element == null) {
+      throw new IllegalStateException(String.format(
+          "Element %d of %d at offset %d is not one this reader knows (leading byte %s), so the elements after it cannot be located.",
+          index, count, offset, offset < data.length ? String.format("0x%02x", data[offset] & 0xFF) : "past the end"
+      ));
+    }
+    return element;
   }
 
   public static <T extends SerDe> int readArray(final T[][] result,
@@ -3327,7 +3341,7 @@ public final class SerDeUtil {
     final int len = readLen(prefixBytes, data, offset);
     final var result = new ArrayList<T>(len);
     for (int i = 0, o = offset + prefixBytes; i < len; ++i) {
-      final var instance = factory.read(data, o);
+      final var instance = knownElement(factory.read(data, o), i, len, data, o);
       result.add(instance);
       o += instance.l();
     }

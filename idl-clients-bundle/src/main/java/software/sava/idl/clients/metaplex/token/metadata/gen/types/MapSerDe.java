@@ -56,6 +56,12 @@ final class MapSerDe {
       final var key = SerDeUtil.decodeString(data, i, keyLen);
       i += keyLen;
       final var value = factory.read(data, i);
+      if (value == null) {
+        throw new IllegalStateException(String.format(
+            "The value of entry %d of %d (key %s) at offset %d is not one this reader knows (leading byte %s), so the entries after it cannot be located.",
+            e, numEntries, key, i, i < data.length ? String.format("0x%02x", data[i] & 0xFF) : "past the end"
+        ));
+      }
       putOnce(map, key, value);
       i += value.l();
     }
