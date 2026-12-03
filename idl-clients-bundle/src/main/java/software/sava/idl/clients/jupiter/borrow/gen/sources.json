@@ -8,7 +8,13 @@
   "programDataPayloadLength": 2187996,
   "channels": {
     "vcs": {
-      "origin": "https://raw.githubusercontent.com/jup-ag/jupiter-lend/refs/heads/main/target/idl/vaults.json",
+      "origin": "github:jup-ag/jupiter-lend@main#0ab370a0dff439ff895bb8e78f085ec9bb11b168/target/idl/vaults.json",
+      "hash": "27c55c97c94dd3b60cb6c2e9f85b166cc1d126898d2a8abb949db58cbc5ce834",
+      "matchesDeployed": true,
+      "verbatim": "idl.json"
+    },
+    "vcsHead": {
+      "origin": "github:jup-ag/jupiter-lend@main/target/idl/vaults.json",
       "hash": "27c55c97c94dd3b60cb6c2e9f85b166cc1d126898d2a8abb949db58cbc5ce834",
       "matchesDeployed": true,
       "verbatim": "idl.json"
