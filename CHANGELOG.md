@@ -138,7 +138,9 @@
 
 * **idl:** Sync Jupiter Lend and Borrow IDLs to align with on-chain changes ([a6e0180](https://github.com/sava-software/idl-clients/commit/a6e0180c736f69f4ac80c21ca932692cfac544a2))
 * **idl:** Sync Jupiter Swap IDL to include new ZeroFiSwapV3 and associated account programs ([2e3589f](https://github.com/sava-software/idl-clients/commit/2e3589fe7cce4a075dde04ff6bb74b6d4846d689))
+  * Correction (2026-12-02): `JupiterProgram.createIdempotentAssociatedTokenAccount` and `createIdempotentAssociatedTokenAccountKeys` take `associatedTokenProgramKey` as the fifth account, between `mintKey` and `systemProgramKey`, following Jupiter's republished IDL, so a call to the expanded builder stops compiling until that key is added. Code that builds its own `List<AccountMeta>` gets no compile error and must insert the associated token program at index 4: the seven-account list fails with NotEnoughAccountKeys against the program as deployed since 2026-10-08.
 * **idl:** Sync NT Bundle IDL to include new events and types ([74ab019](https://github.com/sava-software/idl-clients/commit/74ab0191bea5b6b9bfd7aa96189702550ecfc551))
+  * Correction (2026-12-02): this release generated Neutral Trade from SDK changes the program had not deployed. `NtbundleProgram.applyFeesToTokenizedDepositor`, `initializeTokenizedBundleDepositor`, `instantMintBundleTokens`, `requestTokenWithdrawal`, `setIssuanceFee` and `setMintCapPerCycle` failed every call with 101 InstructionFallbackNotFound, and the fields this release carved out of padding, `Bundle`'s `issuanceFeeBps`, `lastManagementFeeChangeTimestamp`, `managementFeeVersion` and `performanceFeeVersion` and `UserBundleAccount`'s `performanceFeeVersion`, `performanceFeeResetPending` and `managementFeeVersion`, read zero; both records' constructors gained those components. 25.19.12 withdrew all of it. The program has dispatched the six instructions since its upgrade at slot 462411030 (2026-10-28), and 25.19.14 brought them back exactly as this release had them.
 * **idl:** Sync Phoenix Perpetuals and Jupiter Lend IDLs to deployed binaries ([92635dd](https://github.com/sava-software/idl-clients/commit/92635dd33ed01be5e575068947170debec7a477c))
 
 
@@ -183,6 +185,7 @@
 * **kamino-vaults:** the factories' return type changed, so code compiled against an earlier release that calls KaminoVaultsClient.createClient must be recompiled. Its source does not need to change.
 * **kamino-vaults:** VaultState's canonical constructor takes permissioningAuthority between rewardInfo and padding3, PADDING_3_LEN is 230 and PADDING_3_OFFSET moved from 58840 to 58872, where PERMISSIONING_AUTHORITY_OFFSET now is 58840. Code that constructs a VaultState must pass the new component.
 * **jupiter:** the instructions `withdraw_token_account_excess_lamports` and `create_idempotent_associated_token_account` were removed from the deployed IDL. Ensure to update any processes relying on these instructions.
+  * Correction (2026-12-02): nothing was removed. This release added the `withdrawTokenAccountExcessLamports` (operator-only) and `createIdempotentAssociatedTokenAccount` builders to `JupiterProgram`, following Jupiter's IDL, which went from 17 to 19 instructions, and changed no existing builder. `Swap` gained `Memefun` and `HumidiFiRouterV3` and `CandidateSwap` gained `HumidiFiRouterV3`, so an exhaustive switch over either needs the new cases. The seven-account `createIdempotentAssociatedTokenAccount` shipped here and in 25.19.10 fails with NotEnoughAccountKeys against the program as deployed since 2026-10-08; 25.19.11 and later pass the eight accounts it requires.
 
 ### Features
 
@@ -456,6 +459,7 @@
 ### Bug Fixes
 
 * **deps:** upgrade Solana BOM to 25.28.0 and build plugins to 21.5.6 ([d8bea34](https://github.com/sava-software/idl-clients/commit/d8bea345f53721abfb91a45cf4fc4d1ebc266829))
+  * Correction (2026-12-02): this release also dropped Jupiter Borrow's `VaultsProgram.liquidateDex` and `liquidatePerfectDex` (package `software.sava.idl.clients.jupiter.borrow.gen`), with their keys methods, discriminators and IxData records, although the program and its IDL kept both: the generator skipped every instruction over 64 account slots, and vaults 0.1.5 grew these two from 63 to 67. They are missing from 25.18.0 through 25.19.11 and back in 25.19.12, where each takes four account parameters 25.17.0's did not: `supplyDexDexRecipientToken0AccountKey`, `supplyDexDexRecipientToken1AccountKey`, `borrowDexDexRecipientToken0AccountKey` and `borrowDexDexRecipientToken1AccountKey`.
 * Expand scope and orca tests. ([9835772](https://github.com/sava-software/idl-clients/commit/9835772922f71b72152a2cdb5c96f77dd2c1b583))
 * **gen-src:** Regenerate with fixed string length reporting. ([7229564](https://github.com/sava-software/idl-clients/commit/7229564b196bd40ff9e7c2cdb8164f1c08007cca))
 * **idl-clients-spl:** LockUp epoch and durable-nonce serialization ([8e6a742](https://github.com/sava-software/idl-clients/commit/8e6a7424fdb76633736907441ccc4388175b3006))
