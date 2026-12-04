@@ -3,7 +3,7 @@
 # beside it. The script is vendored from sava-software/idl-src-gen `consumer/`, which is
 # canonical — it lives beside the serializer whose output it greps — and the drift step
 # below is what keeps this copy honest. It began repo-local, on the premise that no
-# other consumer of idl-src-gen commits a movement report; glam-sdk-java becoming the
+# other consumer of idl-src-gen commits a movement report; another consumer becoming the
 # second one is what falsified that premise and moved the canonical copy upstream.
 #
 # On push, not on pull_request. Work lands on main directly here; the only pull requests
