@@ -788,11 +788,15 @@ than being silently skipped.
 and the accepted rows under each family label, and `pitest<Suite>Debt` reads
 the latest full report without running PIT.
 
-**Release checklist.** `:hardeningCertifyAll` (the root manifest over both
-modules' receipts), a local `fuzzAll` per module and `verificationKeyStatus`
-from the root are release-checklist items here. So is the module-directive
-scope check, `./gradlew --no-daemon -PdependencyAudit checkModuleDirectivesScope`,
-before a release PR is merged: it fails on a `requires` that should be `requires
+**Release checklist.** Other people consume idl-clients' releases, so each
+release pull request waits for these local runs before it is merged, and no
+workflow runs any of them: `:hardeningCertifyAll` (the root manifest over both
+modules' receipts), a local `fuzzAll` per module, `verificationKeyStatus` from
+the root, idl-src-gen's release checklist, passed at the commit the last
+scheduled generation checked out (its run log names it), and the module-directive
+scope check,
+`./gradlew --no-daemon -PdependencyAudit checkModuleDirectivesScope`, which
+fails on a `requires` that should be `requires
 transitive` or on a library a module requires and never uses, and since
 sava-build 21.8.8 `check` runs it only under that property, which no CI job
 passes. The first two refuse, once
@@ -817,7 +821,7 @@ and a blank value clears an inherited override.
 
 **ArcMutate is active.** A root `arcmutate-licence.txt` (**tracked** — a
 `!/arcmutate-licence.txt` re-include in `.gitignore` keeps it in the tree on
-purpose, so CI and anyone who clones can run the suites without a secret. It is
+purpose, so anyone who clones can run the suites without a secret. It is
 an `OSSS` open-source licence scoped to `software.sava.*`, grants access to
 nothing, and is not a credential — leave it committed) puts
 `com.arcmutate:base` on the PIT toolchain for all four suites, so the licensed

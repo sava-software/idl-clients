@@ -92,8 +92,10 @@ Central only by dispatch.
 ## Run a release
 
 1. Select an existing, published GitHub release tag and review its changes since
-   the last Central release. Complete the certification and fuzzing release
-   checklist in `AGENTS.md`, and confirm that the dependencies in its published
+   the last Central release. Its release pull request waited for the
+   certification and fuzzing release checklist in `AGENTS.md`; if that was
+   missed, complete it on a checkout of the tag before the upload. Confirm that
+   the dependencies in its published
    POMs are also available on Central. A build resolving dependencies from
    GitHub Packages does not establish that Central consumers can resolve them.
    No CI job runs the module-directive scope check since sava-build 21.8.8
