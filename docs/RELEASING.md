@@ -93,8 +93,9 @@ Central only by dispatch.
 
 1. Select an existing, published GitHub release tag and review its changes since
    the last Central release. Its release pull request waited for the release
-   checklist in `AGENTS.md`; if that was missed, complete it on a checkout of
-   the tag before the upload, and if its regeneration changes the sources, stop:
+   checklist in `AGENTS.md`; if that was missed, complete its steps in a
+   detached worktree of the tag before the upload, and if the regeneration
+   leaves that worktree unclean (its step 2), stop:
    the tag's sources are then not shown to be the certified generator's output,
    whether the generator or the chain moved since, so the upload waits for a
    later release cut after that regeneration is committed. Confirm that
