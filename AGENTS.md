@@ -226,7 +226,7 @@ Three traps are worth carrying around even when you are not investigating:
   its dialect, and when both do, from the one declaring the higher program
   version, a tie going to the program-metadata PDA — the only account Anchor
   1.0 writes, and the only one a program built with it can update. Before that
-  the default read the anchor account alone, which is how glam-next took
+  the default read the anchor account alone, which is how a downstream consumer took
   Phoenix (metadata PDA only) for a program with no on-chain IDL. `syncIdl`
   still chooses by last-write slot. Neither rule reads *accounts*: Orca's
   anchor account (last written 2026-02-22) declares a trailing

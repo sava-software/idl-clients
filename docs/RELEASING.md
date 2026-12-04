@@ -95,7 +95,8 @@ Central only by dispatch.
    the last Central release. Its release pull request waited for the release
    checklist in `AGENTS.md`; if that was missed, complete it on a checkout of
    the tag before the upload, and if its regeneration changes the sources, stop:
-   the tag was not built from the certified generator, so the upload waits for a
+   the tag's sources are then not shown to be the certified generator's output,
+   whether the generator or the chain moved since, so the upload waits for a
    later release cut after that regeneration is committed. Confirm that
    the dependencies in its published
    POMs are also available on Central. A build resolving dependencies from
