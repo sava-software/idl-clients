@@ -790,11 +790,13 @@ the latest full report without running PIT.
 
 **Release checklist.** Other people consume idl-clients' releases, so each
 release pull request waits for these local runs before it is merged, and no
-workflow runs any of them: `:hardeningCertifyAll` (the root manifest over both
-modules' receipts), a local `fuzzAll` per module, `verificationKeyStatus` from
-the root, idl-src-gen's release checklist, passed at the idl-src-gen commit the
-last committed regeneration ran (its commit names it; the scheduled job only
-monitors and never commits), and the module-directive scope check,
+workflow runs any of them. First idl-src-gen's release checklist passes at an
+idl-src-gen commit and this repository regenerates with it: an empty diff shows
+the committed sources are that commit's output, and otherwise the regeneration
+is committed, naming the commit (the scheduled job only monitors and never
+commits). Then, at the commit being released: `:hardeningCertifyAll` (the root
+manifest over both modules' receipts), a local `fuzzAll` per module,
+`verificationKeyStatus` from the root, and the module-directive scope check,
 `./gradlew --no-daemon -PdependencyAudit checkModuleDirectivesScope`, which
 fails on a `requires` that should be `requires
 transitive` or on a library a module requires and never uses, and since
