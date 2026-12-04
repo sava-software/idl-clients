@@ -92,9 +92,11 @@ Central only by dispatch.
 ## Run a release
 
 1. Select an existing, published GitHub release tag and review its changes since
-   the last Central release. Its release pull request waited for the
-   certification and fuzzing release checklist in `AGENTS.md`; if that was
-   missed, complete it on a checkout of the tag before the upload. Confirm that
+   the last Central release. Its release pull request waited for the release
+   checklist in `AGENTS.md`; if that was missed, complete it on a checkout of
+   the tag before the upload, and if its regeneration changes the sources, stop:
+   the tag was not built from the certified generator, so the upload waits for a
+   later release cut after that regeneration is committed. Confirm that
    the dependencies in its published
    POMs are also available on Central. A build resolving dependencies from
    GitHub Packages does not establish that Central consumers can resolve them.

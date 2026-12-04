@@ -801,7 +801,7 @@ manifest over both modules' receipts), a local `fuzzAll` per module,
 fails on a `requires` that should be `requires
 transitive` or on a library a module requires and never uses, and since
 sava-build 21.8.8 `check` runs it only under that property, which no CI job
-passes. The first two refuse, once
+passes. Certification and `fuzzAll` refuse, once
 Git reads clean, any source input the tree does not bind,
 including git-ignored files under `main` or `test` source roots. The local
 drivers live in `scratch`, which neither reads, so certification can run from
