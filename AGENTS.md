@@ -790,8 +790,9 @@ the latest full report without running PIT.
 
 **Release checklist.** Other people consume idl-clients' releases, so each
 release pull request waits for idl-src-gen's `consumer/release-check.sh` before
-it is merged, and no workflow runs it. Run it from an idl-src-gen checkout, at a
-generator commit whose own release checklist has passed: `prepare
+it is merged, and no workflow runs it. Run it from an idl-src-gen checkout, with
+a `certify-generator` run of the generator commit (idl-src-gen's own checklist,
+which one run serves for every consumer): `prepare --generator-run=<that run>
 --pr=<release pull request>`; `certify` with an explicit fuzz budget, which also
 runs the module-directive scope check `.github/release-check.tasks` names;
 `confirm` immediately before merging; and `released` once the tag exists. Its
