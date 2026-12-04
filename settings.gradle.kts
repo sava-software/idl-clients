@@ -57,17 +57,17 @@ pluginManagement {
 // sava-build does not ship the dependency-analysis plugin. '-PdependencyAudit' puts it on the
 // settings classpath for that invocation alone, where sava-build's check.dependencies wires
 // 'checkModuleDirectivesScope' into 'check'; an ordinary build, a release build among them,
-// resolves and loads nothing of it. The version is the one sava-build is tested against
-// ('dependency-analysis-gradle-plugin' in its gradle/libs.versions.toml).
+// resolves and loads nothing of it. The declaration names no version: the sava-build module
+// pinned below constrains it (its README, "Dependency analysis").
 buildscript {
   if (providers.gradleProperty("dependencyAudit").isPresent) {
-    dependencies { classpath("com.autonomousapps:dependency-analysis-gradle-plugin:3.20.4") }
+    dependencies { classpath("com.autonomousapps:dependency-analysis-gradle-plugin") }
   }
 }
 
 plugins {
-  id("software.sava.build") version "21.8.10"
-  id("software.sava.build.feature.jdk-provisioning") version "21.8.10"
+  id("software.sava.build") version "21.8.11"
+  id("software.sava.build.feature.jdk-provisioning") version "21.8.11"
 }
 
 if (providers.gradleProperty("dependencyAudit").isPresent) {
