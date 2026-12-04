@@ -1,0 +1,7 @@
+# Certification commands idl-src-gen's consumer/release-check.sh runs here beyond the ones every
+# consumer owes, one Gradle command line each.
+#
+# The module-directive scope check fails on a `requires` that should be `requires transitive` or
+# on a library a module requires and never uses. Since sava-build 21.8.8 the dependency-analysis
+# plugin loads only under -PdependencyAudit, which no CI job passes.
+-PdependencyAudit checkModuleDirectivesScope

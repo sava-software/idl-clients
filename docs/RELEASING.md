@@ -93,29 +93,14 @@ Central only by dispatch.
 
 1. Select an existing, published GitHub release tag and review its changes since
    the last Central release. Its release pull request waited for the release
-   checklist in `AGENTS.md`; if that was missed, complete its steps in a
-   detached worktree of the tag before the upload, and if the regeneration
-   leaves that worktree unclean (its step 2), stop:
-   the tag's sources are then not shown to be the certified generator's output,
-   whether the generator or the chain moved since, so the upload waits for a
-   later release cut after that regeneration is committed. Confirm that
+   check in `AGENTS.md` ("Release checklist"), and `released` found the tag's
+   tree to be the one certified. If either was missed, run the check at the tag
+   before the upload, with `prepare --tag=<tag>` in place of `--pr`, then
+   `certify` as for a pull request. A refusal stops the upload, and its fix
+   ships in a later release: GitHub Packages already has the tag. Confirm that
    the dependencies in its published
    POMs are also available on Central. A build resolving dependencies from
    GitHub Packages does not establish that Central consumers can resolve them.
-   No CI job runs the module-directive scope check since sava-build 21.8.8
-   stopped shipping the dependency-analysis plugin. Run it by hand before a
-   release PR is merged, and here, on a checkout of the tag, if that was missed:
-
-   ```shell
-   ./gradlew -PdependencyAudit checkModuleDirectivesScope
-   ```
-
-   It fails on a `requires` that should be `requires transitive` or on a library
-   a module requires and never uses; an unused JDK module is outside its reach.
-   The property puts the plugin on the settings classpath for that invocation
-   alone, so the release build itself never loads it. GitHub
-   Packages already has the tag by this step, so a failure found here is fixed
-   in a later release.
 2. In **Actions → Upload Maven Central Release → Run workflow**, use `main`
    for the workflow branch, enter the release tag, and select `fix` or `monthly`.
    The workflow checks out the tag, verifies its release manifest, runs `check`,

@@ -789,43 +789,16 @@ and the accepted rows under each family label, and `pitest<Suite>Debt` reads
 the latest full report without running PIT.
 
 **Release checklist.** Other people consume idl-clients' releases, so each
-release pull request waits for these local runs before it is merged, and no
-workflow runs any of them. What ships is the commit GitHub creates when it
-squash-merges the release pull request, which does not exist while the checklist
-runs. So the checklist runs in a detached worktree of the pull request's head
-(`git worktree add --detach <dir> <head>`), kept until the merge, and only while
-that head's parent is `origin/main`'s tip: the squash commit then has the head's
-tree, the tree a certification receipt records (`gitTree`). Immediately before
-merging, confirm that the head is unchanged and its parent is still
-`origin/main`'s tip; otherwise run the checklist again at the new head.
-
-1. Build the generator in a clean idl-src-gen checkout of a commit whose own
-   release checklist has passed: `./genSrc.sh --buildOnly`.
-   `git status --porcelain=v1 --untracked-files=all` there must print nothing
-   after the build and again after step 2. The build's bootstrap rewrites
-   generator sources from the live program-metadata IDL, so an image built after
-   that IDL moved is not the commit's; idl-src-gen's checklist is then owed at a
-   commit holding those changes.
-2. Regenerate the worktree with that image and the report disabled:
-   `./genSrc.sh --config=<dir>/main_net_programs.json --workDirectory=<dir> --report=`
-   from the idl-src-gen checkout. `git status --porcelain=v1 --untracked-files=all --ignored`
-   in the worktree must then print nothing; a diff misses a new generated file,
-   untracked or ignored. Otherwise the generation is redone on `main` as an
-   ordinary reported one and committed, naming the idl-src-gen commit (the
-   scheduled job only monitors and never commits), and the checklist starts
-   again at the release pull request's new head.
-3. In the worktree: `:hardeningCertifyAll` (the root manifest over both modules'
-   receipts), a local `fuzzAll` per module, `verificationKeyStatus` from the
-   root, and the module-directive scope check,
-   `./gradlew --no-daemon -PdependencyAudit checkModuleDirectivesScope`, which
-   fails on a `requires` that should be `requires transitive` or on a library a
-   module requires and never uses, and since sava-build 21.8.8 `check` runs it
-   only under that property, which no CI job passes.
-
-Certification and `fuzzAll` refuse, once Git reads clean, any source input the
-tree does not bind, including git-ignored files under `main` or `test` source
-roots. A detached worktree carries none, and the local drivers live in
-`scratch`, which neither reads (see "Exclusion ownership" below).
+release pull request waits for idl-src-gen's `consumer/release-check.sh` before
+it is merged, and no workflow runs it. Run it from an idl-src-gen checkout, at a
+generator commit whose own release checklist has passed: `prepare
+--pr=<release pull request>`; `certify` with an explicit fuzz budget, which also
+runs the module-directive scope check `.github/release-check.tasks` names;
+`confirm` immediately before merging; and `released` once the tag exists. Its
+header gives the usage, and each refusal says what to do next. Keep the run
+directory after the merge: its receipts are the release's evidence. The local drivers live in `scratch`, which certification
+does not read, so the fresh worktree the check certifies needs nothing they
+provide (see "Exclusion ownership" below).
 
 **The shared block above is a verbatim copy**, not a contract. Since 21.5.37
 nothing gates it: `check` no longer runs `agentsTemplateInSync`,
