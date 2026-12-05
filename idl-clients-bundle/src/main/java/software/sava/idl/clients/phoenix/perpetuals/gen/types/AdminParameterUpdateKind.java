@@ -35,7 +35,11 @@ public sealed interface AdminParameterUpdateKind extends RustEnum permits
   AdminParameterUpdateKind.TraderCapOverride,
   AdminParameterUpdateKind.TransferFeeTiers,
   AdminParameterUpdateKind.DisplayName,
-  AdminParameterUpdateKind.TraderPreferenceBits {
+  AdminParameterUpdateKind.TraderPreferenceBits,
+  AdminParameterUpdateKind.LiquidationFeeBps,
+  AdminParameterUpdateKind.GlobalLiquidationFeeBps,
+  AdminParameterUpdateKind.LiquidationFeeExchangePortionBps,
+  AdminParameterUpdateKind.LiquidationMarginToleranceBps {
 
   static AdminParameterUpdateKind read(final byte[] _data, final int _offset) {
     final int ordinal = _data[_offset] & 0xFF;
@@ -63,6 +67,10 @@ public sealed interface AdminParameterUpdateKind extends RustEnum permits
       case 19 -> TransferFeeTiers.read(_data, i);
       case 20 -> DisplayName.read(_data, i);
       case 21 -> TraderPreferenceBits.read(_data, i);
+      case 22 -> LiquidationFeeBps.read(_data, i);
+      case 23 -> GlobalLiquidationFeeBps.read(_data, i);
+      case 24 -> LiquidationFeeExchangePortionBps.read(_data, i);
+      case 25 -> LiquidationMarginToleranceBps.read(_data, i);
       default -> null;
     };
   }
@@ -954,6 +962,164 @@ public sealed interface AdminParameterUpdateKind extends RustEnum permits
     @Override
     public int ordinal() {
       return 21;
+    }
+  }
+
+  record LiquidationFeeBps(BasisPointsU16 previous, BasisPointsU16 _new) implements AdminParameterUpdateKind {
+
+    public static final int PREVIOUS_OFFSET = 1;
+
+    public static LiquidationFeeBps read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      int i = _offset;
+      final BasisPointsU16 previous;
+      if (SerDeUtil.isAbsent(1, _data, i)) {
+        previous = null;
+        ++i;
+      } else {
+        ++i;
+        previous = BasisPointsU16.read(_data, i);
+        i += 2;
+      }
+      final BasisPointsU16 _new;
+      if (SerDeUtil.isAbsent(1, _data, i)) {
+        _new = null;
+      } else {
+        ++i;
+        _new = BasisPointsU16.read(_data, i);
+      }
+      return new LiquidationFeeBps(previous, _new);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + writeOrdinal(_data, _offset);
+      i += SerDeUtil.writeOptional(1, previous, _data, i);
+      i += SerDeUtil.writeOptional(1, _new, _data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return ordinalBytes() + (previous == null ? 1 : (1 + previous.l())) + (_new == null ? 1 : (1 + _new.l()));
+    }
+
+    @Override
+    public int ordinal() {
+      return 22;
+    }
+  }
+
+  record GlobalLiquidationFeeBps(BasisPointsU16 previous, BasisPointsU16 _new) implements AdminParameterUpdateKind {
+
+    public static final int BYTES = 4;
+
+    public static final int PREVIOUS_OFFSET = 0;
+    public static final int _NEW_OFFSET = 2;
+
+    public static GlobalLiquidationFeeBps read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      int i = _offset;
+      final var previous = BasisPointsU16.read(_data, i);
+      i += 2;
+      final var _new = BasisPointsU16.read(_data, i);
+      return new GlobalLiquidationFeeBps(previous, _new);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + writeOrdinal(_data, _offset);
+      i += previous.write(_data, i);
+      i += _new.write(_data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return ordinalBytes() + BYTES;
+    }
+
+    @Override
+    public int ordinal() {
+      return 23;
+    }
+  }
+
+  record LiquidationFeeExchangePortionBps(BasisPointsU16 previous, BasisPointsU16 _new) implements AdminParameterUpdateKind {
+
+    public static final int BYTES = 4;
+
+    public static final int PREVIOUS_OFFSET = 0;
+    public static final int _NEW_OFFSET = 2;
+
+    public static LiquidationFeeExchangePortionBps read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      int i = _offset;
+      final var previous = BasisPointsU16.read(_data, i);
+      i += 2;
+      final var _new = BasisPointsU16.read(_data, i);
+      return new LiquidationFeeExchangePortionBps(previous, _new);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + writeOrdinal(_data, _offset);
+      i += previous.write(_data, i);
+      i += _new.write(_data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return ordinalBytes() + BYTES;
+    }
+
+    @Override
+    public int ordinal() {
+      return 24;
+    }
+  }
+
+  record LiquidationMarginToleranceBps(BasisPointsU16 previous, BasisPointsU16 _new) implements AdminParameterUpdateKind {
+
+    public static final int BYTES = 4;
+
+    public static final int PREVIOUS_OFFSET = 0;
+    public static final int _NEW_OFFSET = 2;
+
+    public static LiquidationMarginToleranceBps read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      int i = _offset;
+      final var previous = BasisPointsU16.read(_data, i);
+      i += 2;
+      final var _new = BasisPointsU16.read(_data, i);
+      return new LiquidationMarginToleranceBps(previous, _new);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + writeOrdinal(_data, _offset);
+      i += previous.write(_data, i);
+      i += _new.write(_data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return ordinalBytes() + BYTES;
+    }
+
+    @Override
+    public int ordinal() {
+      return 25;
     }
   }
 }

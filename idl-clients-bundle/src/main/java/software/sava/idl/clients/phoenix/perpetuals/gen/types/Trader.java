@@ -23,8 +23,8 @@ import static software.sava.core.programs.Discriminator.toDiscriminator;
 /// Fixed DynamicTraderHeader prefix for a Phoenix Eternal trader account.
 /// Dynamic position map bytes follow this header and are left as trailing account data by generic decoders.
 ///
-/// @param withdrawQueueNode: u32
-/// @param maxPositions: u64
+/// @param maxPositions: u32
+/// @param traderPreferenceBits: u32
 /// @param numMarketsWithSplines: u16
 /// @param traderPdaIndex: u8
 /// @param traderSubaccountIndex: u8
@@ -36,8 +36,8 @@ public record Trader(PublicKey _address,
                      PublicKey authority,
                      TraderState traderState,
                      byte[] padding0,
-                     long withdrawQueueNode,
                      long maxPositions,
+                     long traderPreferenceBits,
                      PublicKey positionAuthority,
                      int numMarketsWithSplines,
                      int traderPdaIndex,
@@ -48,7 +48,7 @@ public record Trader(PublicKey _address,
                      byte[] conditionalOrderBits) implements SerDe {
 
   public static final int BYTES = 224;
-  public static final int PADDING_0_LEN = 4;
+  public static final int PADDING_0_LEN = 8;
   public static final int PADDING_1_LEN = 4;
   public static final int CONDITIONAL_ORDER_BITS_LEN = 24;
   public static final Discriminator DISCRIMINATOR = toDiscriminator(41, 97, 73, 105, 110, 214, 112, 9);
@@ -59,8 +59,8 @@ public record Trader(PublicKey _address,
   public static final int AUTHORITY_OFFSET = 56;
   public static final int TRADER_STATE_OFFSET = 88;
   public static final int PADDING_0_OFFSET = 104;
-  public static final int WITHDRAW_QUEUE_NODE_OFFSET = 108;
   public static final int MAX_POSITIONS_OFFSET = 112;
+  public static final int TRADER_PREFERENCE_BITS_OFFSET = 116;
   public static final int POSITION_AUTHORITY_OFFSET = 120;
   public static final int NUM_MARKETS_WITH_SPLINES_OFFSET = 152;
   public static final int TRADER_PDA_INDEX_OFFSET = 154;
@@ -86,16 +86,16 @@ public record Trader(PublicKey _address,
     return Filter.createMemCompFilter(TRADER_STATE_OFFSET, traderState.write());
   }
 
-  public static Filter createWithdrawQueueNodeFilter(final long withdrawQueueNode) {
+  public static Filter createMaxPositionsFilter(final long maxPositions) {
     final byte[] _data = new byte[4];
-    putInt32LE(_data, 0, (int) withdrawQueueNode);
-    return Filter.createMemCompFilter(WITHDRAW_QUEUE_NODE_OFFSET, _data);
+    putInt32LE(_data, 0, (int) maxPositions);
+    return Filter.createMemCompFilter(MAX_POSITIONS_OFFSET, _data);
   }
 
-  public static Filter createMaxPositionsFilter(final long maxPositions) {
-    final byte[] _data = new byte[8];
-    putInt64LE(_data, 0, maxPositions);
-    return Filter.createMemCompFilter(MAX_POSITIONS_OFFSET, _data);
+  public static Filter createTraderPreferenceBitsFilter(final long traderPreferenceBits) {
+    final byte[] _data = new byte[4];
+    putInt32LE(_data, 0, (int) traderPreferenceBits);
+    return Filter.createMemCompFilter(TRADER_PREFERENCE_BITS_OFFSET, _data);
   }
 
   public static Filter createPositionAuthorityFilter(final PublicKey positionAuthority) {
@@ -168,12 +168,12 @@ public record Trader(PublicKey _address,
     i += 32;
     final var traderState = TraderState.read(_data, i);
     i += 16;
-    final var padding0 = new byte[4];
+    final var padding0 = new byte[8];
     i += SerDeUtil.readArray(padding0, _data, i);
-    final var withdrawQueueNode = Integer.toUnsignedLong(getInt32LE(_data, i));
+    final var maxPositions = Integer.toUnsignedLong(getInt32LE(_data, i));
     i += 4;
-    final var maxPositions = getInt64LE(_data, i);
-    i += 8;
+    final var traderPreferenceBits = Integer.toUnsignedLong(getInt32LE(_data, i));
+    i += 4;
     final var positionAuthority = readPubKey(_data, i);
     i += 32;
     final var numMarketsWithSplines = Short.toUnsignedInt(getInt16LE(_data, i));
@@ -197,8 +197,8 @@ public record Trader(PublicKey _address,
                       authority,
                       traderState,
                       padding0,
-                      withdrawQueueNode,
                       maxPositions,
+                      traderPreferenceBits,
                       positionAuthority,
                       numMarketsWithSplines,
                       traderPdaIndex,
@@ -218,11 +218,11 @@ public record Trader(PublicKey _address,
     authority.write(_data, i);
     i += 32;
     i += traderState.write(_data, i);
-    i += SerDeUtil.writeArrayChecked(padding0, 4, _data, i);
-    putInt32LE(_data, i, (int) withdrawQueueNode);
+    i += SerDeUtil.writeArrayChecked(padding0, 8, _data, i);
+    putInt32LE(_data, i, (int) maxPositions);
     i += 4;
-    putInt64LE(_data, i, maxPositions);
-    i += 8;
+    putInt32LE(_data, i, (int) traderPreferenceBits);
+    i += 4;
     positionAuthority.write(_data, i);
     i += 32;
     putInt16LE(_data, i, numMarketsWithSplines);

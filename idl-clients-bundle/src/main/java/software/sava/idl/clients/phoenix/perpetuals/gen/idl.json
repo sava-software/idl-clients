@@ -1441,6 +1441,14 @@
           "docs": [
             "Spline collection PDA that tracks market-making programs for this market."
           ]
+        },
+        {
+          "name": "liquidatorTraderAccount",
+          "writable": true,
+          "optional": true,
+          "docs": [
+            "Optional trader account owned by the liquidator wallet that is credited with its share of the liquidation fee; the rest goes to the exchange fee pool. When absent or invalid, the pool receives the whole fee."
+          ]
         }
       ],
       "args": [
@@ -6701,6 +6709,264 @@
       ]
     },
     {
+      "name": "UpdatePerpLiquidationFee",
+      "docs": [
+        "Sets or clears the liquidation fee override for a perp asset. A cleared override inherits the global rate."
+      ],
+      "discriminator": [11, 135, 168, 109, 131, 205, 137, 228],
+      "accounts": [
+        {
+          "name": "phoenixProgram",
+          "docs": [
+            "Phoenix Eternal program id; logged to assert the correct executable is invoked."
+          ]
+        },
+        {
+          "name": "phoenixLogAuthority",
+          "docs": [
+            "Phoenix log authority PDA used for emitting on-chain market events."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [108, 111, 103]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                206, 112, 214, 251, 86, 142, 67, 235, 252, 150, 74, 144, 21,
+                108, 59, 233, 86, 59, 8, 23, 6, 124, 171, 105, 78, 188, 131,
+                239, 221, 179, 126, 134
+              ]
+            }
+          }
+        },
+        {
+          "name": "globalConfiguration",
+          "docs": [
+            "Global configuration PDA used to validate exchange-wide account relationships."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [103, 108, 111, 98, 97, 108]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                206, 112, 214, 251, 86, 142, 67, 235, 252, 150, 74, 144, 21,
+                108, 59, 233, 86, 59, 8, 23, 6, 124, 171, 105, 78, 188, 131,
+                239, 221, 179, 126, 134
+              ]
+            }
+          }
+        },
+        {
+          "name": "authority",
+          "signer": true,
+          "docs": ["Risk authority."]
+        },
+        {
+          "name": "maybePermissionAccount",
+          "writable": true,
+          "docs": [
+            "Permission account used for delegated authority validation."
+          ]
+        },
+        {
+          "name": "perpAssetMap",
+          "writable": true,
+          "docs": [
+            "Perp asset map account whose metadata is updated by this instruction."
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "UpdatePerpLiquidationFeeInstruction"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "UpdatePerpLiquidationMarginTolerance",
+      "docs": [
+        "Sets the liquidation margin tolerance for a perp asset, in basis points of the filled notional."
+      ],
+      "discriminator": [27, 187, 80, 195, 50, 137, 33, 219],
+      "accounts": [
+        {
+          "name": "phoenixProgram",
+          "docs": [
+            "Phoenix Eternal program id; logged to assert the correct executable is invoked."
+          ]
+        },
+        {
+          "name": "phoenixLogAuthority",
+          "docs": [
+            "Phoenix log authority PDA used for emitting on-chain market events."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [108, 111, 103]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                206, 112, 214, 251, 86, 142, 67, 235, 252, 150, 74, 144, 21,
+                108, 59, 233, 86, 59, 8, 23, 6, 124, 171, 105, 78, 188, 131,
+                239, 221, 179, 126, 134
+              ]
+            }
+          }
+        },
+        {
+          "name": "globalConfiguration",
+          "docs": [
+            "Global configuration PDA used to validate exchange-wide account relationships."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [103, 108, 111, 98, 97, 108]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                206, 112, 214, 251, 86, 142, 67, 235, 252, 150, 74, 144, 21,
+                108, 59, 233, 86, 59, 8, 23, 6, 124, 171, 105, 78, 188, 131,
+                239, 221, 179, 126, 134
+              ]
+            }
+          }
+        },
+        {
+          "name": "authority",
+          "signer": true,
+          "docs": ["Risk authority."]
+        },
+        {
+          "name": "maybePermissionAccount",
+          "writable": true,
+          "docs": [
+            "Permission account used for delegated authority validation."
+          ]
+        },
+        {
+          "name": "perpAssetMap",
+          "writable": true,
+          "docs": [
+            "Perp asset map account whose metadata is updated by this instruction."
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "UpdatePerpLiquidationMarginToleranceInstruction"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "UpdateGlobalLiquidationFee",
+      "docs": [
+        "Updates the global default liquidation fee rate and/or the exchange portion of liquidation fees."
+      ],
+      "discriminator": [199, 18, 136, 80, 202, 76, 110, 235],
+      "accounts": [
+        {
+          "name": "phoenixProgram",
+          "docs": [
+            "Phoenix Eternal program id; logged to assert the correct executable is invoked."
+          ]
+        },
+        {
+          "name": "phoenixLogAuthority",
+          "docs": [
+            "Phoenix log authority PDA used for emitting on-chain market events."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [108, 111, 103]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                206, 112, 214, 251, 86, 142, 67, 235, 252, 150, 74, 144, 21,
+                108, 59, 233, 86, 59, 8, 23, 6, 124, 171, 105, 78, 188, 131,
+                239, 221, 179, 126, 134
+              ]
+            }
+          }
+        },
+        {
+          "name": "globalConfiguration",
+          "writable": true,
+          "docs": [
+            "Global configuration PDA that stores mutable exchange-wide configuration."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [103, 108, 111, 98, 97, 108]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                206, 112, 214, 251, 86, 142, 67, 235, 252, 150, 74, 144, 21,
+                108, 59, 233, 86, 59, 8, 23, 6, 124, 171, 105, 78, 188, 131,
+                239, 221, 179, 126, 134
+              ]
+            }
+          }
+        },
+        {
+          "name": "authority",
+          "signer": true,
+          "docs": ["Risk authority."]
+        },
+        {
+          "name": "maybePermissionAccount",
+          "writable": true,
+          "docs": [
+            "Permission account used for delegated authority validation."
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "UpdateGlobalLiquidationFeeInstruction"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "UpdatePerpUPnlRiskFactor",
       "docs": ["Updates uPnL risk factor for a perp asset."],
       "discriminator": [113, 214, 226, 254, 147, 9, 94, 220],
@@ -9924,6 +10190,138 @@
       ]
     },
     {
+      "name": "WithdrawSpotWithFee",
+      "docs": [
+        "Withdraws SPL spot collateral like WithdrawSpot and also debits the configured withdrawal fee from the trader's USDC collateral, which may go negative; the asset and fee debits are margin-validated together, the fee applies to excess-only withdrawals too, and it is not charged against the withdrawal throttle."
+      ],
+      "discriminator": [135, 81, 216, 41, 253, 73, 191, 224],
+      "accounts": [
+        {
+          "name": "phoenixProgram",
+          "docs": [
+            "Phoenix Eternal program id; logged to assert the correct executable is invoked."
+          ]
+        },
+        {
+          "name": "phoenixLogAuthority",
+          "docs": [
+            "Phoenix log authority PDA used for emitting on-chain market events."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [108, 111, 103]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                206, 112, 214, 251, 86, 142, 67, 235, 252, 150, 74, 144, 21,
+                108, 59, 233, 86, 59, 8, 23, 6, 124, 171, 105, 78, 188, 131,
+                239, 221, 179, 126, 134
+              ]
+            }
+          }
+        },
+        {
+          "name": "globalConfiguration",
+          "writable": true,
+          "docs": ["Global configuration PDA; collects the withdrawal fee."],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [103, 108, 111, 98, 97, 108]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                206, 112, 214, 251, 86, 142, 67, 235, 252, 150, 74, 144, 21,
+                108, 59, 233, 86, 59, 8, 23, 6, 124, 171, 105, 78, 188, 131,
+                239, 221, 179, 126, 134
+              ]
+            }
+          }
+        },
+        {
+          "name": "signerWallet",
+          "signer": true,
+          "docs": ["Trader authority signing the withdrawal."]
+        },
+        {
+          "name": "traderAccount",
+          "writable": true,
+          "docs": [
+            "Trader account whose recorded spot collateral and USDC collateral (the fee) are debited."
+          ]
+        },
+        {
+          "name": "perpAssetMap",
+          "writable": true,
+          "docs": [
+            "Perp asset map for margin checks, oracle valuation, and the global spot collateral tally."
+          ]
+        },
+        {
+          "name": "mint",
+          "docs": ["SPL mint account selecting the spot collateral asset."]
+        },
+        {
+          "name": "traderPhoenixWallet",
+          "docs": [
+            "Trader's wallet PDA; owner of the custody ATA and CPI authority for the token movement."
+          ]
+        },
+        {
+          "name": "custodyTokenAccount",
+          "writable": true,
+          "docs": [
+            "Custody ATA (owned by traderWallet, for the asset's mint) debited by the withdrawal."
+          ]
+        },
+        {
+          "name": "destinationTokenAccount",
+          "writable": true,
+          "docs": [
+            "Destination token account of the same mint; must differ from the custody ATA."
+          ]
+        },
+        {
+          "name": "tokenProgram",
+          "docs": ["SPL Token program for the custody token transfer."]
+        },
+        {
+          "name": "withdrawQueue",
+          "writable": true,
+          "docs": [
+            "Withdraw queue PDA; supplies the withdrawal fee, and its throttle budget is consumed by accounted withdrawals."
+          ]
+        },
+        {
+          "name": "globalTraderIndex",
+          "writable": true,
+          "docs": ["Global trader index account."]
+        },
+        {
+          "name": "activeTraderBuffer",
+          "writable": true,
+          "docs": ["Active trader buffer account."]
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "WithdrawSpotParams"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "LiquidateSpot",
       "docs": [
         "Seizes a liquidatee's SPL spot collateral at the discounted oracle price, executing packed venue instructions to convert it and depositing the quote proceeds to the liquidatee, bypassing the withdrawal throttle and queue."
@@ -12054,7 +12452,7 @@
       "discriminator": [37, 146, 212, 210, 47, 136, 111, 20],
       "docs": [
         "Global exchange configuration account derived from the \"global\" PDA seed.",
-        "Stores configured authorities, canonical collateral mint, global vault, PerpAssetMap, GlobalTraderIndex, ActiveTraderBuffer, and WithdrawQueue addresses."
+        "Stores configured authorities, canonical collateral mint, global vault, PerpAssetMap, GlobalTraderIndex, ActiveTraderBuffer, and WithdrawQueue addresses, plus the global default liquidation fee rate and the exchange portion of liquidation fees."
       ],
       "pda": {
         "seeds": [
@@ -13726,16 +14124,16 @@
           {
             "name": "padding0",
             "type": {
-              "array": ["u8", 4]
+              "array": ["u8", 8]
             }
           },
           {
-            "name": "withdrawQueueNode",
+            "name": "maxPositions",
             "type": "u32"
           },
           {
-            "name": "maxPositions",
-            "type": "u64"
+            "name": "traderPreferenceBits",
+            "type": "u32"
           },
           {
             "name": "positionAuthority",
@@ -13971,9 +14369,31 @@
             }
           },
           {
+            "name": "globalLiquidationFeeBps",
+            "type": {
+              "defined": {
+                "name": "BasisPointsU16"
+              }
+            }
+          },
+          {
+            "name": "liquidationFeeExchangePortionBps",
+            "type": {
+              "defined": {
+                "name": "BasisPointsU16"
+              }
+            }
+          },
+          {
+            "name": "paddingAfterLiquidationFeeExchangePortionBps",
+            "type": {
+              "array": ["u8", 4]
+            }
+          },
+          {
             "name": "padding2",
             "type": {
-              "array": ["u64", 21]
+              "array": ["u64", 20]
             }
           },
           {
@@ -16347,6 +16767,98 @@
                 "type": "u32"
               }
             ]
+          },
+          {
+            "name": "LiquidationFeeBps",
+            "kind": "struct",
+            "fields": [
+              {
+                "name": "previous",
+                "type": {
+                  "option": {
+                    "defined": {
+                      "name": "BasisPointsU16"
+                    }
+                  }
+                }
+              },
+              {
+                "name": "new",
+                "type": {
+                  "option": {
+                    "defined": {
+                      "name": "BasisPointsU16"
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "GlobalLiquidationFeeBps",
+            "kind": "struct",
+            "fields": [
+              {
+                "name": "previous",
+                "type": {
+                  "defined": {
+                    "name": "BasisPointsU16"
+                  }
+                }
+              },
+              {
+                "name": "new",
+                "type": {
+                  "defined": {
+                    "name": "BasisPointsU16"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "LiquidationFeeExchangePortionBps",
+            "kind": "struct",
+            "fields": [
+              {
+                "name": "previous",
+                "type": {
+                  "defined": {
+                    "name": "BasisPointsU16"
+                  }
+                }
+              },
+              {
+                "name": "new",
+                "type": {
+                  "defined": {
+                    "name": "BasisPointsU16"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "LiquidationMarginToleranceBps",
+            "kind": "struct",
+            "fields": [
+              {
+                "name": "previous",
+                "type": {
+                  "defined": {
+                    "name": "BasisPointsU16"
+                  }
+                }
+              },
+              {
+                "name": "new",
+                "type": {
+                  "defined": {
+                    "name": "BasisPointsU16"
+                  }
+                }
+              }
+            ]
           }
         ]
       }
@@ -16738,6 +17250,100 @@
           {
             "name": "prevPriceSequenceNumberSlot",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LiquidationWithFeeEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "liquidator",
+            "type": "pubkey"
+          },
+          {
+            "name": "liquidatedTrader",
+            "type": "pubkey"
+          },
+          {
+            "name": "assetId",
+            "type": "u32"
+          },
+          {
+            "name": "liquidationSize",
+            "type": {
+              "defined": {
+                "name": "BaseLots"
+              }
+            }
+          },
+          {
+            "name": "markPrice",
+            "type": {
+              "defined": {
+                "name": "Ticks"
+              }
+            }
+          },
+          {
+            "name": "baseLotsFilled",
+            "type": {
+              "defined": {
+                "name": "BaseLots"
+              }
+            }
+          },
+          {
+            "name": "quoteLotsFilled",
+            "type": {
+              "defined": {
+                "name": "QuoteLots"
+              }
+            }
+          },
+          {
+            "name": "positionClosed",
+            "type": "bool"
+          },
+          {
+            "name": "liquidatorTrader",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "liquidationFeeBps",
+            "type": {
+              "defined": {
+                "name": "BasisPointsU16"
+              }
+            }
+          },
+          {
+            "name": "filledNotional",
+            "type": {
+              "defined": {
+                "name": "QuoteLots"
+              }
+            }
+          },
+          {
+            "name": "feeCharged",
+            "type": {
+              "defined": {
+                "name": "QuoteLots"
+              }
+            }
+          },
+          {
+            "name": "feeChargedLiquidatorPortion",
+            "type": {
+              "defined": {
+                "name": "QuoteLots"
+              }
+            }
           }
         ]
       }
@@ -17733,6 +18339,32 @@
                 "type": {
                   "defined": {
                     "name": "TraderPreferenceBitsUpdatedEvent"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "LiquidationWithFee",
+            "fields": [
+              {
+                "name": "value",
+                "type": {
+                  "defined": {
+                    "name": "LiquidationWithFeeEvent"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "MarketInitialized",
+            "fields": [
+              {
+                "name": "value",
+                "type": {
+                  "defined": {
+                    "name": "MarketInitializedEvent"
                   }
                 }
               }
@@ -19679,6 +20311,30 @@
       }
     },
     {
+      "name": "MarketInitializedEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "spotPriceStaleThreshold",
+            "type": "u64"
+          },
+          {
+            "name": "bookPriceStaleThreshold",
+            "type": "u64"
+          },
+          {
+            "name": "perpPriceStaleThreshold",
+            "type": "u64"
+          },
+          {
+            "name": "fundingStartIntervalTimestamp",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "MarketStatusChangedEvent",
       "type": {
         "kind": "struct",
@@ -21109,6 +21765,63 @@
                 "name": "BasisPointsU16"
               }
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "UpdateGlobalLiquidationFeeInstruction",
+      "docs": [
+        "Borsh payload for updating the global default liquidation fee rate and/or the exchange portion of liquidation fees; None leaves a value unchanged."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "liquidationFeeBps",
+            "type": { "option": { "defined": { "name": "BasisPointsU16" } } }
+          },
+          {
+            "name": "liquidationFeeExchangePortionBps",
+            "type": { "option": { "defined": { "name": "BasisPointsU16" } } }
+          }
+        ]
+      }
+    },
+    {
+      "name": "UpdatePerpLiquidationFeeInstruction",
+      "docs": [
+        "Borsh payload for setting (Some) or clearing (None) the liquidation fee override for a perp asset."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "perpAssetSymbol",
+            "type": { "defined": { "name": "Symbol" } }
+          },
+          {
+            "name": "liquidationFeeBps",
+            "type": { "option": { "defined": { "name": "BasisPointsU16" } } }
+          }
+        ]
+      }
+    },
+    {
+      "name": "UpdatePerpLiquidationMarginToleranceInstruction",
+      "docs": [
+        "Borsh payload for setting the liquidation margin tolerance for a perp asset."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "perpAssetSymbol",
+            "type": { "defined": { "name": "Symbol" } }
+          },
+          {
+            "name": "liquidationMarginToleranceBps",
+            "type": { "defined": { "name": "BasisPointsU16" } }
           }
         ]
       }
@@ -23649,6 +24362,22 @@
         "Payload type: TraderPreferenceBitsUpdatedEvent."
       ],
       "discriminator": [75]
+    },
+    {
+      "name": "LiquidationWithFeeEvent",
+      "docs": [
+        "MarketEvent::LiquidationWithFee Borsh variant 76.",
+        "Payload type: LiquidationWithFeeEvent."
+      ],
+      "discriminator": [76]
+    },
+    {
+      "name": "MarketInitializedEvent",
+      "docs": [
+        "MarketEvent::MarketInitialized Borsh variant 77.",
+        "Payload type: MarketInitializedEvent."
+      ],
+      "discriminator": [77]
     }
   ],
   "errors": [

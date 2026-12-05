@@ -82,7 +82,7 @@ final class PhoenixEventFixtureTests {
 
   /// The declaration the class javadoc describes, held to the generated decoder: every variant
   /// `EternalEvent` permits has a one-byte discriminator, and together they are exactly the
-  /// tags 0..75 with none skipped or repeated. A variant added upstream moves this count first.
+  /// tags 0..77 with none skipped or repeated. A variant added upstream moves this count first.
   @Test
   void everyDeclaredEventIsAOneByteTag() throws ReflectiveOperationException {
     final var tags = new ArrayList<Integer>();
@@ -91,7 +91,7 @@ final class PhoenixEventFixtureTests {
       assertEquals(1, discriminator.length(), variant.getSimpleName());
       tags.add(discriminator.data()[0] & 0xFF);
     }
-    assertEquals(IntStream.range(0, 76).boxed().toList(), tags.stream().sorted().toList());
+    assertEquals(IntStream.range(0, 78).boxed().toList(), tags.stream().sorted().toList());
   }
 
   @Test

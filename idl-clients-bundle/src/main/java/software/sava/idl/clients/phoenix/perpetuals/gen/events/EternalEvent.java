@@ -79,7 +79,9 @@ public sealed interface EternalEvent extends SerDe permits
     SpotAssetPriceUpdatedEvent,
     LockedDepositChangedEvent,
     FundingParametersUpdatedWithClampEvent,
-    TraderPreferenceBitsUpdatedEvent {
+    TraderPreferenceBitsUpdatedEvent,
+    LiquidationWithFeeEvent,
+    MarketInitializedEvent {
 
   static EternalEvent read(final byte[] _data, final int _offset) {
     if (SlotContextEvent.DISCRIMINATOR.equals(_data, _offset)) {
@@ -234,6 +236,10 @@ public sealed interface EternalEvent extends SerDe permits
       return FundingParametersUpdatedWithClampEvent.read(_data, _offset);
     } else if (TraderPreferenceBitsUpdatedEvent.DISCRIMINATOR.equals(_data, _offset)) {
       return TraderPreferenceBitsUpdatedEvent.read(_data, _offset);
+    } else if (LiquidationWithFeeEvent.DISCRIMINATOR.equals(_data, _offset)) {
+      return LiquidationWithFeeEvent.read(_data, _offset);
+    } else if (MarketInitializedEvent.DISCRIMINATOR.equals(_data, _offset)) {
+      return MarketInitializedEvent.read(_data, _offset);
     } else {
       return null;
     }

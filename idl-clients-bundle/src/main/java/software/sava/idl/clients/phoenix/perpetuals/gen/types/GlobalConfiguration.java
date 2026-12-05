@@ -65,6 +65,9 @@ public record GlobalConfiguration(PublicKey _address,
                                   long[] padding1,
                                   long acknowledgedRestartSlot,
                                   QuoteLots pendingWithdrawThrottleReplenishment,
+                                  BasisPointsU16 globalLiquidationFeeBps,
+                                  BasisPointsU16 liquidationFeeExchangePortionBps,
+                                  byte[] paddingAfterLiquidationFeeExchangePortionBps,
                                   long[] padding2,
                                   long[] padding3,
                                   long[] padding4,
@@ -75,7 +78,8 @@ public record GlobalConfiguration(PublicKey _address,
   public static final int BYTES = 2560;
   public static final int PADDING_0_LEN = 4;
   public static final int PADDING_1_LEN = 40;
-  public static final int PADDING_2_LEN = 21;
+  public static final int PADDING_AFTER_LIQUIDATION_FEE_EXCHANGE_PORTION_BPS_LEN = 4;
+  public static final int PADDING_2_LEN = 20;
   public static final int PADDING_3_LEN = 32;
   public static final int PADDING_4_LEN = 32;
   public static final int PADDING_5_LEN = 32;
@@ -119,7 +123,10 @@ public record GlobalConfiguration(PublicKey _address,
   public static final int PADDING_1_OFFSET = 776;
   public static final int ACKNOWLEDGED_RESTART_SLOT_OFFSET = 1096;
   public static final int PENDING_WITHDRAW_THROTTLE_REPLENISHMENT_OFFSET = 1104;
-  public static final int PADDING_2_OFFSET = 1112;
+  public static final int GLOBAL_LIQUIDATION_FEE_BPS_OFFSET = 1112;
+  public static final int LIQUIDATION_FEE_EXCHANGE_PORTION_BPS_OFFSET = 1114;
+  public static final int PADDING_AFTER_LIQUIDATION_FEE_EXCHANGE_PORTION_BPS_OFFSET = 1116;
+  public static final int PADDING_2_OFFSET = 1120;
   public static final int PADDING_3_OFFSET = 1280;
   public static final int PADDING_4_OFFSET = 1536;
   public static final int PADDING_5_OFFSET = 1792;
@@ -256,6 +263,14 @@ public record GlobalConfiguration(PublicKey _address,
     return Filter.createMemCompFilter(PENDING_WITHDRAW_THROTTLE_REPLENISHMENT_OFFSET, pendingWithdrawThrottleReplenishment.write());
   }
 
+  public static Filter createGlobalLiquidationFeeBpsFilter(final BasisPointsU16 globalLiquidationFeeBps) {
+    return Filter.createMemCompFilter(GLOBAL_LIQUIDATION_FEE_BPS_OFFSET, globalLiquidationFeeBps.write());
+  }
+
+  public static Filter createLiquidationFeeExchangePortionBpsFilter(final BasisPointsU16 liquidationFeeExchangePortionBps) {
+    return Filter.createMemCompFilter(LIQUIDATION_FEE_EXCHANGE_PORTION_BPS_OFFSET, liquidationFeeExchangePortionBps.write());
+  }
+
   public static GlobalConfiguration read(final byte[] _data, final int _offset) {
     return read(null, _data, _offset);
   }
@@ -356,7 +371,13 @@ public record GlobalConfiguration(PublicKey _address,
     i += 8;
     final var pendingWithdrawThrottleReplenishment = QuoteLots.read(_data, i);
     i += 8;
-    final var padding2 = new long[21];
+    final var globalLiquidationFeeBps = BasisPointsU16.read(_data, i);
+    i += 2;
+    final var liquidationFeeExchangePortionBps = BasisPointsU16.read(_data, i);
+    i += 2;
+    final var paddingAfterLiquidationFeeExchangePortionBps = new byte[4];
+    i += SerDeUtil.readArray(paddingAfterLiquidationFeeExchangePortionBps, _data, i);
+    final var padding2 = new long[20];
     i += SerDeUtil.readArray(padding2, _data, i);
     final var padding3 = new long[32];
     i += SerDeUtil.readArray(padding3, _data, i);
@@ -403,6 +424,9 @@ public record GlobalConfiguration(PublicKey _address,
                                    padding1,
                                    acknowledgedRestartSlot,
                                    pendingWithdrawThrottleReplenishment,
+                                   globalLiquidationFeeBps,
+                                   liquidationFeeExchangePortionBps,
+                                   paddingAfterLiquidationFeeExchangePortionBps,
                                    padding2,
                                    padding3,
                                    padding4,
@@ -475,7 +499,10 @@ public record GlobalConfiguration(PublicKey _address,
     putInt64LE(_data, i, acknowledgedRestartSlot);
     i += 8;
     i += pendingWithdrawThrottleReplenishment.write(_data, i);
-    i += SerDeUtil.writeArrayChecked(padding2, 21, _data, i);
+    i += globalLiquidationFeeBps.write(_data, i);
+    i += liquidationFeeExchangePortionBps.write(_data, i);
+    i += SerDeUtil.writeArrayChecked(paddingAfterLiquidationFeeExchangePortionBps, 4, _data, i);
+    i += SerDeUtil.writeArrayChecked(padding2, 20, _data, i);
     i += SerDeUtil.writeArrayChecked(padding3, 32, _data, i);
     i += SerDeUtil.writeArrayChecked(padding4, 32, _data, i);
     i += SerDeUtil.writeArrayChecked(padding5, 32, _data, i);

@@ -68,12 +68,15 @@ import software.sava.idl.clients.phoenix.perpetuals.gen.types.UncrossCrankParams
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdateAuthoritiesParams;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdateCommodityMarketStateInstruction;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdateFundingParametersInstruction;
+import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdateGlobalLiquidationFeeInstruction;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdateMarketFeesParams;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdateOraclePricesWithOrderingInstruction;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdatePerpCancelRiskFactorInstruction;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdatePerpDisplayNameInstruction;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdatePerpIsolatedOnlyInstruction;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdatePerpLeverageTiersInstruction;
+import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdatePerpLiquidationFeeInstruction;
+import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdatePerpLiquidationMarginToleranceInstruction;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdatePerpMarkPriceParametersInstruction;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdatePerpMaxLiquidationSizeInstruction;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdatePerpOpenInterestCapInstruction;
@@ -1548,7 +1551,9 @@ public final class EternalProgram {
   /// @param activeTraderBufferKey Active trader buffer account.
   /// @param orderbookKey Market orderbook account that stores resting liquidity.
   /// @param splinesKey Spline collection PDA that tracks market-making programs for this market.
-  public static List<AccountMeta> liquidateViaMarketOrderKeys(final PublicKey phoenixProgramKey,
+  /// @param liquidatorTraderAccountKey Optional trader account owned by the liquidator wallet that is credited with its share of the liquidation fee; the rest goes to the exchange fee pool. When absent or invalid, the pool receives the whole fee.
+  public static List<AccountMeta> liquidateViaMarketOrderKeys(final AccountMeta invokedEternalProgramMeta,
+                                                              final PublicKey phoenixProgramKey,
                                                               final PublicKey phoenixLogAuthorityKey,
                                                               final PublicKey globalConfigurationKey,
                                                               final PublicKey liquidatorWalletKey,
@@ -1558,7 +1563,8 @@ public final class EternalProgram {
                                                               final PublicKey globalTraderIndexKey,
                                                               final PublicKey activeTraderBufferKey,
                                                               final PublicKey orderbookKey,
-                                                              final PublicKey splinesKey) {
+                                                              final PublicKey splinesKey,
+                                                              final PublicKey liquidatorTraderAccountKey) {
     return List.of(
       createRead(phoenixProgramKey),
       createRead(phoenixLogAuthorityKey),
@@ -1570,7 +1576,8 @@ public final class EternalProgram {
       createWrite(globalTraderIndexKey),
       createWrite(activeTraderBufferKey),
       createWrite(orderbookKey),
-      createWrite(splinesKey)
+      createWrite(splinesKey),
+      createWrite(requireNonNullElse(liquidatorTraderAccountKey, invokedEternalProgramMeta.publicKey()))
     );
   }
 
@@ -1587,6 +1594,7 @@ public final class EternalProgram {
   /// @param activeTraderBufferKey Active trader buffer account.
   /// @param orderbookKey Market orderbook account that stores resting liquidity.
   /// @param splinesKey Spline collection PDA that tracks market-making programs for this market.
+  /// @param liquidatorTraderAccountKey Optional trader account owned by the liquidator wallet that is credited with its share of the liquidation fee; the rest goes to the exchange fee pool. When absent or invalid, the pool receives the whole fee.
   public static Instruction liquidateViaMarketOrder(final AccountMeta invokedEternalProgramMeta,
                                                     final PublicKey phoenixProgramKey,
                                                     final PublicKey phoenixLogAuthorityKey,
@@ -1599,8 +1607,10 @@ public final class EternalProgram {
                                                     final PublicKey activeTraderBufferKey,
                                                     final PublicKey orderbookKey,
                                                     final PublicKey splinesKey,
+                                                    final PublicKey liquidatorTraderAccountKey,
                                                     final LiquidationParams params) {
     final var keys = liquidateViaMarketOrderKeys(
+      invokedEternalProgramMeta,
       phoenixProgramKey,
       phoenixLogAuthorityKey,
       globalConfigurationKey,
@@ -1611,7 +1621,8 @@ public final class EternalProgram {
       globalTraderIndexKey,
       activeTraderBufferKey,
       orderbookKey,
-      splinesKey
+      splinesKey,
+      liquidatorTraderAccountKey
     );
     return liquidateViaMarketOrder(invokedEternalProgramMeta, keys, params);
   }
@@ -7361,6 +7372,290 @@ public final class EternalProgram {
     }
   }
 
+  public static final Discriminator UPDATE_PERP_LIQUIDATION_FEE_DISCRIMINATOR = toDiscriminator(11, 135, 168, 109, 131, 205, 137, 228);
+
+  /// Sets or clears the liquidation fee override for a perp asset. A cleared override inherits the global rate.
+  ///
+  /// @param phoenixProgramKey Phoenix Eternal program id; logged to assert the correct executable is invoked.
+  /// @param phoenixLogAuthorityKey Phoenix log authority PDA used for emitting on-chain market events.
+  /// @param globalConfigurationKey Global configuration PDA used to validate exchange-wide account relationships.
+  /// @param authorityKey Risk authority.
+  /// @param maybePermissionAccountKey Permission account used for delegated authority validation.
+  /// @param perpAssetMapKey Perp asset map account whose metadata is updated by this instruction.
+  public static List<AccountMeta> updatePerpLiquidationFeeKeys(final PublicKey phoenixProgramKey,
+                                                               final PublicKey phoenixLogAuthorityKey,
+                                                               final PublicKey globalConfigurationKey,
+                                                               final PublicKey authorityKey,
+                                                               final PublicKey maybePermissionAccountKey,
+                                                               final PublicKey perpAssetMapKey) {
+    return List.of(
+      createRead(phoenixProgramKey),
+      createRead(phoenixLogAuthorityKey),
+      createRead(globalConfigurationKey),
+      createReadOnlySigner(authorityKey),
+      createWrite(maybePermissionAccountKey),
+      createWrite(perpAssetMapKey)
+    );
+  }
+
+  /// Sets or clears the liquidation fee override for a perp asset. A cleared override inherits the global rate.
+  ///
+  /// @param phoenixProgramKey Phoenix Eternal program id; logged to assert the correct executable is invoked.
+  /// @param phoenixLogAuthorityKey Phoenix log authority PDA used for emitting on-chain market events.
+  /// @param globalConfigurationKey Global configuration PDA used to validate exchange-wide account relationships.
+  /// @param authorityKey Risk authority.
+  /// @param maybePermissionAccountKey Permission account used for delegated authority validation.
+  /// @param perpAssetMapKey Perp asset map account whose metadata is updated by this instruction.
+  public static Instruction updatePerpLiquidationFee(final AccountMeta invokedEternalProgramMeta,
+                                                     final PublicKey phoenixProgramKey,
+                                                     final PublicKey phoenixLogAuthorityKey,
+                                                     final PublicKey globalConfigurationKey,
+                                                     final PublicKey authorityKey,
+                                                     final PublicKey maybePermissionAccountKey,
+                                                     final PublicKey perpAssetMapKey,
+                                                     final UpdatePerpLiquidationFeeInstruction params) {
+    final var keys = updatePerpLiquidationFeeKeys(
+      phoenixProgramKey,
+      phoenixLogAuthorityKey,
+      globalConfigurationKey,
+      authorityKey,
+      maybePermissionAccountKey,
+      perpAssetMapKey
+    );
+    return updatePerpLiquidationFee(invokedEternalProgramMeta, keys, params);
+  }
+
+  /// Sets or clears the liquidation fee override for a perp asset. A cleared override inherits the global rate.
+  ///
+  public static Instruction updatePerpLiquidationFee(final AccountMeta invokedEternalProgramMeta,
+                                                     final List<AccountMeta> keys,
+                                                     final UpdatePerpLiquidationFeeInstruction params) {
+    final byte[] _data = new byte[8 + params.l()];
+    int i = UPDATE_PERP_LIQUIDATION_FEE_DISCRIMINATOR.write(_data, 0);
+    params.write(_data, i);
+
+    return Instruction.createInstruction(invokedEternalProgramMeta, keys, _data);
+  }
+
+  public record UpdatePerpLiquidationFeeIxData(Discriminator discriminator, UpdatePerpLiquidationFeeInstruction params) implements SerDe {
+
+    public static UpdatePerpLiquidationFeeIxData read(final Instruction instruction) {
+      return read(instruction.copyData(), 0);
+    }
+
+    public static final int PARAMS_OFFSET = 8;
+
+    public static UpdatePerpLiquidationFeeIxData read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      final var discriminator = createAnchorDiscriminator(_data, _offset);
+      int i = _offset + discriminator.length();
+      final var params = UpdatePerpLiquidationFeeInstruction.read(_data, i);
+      return new UpdatePerpLiquidationFeeIxData(discriminator, params);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + discriminator.write(_data, _offset);
+      i += params.write(_data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return 8 + params.l();
+    }
+  }
+
+  public static final Discriminator UPDATE_PERP_LIQUIDATION_MARGIN_TOLERANCE_DISCRIMINATOR = toDiscriminator(27, 187, 80, 195, 50, 137, 33, 219);
+
+  /// Sets the liquidation margin tolerance for a perp asset, in basis points of the filled notional.
+  ///
+  /// @param phoenixProgramKey Phoenix Eternal program id; logged to assert the correct executable is invoked.
+  /// @param phoenixLogAuthorityKey Phoenix log authority PDA used for emitting on-chain market events.
+  /// @param globalConfigurationKey Global configuration PDA used to validate exchange-wide account relationships.
+  /// @param authorityKey Risk authority.
+  /// @param maybePermissionAccountKey Permission account used for delegated authority validation.
+  /// @param perpAssetMapKey Perp asset map account whose metadata is updated by this instruction.
+  public static List<AccountMeta> updatePerpLiquidationMarginToleranceKeys(final PublicKey phoenixProgramKey,
+                                                                           final PublicKey phoenixLogAuthorityKey,
+                                                                           final PublicKey globalConfigurationKey,
+                                                                           final PublicKey authorityKey,
+                                                                           final PublicKey maybePermissionAccountKey,
+                                                                           final PublicKey perpAssetMapKey) {
+    return List.of(
+      createRead(phoenixProgramKey),
+      createRead(phoenixLogAuthorityKey),
+      createRead(globalConfigurationKey),
+      createReadOnlySigner(authorityKey),
+      createWrite(maybePermissionAccountKey),
+      createWrite(perpAssetMapKey)
+    );
+  }
+
+  /// Sets the liquidation margin tolerance for a perp asset, in basis points of the filled notional.
+  ///
+  /// @param phoenixProgramKey Phoenix Eternal program id; logged to assert the correct executable is invoked.
+  /// @param phoenixLogAuthorityKey Phoenix log authority PDA used for emitting on-chain market events.
+  /// @param globalConfigurationKey Global configuration PDA used to validate exchange-wide account relationships.
+  /// @param authorityKey Risk authority.
+  /// @param maybePermissionAccountKey Permission account used for delegated authority validation.
+  /// @param perpAssetMapKey Perp asset map account whose metadata is updated by this instruction.
+  public static Instruction updatePerpLiquidationMarginTolerance(final AccountMeta invokedEternalProgramMeta,
+                                                                 final PublicKey phoenixProgramKey,
+                                                                 final PublicKey phoenixLogAuthorityKey,
+                                                                 final PublicKey globalConfigurationKey,
+                                                                 final PublicKey authorityKey,
+                                                                 final PublicKey maybePermissionAccountKey,
+                                                                 final PublicKey perpAssetMapKey,
+                                                                 final UpdatePerpLiquidationMarginToleranceInstruction params) {
+    final var keys = updatePerpLiquidationMarginToleranceKeys(
+      phoenixProgramKey,
+      phoenixLogAuthorityKey,
+      globalConfigurationKey,
+      authorityKey,
+      maybePermissionAccountKey,
+      perpAssetMapKey
+    );
+    return updatePerpLiquidationMarginTolerance(invokedEternalProgramMeta, keys, params);
+  }
+
+  /// Sets the liquidation margin tolerance for a perp asset, in basis points of the filled notional.
+  ///
+  public static Instruction updatePerpLiquidationMarginTolerance(final AccountMeta invokedEternalProgramMeta,
+                                                                 final List<AccountMeta> keys,
+                                                                 final UpdatePerpLiquidationMarginToleranceInstruction params) {
+    final byte[] _data = new byte[8 + params.l()];
+    int i = UPDATE_PERP_LIQUIDATION_MARGIN_TOLERANCE_DISCRIMINATOR.write(_data, 0);
+    params.write(_data, i);
+
+    return Instruction.createInstruction(invokedEternalProgramMeta, keys, _data);
+  }
+
+  public record UpdatePerpLiquidationMarginToleranceIxData(Discriminator discriminator, UpdatePerpLiquidationMarginToleranceInstruction params) implements SerDe {
+
+    public static UpdatePerpLiquidationMarginToleranceIxData read(final Instruction instruction) {
+      return read(instruction.copyData(), 0);
+    }
+
+    public static final int BYTES = 26;
+
+    public static final int PARAMS_OFFSET = 8;
+
+    public static UpdatePerpLiquidationMarginToleranceIxData read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      final var discriminator = createAnchorDiscriminator(_data, _offset);
+      int i = _offset + discriminator.length();
+      final var params = UpdatePerpLiquidationMarginToleranceInstruction.read(_data, i);
+      return new UpdatePerpLiquidationMarginToleranceIxData(discriminator, params);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + discriminator.write(_data, _offset);
+      i += params.write(_data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return BYTES;
+    }
+  }
+
+  public static final Discriminator UPDATE_GLOBAL_LIQUIDATION_FEE_DISCRIMINATOR = toDiscriminator(199, 18, 136, 80, 202, 76, 110, 235);
+
+  /// Updates the global default liquidation fee rate and/or the exchange portion of liquidation fees.
+  ///
+  /// @param phoenixProgramKey Phoenix Eternal program id; logged to assert the correct executable is invoked.
+  /// @param phoenixLogAuthorityKey Phoenix log authority PDA used for emitting on-chain market events.
+  /// @param globalConfigurationKey Global configuration PDA that stores mutable exchange-wide configuration.
+  /// @param authorityKey Risk authority.
+  /// @param maybePermissionAccountKey Permission account used for delegated authority validation.
+  public static List<AccountMeta> updateGlobalLiquidationFeeKeys(final PublicKey phoenixProgramKey,
+                                                                 final PublicKey phoenixLogAuthorityKey,
+                                                                 final PublicKey globalConfigurationKey,
+                                                                 final PublicKey authorityKey,
+                                                                 final PublicKey maybePermissionAccountKey) {
+    return List.of(
+      createRead(phoenixProgramKey),
+      createRead(phoenixLogAuthorityKey),
+      createWrite(globalConfigurationKey),
+      createReadOnlySigner(authorityKey),
+      createWrite(maybePermissionAccountKey)
+    );
+  }
+
+  /// Updates the global default liquidation fee rate and/or the exchange portion of liquidation fees.
+  ///
+  /// @param phoenixProgramKey Phoenix Eternal program id; logged to assert the correct executable is invoked.
+  /// @param phoenixLogAuthorityKey Phoenix log authority PDA used for emitting on-chain market events.
+  /// @param globalConfigurationKey Global configuration PDA that stores mutable exchange-wide configuration.
+  /// @param authorityKey Risk authority.
+  /// @param maybePermissionAccountKey Permission account used for delegated authority validation.
+  public static Instruction updateGlobalLiquidationFee(final AccountMeta invokedEternalProgramMeta,
+                                                       final PublicKey phoenixProgramKey,
+                                                       final PublicKey phoenixLogAuthorityKey,
+                                                       final PublicKey globalConfigurationKey,
+                                                       final PublicKey authorityKey,
+                                                       final PublicKey maybePermissionAccountKey,
+                                                       final UpdateGlobalLiquidationFeeInstruction params) {
+    final var keys = updateGlobalLiquidationFeeKeys(
+      phoenixProgramKey,
+      phoenixLogAuthorityKey,
+      globalConfigurationKey,
+      authorityKey,
+      maybePermissionAccountKey
+    );
+    return updateGlobalLiquidationFee(invokedEternalProgramMeta, keys, params);
+  }
+
+  /// Updates the global default liquidation fee rate and/or the exchange portion of liquidation fees.
+  ///
+  public static Instruction updateGlobalLiquidationFee(final AccountMeta invokedEternalProgramMeta,
+                                                       final List<AccountMeta> keys,
+                                                       final UpdateGlobalLiquidationFeeInstruction params) {
+    final byte[] _data = new byte[8 + params.l()];
+    int i = UPDATE_GLOBAL_LIQUIDATION_FEE_DISCRIMINATOR.write(_data, 0);
+    params.write(_data, i);
+
+    return Instruction.createInstruction(invokedEternalProgramMeta, keys, _data);
+  }
+
+  public record UpdateGlobalLiquidationFeeIxData(Discriminator discriminator, UpdateGlobalLiquidationFeeInstruction params) implements SerDe {
+
+    public static UpdateGlobalLiquidationFeeIxData read(final Instruction instruction) {
+      return read(instruction.copyData(), 0);
+    }
+
+    public static final int PARAMS_OFFSET = 8;
+
+    public static UpdateGlobalLiquidationFeeIxData read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      final var discriminator = createAnchorDiscriminator(_data, _offset);
+      int i = _offset + discriminator.length();
+      final var params = UpdateGlobalLiquidationFeeInstruction.read(_data, i);
+      return new UpdateGlobalLiquidationFeeIxData(discriminator, params);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + discriminator.write(_data, _offset);
+      i += params.write(_data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return 8 + params.l();
+    }
+  }
+
   public static final Discriminator UPDATE_PERP_U_PNL_RISK_FACTOR_DISCRIMINATOR = toDiscriminator(113, 214, 226, 254, 147, 9, 94, 220);
 
   /// Updates uPnL risk factor for a perp asset.
@@ -10697,6 +10992,150 @@ public final class EternalProgram {
       int i = _offset + discriminator.length();
       final var params = WithdrawSpotParams.read(_data, i);
       return new WithdrawSpotIxData(discriminator, params);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + discriminator.write(_data, _offset);
+      i += params.write(_data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return 8 + params.l();
+    }
+  }
+
+  public static final Discriminator WITHDRAW_SPOT_WITH_FEE_DISCRIMINATOR = toDiscriminator(135, 81, 216, 41, 253, 73, 191, 224);
+
+  /// Withdraws SPL spot collateral like WithdrawSpot and also debits the configured withdrawal fee from the trader's USDC collateral, which may go negative; the asset and fee debits are margin-validated together, the fee applies to excess-only withdrawals too, and it is not charged against the withdrawal throttle.
+  ///
+  /// @param phoenixProgramKey Phoenix Eternal program id; logged to assert the correct executable is invoked.
+  /// @param phoenixLogAuthorityKey Phoenix log authority PDA used for emitting on-chain market events.
+  /// @param globalConfigurationKey Global configuration PDA; collects the withdrawal fee.
+  /// @param signerWalletKey Trader authority signing the withdrawal.
+  /// @param traderAccountKey Trader account whose recorded spot collateral and USDC collateral (the fee) are debited.
+  /// @param perpAssetMapKey Perp asset map for margin checks, oracle valuation, and the global spot collateral tally.
+  /// @param mintKey SPL mint account selecting the spot collateral asset.
+  /// @param traderPhoenixWalletKey Trader's wallet PDA; owner of the custody ATA and CPI authority for the token movement.
+  /// @param custodyTokenAccountKey Custody ATA (owned by traderWallet, for the asset's mint) debited by the withdrawal.
+  /// @param destinationTokenAccountKey Destination token account of the same mint; must differ from the custody ATA.
+  /// @param tokenProgramKey SPL Token program for the custody token transfer.
+  /// @param withdrawQueueKey Withdraw queue PDA; supplies the withdrawal fee, and its throttle budget is consumed by accounted withdrawals.
+  /// @param globalTraderIndexKey Global trader index account.
+  /// @param activeTraderBufferKey Active trader buffer account.
+  public static List<AccountMeta> withdrawSpotWithFeeKeys(final PublicKey phoenixProgramKey,
+                                                          final PublicKey phoenixLogAuthorityKey,
+                                                          final PublicKey globalConfigurationKey,
+                                                          final PublicKey signerWalletKey,
+                                                          final PublicKey traderAccountKey,
+                                                          final PublicKey perpAssetMapKey,
+                                                          final PublicKey mintKey,
+                                                          final PublicKey traderPhoenixWalletKey,
+                                                          final PublicKey custodyTokenAccountKey,
+                                                          final PublicKey destinationTokenAccountKey,
+                                                          final PublicKey tokenProgramKey,
+                                                          final PublicKey withdrawQueueKey,
+                                                          final PublicKey globalTraderIndexKey,
+                                                          final PublicKey activeTraderBufferKey) {
+    return List.of(
+      createRead(phoenixProgramKey),
+      createRead(phoenixLogAuthorityKey),
+      createWrite(globalConfigurationKey),
+      createReadOnlySigner(signerWalletKey),
+      createWrite(traderAccountKey),
+      createWrite(perpAssetMapKey),
+      createRead(mintKey),
+      createRead(traderPhoenixWalletKey),
+      createWrite(custodyTokenAccountKey),
+      createWrite(destinationTokenAccountKey),
+      createRead(tokenProgramKey),
+      createWrite(withdrawQueueKey),
+      createWrite(globalTraderIndexKey),
+      createWrite(activeTraderBufferKey)
+    );
+  }
+
+  /// Withdraws SPL spot collateral like WithdrawSpot and also debits the configured withdrawal fee from the trader's USDC collateral, which may go negative; the asset and fee debits are margin-validated together, the fee applies to excess-only withdrawals too, and it is not charged against the withdrawal throttle.
+  ///
+  /// @param phoenixProgramKey Phoenix Eternal program id; logged to assert the correct executable is invoked.
+  /// @param phoenixLogAuthorityKey Phoenix log authority PDA used for emitting on-chain market events.
+  /// @param globalConfigurationKey Global configuration PDA; collects the withdrawal fee.
+  /// @param signerWalletKey Trader authority signing the withdrawal.
+  /// @param traderAccountKey Trader account whose recorded spot collateral and USDC collateral (the fee) are debited.
+  /// @param perpAssetMapKey Perp asset map for margin checks, oracle valuation, and the global spot collateral tally.
+  /// @param mintKey SPL mint account selecting the spot collateral asset.
+  /// @param traderPhoenixWalletKey Trader's wallet PDA; owner of the custody ATA and CPI authority for the token movement.
+  /// @param custodyTokenAccountKey Custody ATA (owned by traderWallet, for the asset's mint) debited by the withdrawal.
+  /// @param destinationTokenAccountKey Destination token account of the same mint; must differ from the custody ATA.
+  /// @param tokenProgramKey SPL Token program for the custody token transfer.
+  /// @param withdrawQueueKey Withdraw queue PDA; supplies the withdrawal fee, and its throttle budget is consumed by accounted withdrawals.
+  /// @param globalTraderIndexKey Global trader index account.
+  /// @param activeTraderBufferKey Active trader buffer account.
+  public static Instruction withdrawSpotWithFee(final AccountMeta invokedEternalProgramMeta,
+                                                final PublicKey phoenixProgramKey,
+                                                final PublicKey phoenixLogAuthorityKey,
+                                                final PublicKey globalConfigurationKey,
+                                                final PublicKey signerWalletKey,
+                                                final PublicKey traderAccountKey,
+                                                final PublicKey perpAssetMapKey,
+                                                final PublicKey mintKey,
+                                                final PublicKey traderPhoenixWalletKey,
+                                                final PublicKey custodyTokenAccountKey,
+                                                final PublicKey destinationTokenAccountKey,
+                                                final PublicKey tokenProgramKey,
+                                                final PublicKey withdrawQueueKey,
+                                                final PublicKey globalTraderIndexKey,
+                                                final PublicKey activeTraderBufferKey,
+                                                final WithdrawSpotParams params) {
+    final var keys = withdrawSpotWithFeeKeys(
+      phoenixProgramKey,
+      phoenixLogAuthorityKey,
+      globalConfigurationKey,
+      signerWalletKey,
+      traderAccountKey,
+      perpAssetMapKey,
+      mintKey,
+      traderPhoenixWalletKey,
+      custodyTokenAccountKey,
+      destinationTokenAccountKey,
+      tokenProgramKey,
+      withdrawQueueKey,
+      globalTraderIndexKey,
+      activeTraderBufferKey
+    );
+    return withdrawSpotWithFee(invokedEternalProgramMeta, keys, params);
+  }
+
+  /// Withdraws SPL spot collateral like WithdrawSpot and also debits the configured withdrawal fee from the trader's USDC collateral, which may go negative; the asset and fee debits are margin-validated together, the fee applies to excess-only withdrawals too, and it is not charged against the withdrawal throttle.
+  ///
+  public static Instruction withdrawSpotWithFee(final AccountMeta invokedEternalProgramMeta,
+                                                final List<AccountMeta> keys,
+                                                final WithdrawSpotParams params) {
+    final byte[] _data = new byte[8 + params.l()];
+    int i = WITHDRAW_SPOT_WITH_FEE_DISCRIMINATOR.write(_data, 0);
+    params.write(_data, i);
+
+    return Instruction.createInstruction(invokedEternalProgramMeta, keys, _data);
+  }
+
+  public record WithdrawSpotWithFeeIxData(Discriminator discriminator, WithdrawSpotParams params) implements SerDe {
+
+    public static WithdrawSpotWithFeeIxData read(final Instruction instruction) {
+      return read(instruction.copyData(), 0);
+    }
+
+    public static final int PARAMS_OFFSET = 8;
+
+    public static WithdrawSpotWithFeeIxData read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      final var discriminator = createAnchorDiscriminator(_data, _offset);
+      int i = _offset + discriminator.length();
+      final var params = WithdrawSpotParams.read(_data, i);
+      return new WithdrawSpotWithFeeIxData(discriminator, params);
     }
 
     @Override

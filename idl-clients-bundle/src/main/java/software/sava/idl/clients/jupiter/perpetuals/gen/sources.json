@@ -1,10 +1,10 @@
 {
   "program": "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
   "deployed": "anchor",
-  "lastDeploySlot": 465131236,
+  "lastDeploySlot": 477642367,
   "programDataState": "upgradeable",
   "programDataStateSlot": 440077852,
-  "programDataPayloadSha256": "b1d35ccd58b3e8a113612be100fbfe99cd50773ed6e098088498ae0c2f938b9d",
+  "programDataPayloadSha256": "59e9b9cf77deb0a471d8260383d9e3cdbfa5da4537f1bcaaec10844699b90e64",
   "programDataPayloadLength": 10485715,
   "noSizeFilter": {"BorrowPosition":169,"Custody":1117,"Position":210,"StakeInfo":106},
   "channels": {

@@ -1352,5 +1352,32 @@
         ]
       }
     }
+  ],
+  "errors": [
+    {
+      "code": 257,
+      "name": "AccountKeyMismatch",
+      "msg": "Account is not the expected address"
+    },
+    {
+      "code": 8450,
+      "name": "MarketInvalidAssetId",
+      "msg": "No listed market has asset id <asset_id>"
+    },
+    {
+      "code": 12289,
+      "name": "OracleMarkPriceUnavailable",
+      "msg": "Mark price of market <asset_id> is unavailable or stale for <risk_action> (last updated at slot <mark_price_slot>)"
+    },
+    {
+      "code": 12294,
+      "name": "OracleSpotPriceUnavailable",
+      "msg": "Spot collateral price is unavailable or stale"
+    },
+    {
+      "code": 24845,
+      "name": "SplineMarketMismatch",
+      "msg": "Spline collection is for a different market"
+    }
   ]
 }

@@ -1,10 +1,10 @@
 {
   "program": "DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
   "deployed": "anchor",
-  "lastDeploySlot": 439782203,
+  "lastDeploySlot": 477638233,
   "programDataState": "upgradeable",
   "programDataStateSlot": 440077852,
-  "programDataPayloadSha256": "80d948efc721daa0052f39adb09060d4a42b59a91cb410663c58a01a4b39d3e1",
+  "programDataPayloadSha256": "b12951633c0c993f739e1b9e99de845dd9adad7d81ca0ac6025cb38b328e9edf",
   "programDataPayloadLength": 456272,
   "noSizeFilter": {"AgPriceFeed":266,"PriceFeed":96},
   "channels": {

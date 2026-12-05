@@ -80,7 +80,9 @@ public sealed interface MarketEvent extends RustEnum permits
   MarketEvent.SpotAssetPriceUpdated,
   MarketEvent.LockedDepositChanged,
   MarketEvent.FundingParametersUpdatedWithClamp,
-  MarketEvent.TraderPreferenceBitsUpdated {
+  MarketEvent.TraderPreferenceBitsUpdated,
+  MarketEvent.LiquidationWithFee,
+  MarketEvent.MarketInitialized {
 
   static MarketEvent read(final byte[] _data, final int _offset) {
     final int ordinal = _data[_offset] & 0xFF;
@@ -162,6 +164,8 @@ public sealed interface MarketEvent extends RustEnum permits
       case 73 -> LockedDepositChanged.read(_data, i);
       case 74 -> FundingParametersUpdatedWithClamp.read(_data, i);
       case 75 -> TraderPreferenceBitsUpdated.read(_data, i);
+      case 76 -> LiquidationWithFee.read(_data, i);
+      case 77 -> MarketInitialized.read(_data, i);
       default -> null;
     };
   }
@@ -1075,6 +1079,30 @@ public sealed interface MarketEvent extends RustEnum permits
     @Override
     public int ordinal() {
       return 75;
+    }
+  }
+
+  record LiquidationWithFee(LiquidationWithFeeEvent val) implements SerDeEnum, MarketEvent {
+
+    public static LiquidationWithFee read(final byte[] _data, final int _offset) {
+      return new LiquidationWithFee(LiquidationWithFeeEvent.read(_data, _offset));
+    }
+
+    @Override
+    public int ordinal() {
+      return 76;
+    }
+  }
+
+  record MarketInitialized(MarketInitializedEvent val) implements SerDeEnum, MarketEvent {
+
+    public static MarketInitialized read(final byte[] _data, final int _offset) {
+      return new MarketInitialized(MarketInitializedEvent.read(_data, _offset));
+    }
+
+    @Override
+    public int ordinal() {
+      return 77;
     }
   }
 }

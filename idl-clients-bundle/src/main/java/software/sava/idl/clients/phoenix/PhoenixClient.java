@@ -101,12 +101,6 @@ public interface PhoenixClient {
   /// `WithdrawQueueHeader`, in quote lots. Phoenix's SDK says the fee is taken from the
   /// trader's quote collateral.
   ///
-  /// The program has this instruction and its published IDL does not, so there is no generated
-  /// builder for it. It takes `WithdrawSpot`'s accounts and arguments under its own
-  /// discriminator, `sha256("global:withdraw_spot_with_fee")[0..8]`, as Phoenix's SDK builds it
-  /// (`rise/rust/ix/src/spot.rs::create_withdraw_spot_with_fee_ix`) and as mainnet
-  /// transactions have sent it since 2026-11-12.
-  ///
   /// `globalTraderIndex` and `activeTraderBuffer` are each passed as the header alone, which is
   /// the whole group while the header's `num_arenas` is 1; see
   /// [#viewMargin(PublicKey, PublicKey)].

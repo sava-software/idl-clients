@@ -327,9 +327,9 @@ final class PhoenixClientWiringTests {
         client.viewOrderQuote(TRADER_ACCOUNT, PERP_ASSET_MAP, ORDERBOOK, SPLINES, SCRATCH, 101L, LIMIT_PACKET));
   }
 
-  /// `WithdrawSpotWithFee` is not in the IDL, so there is no generated builder to mirror. What
-  /// Phoenix's SDK and the program's own transactions show is `WithdrawSpot` under another
-  /// discriminator: the generated `withdrawSpot`'s accounts and argument bytes, behind
+  /// The client calls the generated builder, which still builds what Phoenix's SDK and the
+  /// program's own transactions showed before the IDL declared `WithdrawSpotWithFee`: the
+  /// generated `withdrawSpot`'s accounts and argument bytes, behind
   /// `sha256("global:withdraw_spot_with_fee")[0..8]`, for each of the three actions.
   @Test
   void withdrawSpotWithFeeIsWithdrawSpotUnderItsOwnDiscriminator() throws NoSuchAlgorithmException {
@@ -348,6 +348,9 @@ final class PhoenixClientWiringTests {
           TRADER_INDEX, ACTIVE_BUFFER, params);
       final var withFee = CLIENT.withdrawSpotWithFee(OWNER, TRADER_ACCOUNT, PERP_ASSET_MAP, MINT, TRADER_WALLET,
           TOKEN_ACCOUNT, OUTPUT_TOKEN_ACCOUNT, TOKEN_PROGRAM, WITHDRAW_QUEUE, params);
+      assertIx(EternalProgram.withdrawSpotWithFee(INVOKED, ETERNAL, LOG, CONFIG, OWNER, TRADER_ACCOUNT, PERP_ASSET_MAP,
+          MINT, TRADER_WALLET, TOKEN_ACCOUNT, OUTPUT_TOKEN_ACCOUNT, TOKEN_PROGRAM, WITHDRAW_QUEUE, TRADER_INDEX,
+          ACTIVE_BUFFER, params), withFee);
 
       final byte[] expected = withdrawSpot.data();
       assertEquals(dataLengths[a], expected.length);
@@ -357,16 +360,5 @@ final class PhoenixClientWiringTests {
           withFee);
       assertFalse(EternalProgram.WITHDRAW_SPOT_DISCRIMINATOR.equals(withFee.data(), 0));
     }
-  }
-
-  /// Once the IDL declares the instruction, the generated `EternalProgram` has a builder and a
-  /// discriminator for it, and `PhoenixClientImpl` should call that builder in place of holding
-  /// a discriminator of its own.
-  @Test
-  void theIdlStillLacksWithdrawSpotWithFee() {
-    assertThrows(
-        NoSuchFieldException.class,
-        () -> EternalProgram.class.getField("WITHDRAW_SPOT_WITH_FEE_DISCRIMINATOR"));
-    assertNotNull(assertDoesNotThrow(() -> EternalProgram.class.getField("WITHDRAW_SPOT_DISCRIMINATOR")));
   }
 }
