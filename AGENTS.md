@@ -72,7 +72,7 @@ with the records it moved. A change to a generated `sources.json` hash without a
 to the movement report means the generation was run without retaining its channel-movement
 evidence. Answer a redeploy line that says *review required* with a `"review"`
 verdict in `main_net_programs.json`. [docs/GENERATION.md](docs/GENERATION.md) has the command,
-how to read a `sources.json`, which IDL generates a client, staged and unpublished clients,
+how to choose a client's IDL and read a `sources.json`, staged and unpublished clients,
 adding a Shank program, and return data, which the generator does not read.
 
 ## The program's Rust is the ground truth

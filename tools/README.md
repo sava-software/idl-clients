@@ -337,10 +337,6 @@ below. There is also no override table: a flag this tool cannot derive correctly
 reason to change how it derives, not to list exceptions, which would be hand-editing
 with an extra step.
 
-The file declares `"origin": "shank"` although upstream uses no Shank. That is the
-switch idl-src-gen reads to dispatch on a one-byte ordinal and to synthesize no account
-discriminator ([docs/GENERATION.md](../docs/GENERATION.md), "Adding a Shank program").
-
 The crate is pinned by exact version in `Cargo.toml` and by registry checksum in the
 tracked `Cargo.lock`, and both are stamped into the file's program docs. **To follow a
 deploy**: move the version to the deployed release, `cargo update -p spl-stake-pool`,

@@ -1,9 +1,10 @@
 # Generating clients and reading their records
 
 Read this before regenerating, before editing `main_net_programs.json`, and when a
-`sources.json` or a change report has to be interpreted. What each config key does is
-`idl-src-gen/docs/config-layer.md` in the idl-src-gen repository. Whether an IDL describes the
-deployed program is [PROGRAM_VERIFICATION.md](PROGRAM_VERIFICATION.md).
+`sources.json` or a change report has to be interpreted. It holds what this repository decides. How
+the generator behaves is idl-src-gen's `idl-src-gen/docs/config-layer.md`, called config-layer.md
+below. Whether an IDL describes the deployed program is
+[PROGRAM_VERIFICATION.md](PROGRAM_VERIFICATION.md).
 
 ## Run a generation
 
@@ -18,15 +19,13 @@ One run writes two reports, and both are committed with what it generated:
 
 - `idl-change-report.txt` is the movement this run saw. An entry appears once, on the run that
   first sees a change, because that run also rewrites the records the next one compares with.
-- `idl-change-report-gap.txt` is the standing state: every channel that disagrees with the
-  `idl.json` its client was generated from, every client configured to deviate from that document,
-  and every recorded review. It is rendered whether or not anything moved, so it is no evidence of
-  movement.
+- `idl-change-report-gap.txt` is the standing state, recorded reviews included. It is rendered
+  whether or not anything moved, so it is no evidence of movement.
 
 `genSrc.sh` refuses to start (exit 6) while the movement report on disk has entries that HEAD
 does not hold, since a second run would overwrite the only copy. The refusal says how to keep
-the report and when it can be discarded. Exit 9 means a configured program had no IDL at all; its
-last generated client stays as it was.
+the report and when it can be discarded. Exit 9 means that none of the sources a program's row reads
+held an IDL; its last generated client stays as it was.
 
 ## Movement evidence
 
@@ -55,42 +54,31 @@ commit message: `"review": {"deploySlot": N, "verdict": "…"}` on the program. 
 carries the verdict. After a later deploy it says that the review predates that deploy, until the
 program is reviewed again.
 
-## Which IDL generates a client
+## Choosing the IDL a client is generated from
 
-A program can be described in three places, called channels: `anchor` (the account the Anchor CLI
-wrote before 1.0), `metadata` (the program-metadata PDA, the only one Anchor 1.0 writes) and `vcs`
-(the copy the team keeps with its source). The one that generates the client is the **deployed**
-channel. A client generated from a local `idlFile`, as Stake Pool's is, has none, and a program
-described by another program's document (`additionalPrograms`) has no record of its own.
+The generator picks among a program's on-chain IDL accounts unless its row in
+`main_net_programs.json` says otherwise (`deployed`, `idlURL`, `idlFile`); config-layer.md says how.
+What it cannot decide:
 
-- A program that declares nothing is generated from the on-chain account that holds an IDL. When
-  both do, the higher declared program version wins, and a tie goes to `metadata`.
-- `"deployed"` names the channel and outranks that rule. Declare it when the two on-chain channels
-  disagree on *accounts*, after reading both against the Rust: no automatic rule compares account
-  lists. Orca's anchor account declares a trailing `whirlpool_program` that its Rust never had, at
-  the same version as its metadata PDA, and the client generated from it passed that account as the
-  first remaining account for four months.
-- **A team can write its on-chain IDL before the deploy it describes.** When an on-chain channel
-  moved and `lastDeploySlot` did not, check that the program already has what the document adds
-  before shipping it. Kamino Vaults and Jupiter Swap have both published ahead.
-- Moving off the on-chain IDL needs evidence about the deployed program
-  ([PROGRAM_VERIFICATION.md](PROGRAM_VERIFICATION.md), "Choosing an `idlURL` override"). The
-  overrides in force and their evidence are in
+- **Which of two on-chain IDLs has the right accounts.** When they disagree on an account list, read
+  both against the Rust and declare `"deployed"`. Orca's anchor account declares a trailing
+  `whirlpool_program` that its Rust never had, at the same version as its metadata PDA, and the
+  client generated from it passed that account as the first remaining account for four months.
+- **Whether the program already runs what the IDL describes.** A team can write its on-chain IDL
+  ahead of the program, so when the IDL a client is generated from moves, check that the program has
+  what it adds before shipping it. A move with no deploy is the obvious case (Jupiter Swap). A deploy
+  in the same window does not clear it: Kamino Vaults deployed one build and published another's IDL
+  ten minutes later.
+- **Whether to leave the on-chain IDL.** That needs evidence about the deployed program
+  ([PROGRAM_VERIFICATION.md](PROGRAM_VERIFICATION.md), "Choosing an `idlURL` override"). What was
+  recorded for the overrides in force is in the program's `review` verdict or in
   [the bundle's record](../idl-clients-bundle/config/pitest/README.md).
 
-## The channel record (`sources.json`)
+## Reading a `sources.json`
 
-Beside each generated client, in its `gen/`:
-
-| File | What it holds |
-| --- | --- |
-| `idl.json` | the document the client was generated from, as published |
-| `sources.json` | which channel that was, what every channel answered with, and any configured deviation |
-| `anchor.json`, `metadata.json`, `vcs.json`, `vcsHead.json` | a channel whose document **disagrees** with `idl.json` |
-| `*.original.json` | the bytes a channel published, where no other file holds them |
-
-A channel that agrees with `idl.json` writes no file, and neither does one that answered with
-something other than an IDL. Read its entry in `sources.json`, not the directory listing.
+Each generated client's `gen/` holds the `idl.json` it was generated from and, for a program with a
+row of its own, a `sources.json` that records what every published IDL of the program answered with.
+config-layer.md says what each field and file is. What they prove:
 
 - **`matchesDeployed: true` says only that we copied what upstream published.** It cannot tell that
   from upstream having stopped publishing.
@@ -98,38 +86,26 @@ something other than an IDL. Read its entry in `sources.json`, not the directory
   last written at, by a deploy transaction or by the runtime at a feature activation. An unchanged
   slot is evidence that a client is still current, where an IDL-to-IDL diff is not. A program
   without an upgrade authority is not exempt, because the runtime can still replace it
-  (PROGRAM_VERIFICATION.md, the Stake example). `programDataState` reads the loader and never the
-  authority.
-- **`hash` says that a channel moved, never in which direction.** It is taken over the normalized
-  document, so a re-publication moves it and a re-formatting does not.
-- **A `vcs.json` means the repository copy differs, not that it is ahead.** Several are behind
-  chain. Read the two documents to learn which.
-- **`vcsHead` appears for a `vcs` source pinned to a `commit` with `"head": true`.** The pin
-  generates and can never move by itself; the branch behind it is read as a channel of its own so
-  that upstream movement is still reported. It compares with `idl.json` like every other channel,
-  so where the pin generated the client a `vcsHead.json` means the pin is due a review. Where the
-  client comes from chain instead, compare the `vcs` and `vcsHead` hashes in `sources.json`. It is
-  never the deployed channel.
-- **A client can deviate from its `idl.json` by configuration:** `fieldTypes` replaces a struct
-  field's type (it cannot add or remove a field), `noSizeFilter` withholds a size filter and
-  `ignorePdas` a PDA helper. `idl.json` stays as published, and `sources.json` and the gap report
-  both say so.
+  (PROGRAM_VERIFICATION.md, the Stake example).
+- **A moved `hash` says that a document's content changed, never in which direction.** A `vcs.json`
+  likewise means the repository copy differs, not that it is ahead; several are behind chain. Read
+  the two documents.
+- **Where a pinned repository copy generates the client, a `vcsHead.json` means the branch has moved
+  past the pin,** which is due a review.
+- **A client can differ from its `idl.json` by configuration.** Only some of those settings are
+  recorded, so read the program's row in `main_net_programs.json` too.
 
 ## The staged (`next`) client
 
-`"generateNext": true` generates a second client from a program's `vcs.json`, in a sibling
-`….next.gen` package, so that a repository genuinely ahead of its deploy is reachable from Java.
-It is never exported and never published, and it is removed when the repository copy stops
-diverging.
+`"generateNext": true` generates a second, unexported and unpublished client from a program's
+repository copy, for a repository that is genuinely ahead of its deploy. No program uses it today.
+Before turning it on:
 
-It is opted into per program, because divergence alone does not mean ahead. Before turning it on:
-
-- Pin the `vcs` source to the package version or commit that was reviewed. A mutable `@latest` can
-  change with no diff here.
+- Read the two documents. Divergence alone does not mean ahead.
+- Pin the source to the package version or commit that was reviewed. A mutable `@latest` can change
+  with no diff here.
 - Divergence is measured with documentation included. A repository copy that carries none, as
   Kamino's SDK does, keeps a staged client alive for good, ahead or behind.
-- A staged client detects nothing. What leads a Kamino Lend release is the staging program's own
-  record (`kamino.staging.lend`) and the unpinned `vcs` channel.
 
 ## Generated is not the same as published
 
@@ -143,15 +119,11 @@ equal.
 
 ## Adding a Shank program
 
-A program whose IDL declares `"origin": "shank"` dispatches on a one-byte ordinal, not on Anchor's
-eight-byte hash, and the generator invents no discriminator for its accounts. So compare the
-accounts with live bytes before trusting the layout.
-
-When the bytes start with a tag the IDL does not model, declare it in `accountDiscriminators` on the
-program, as Solana Attestation Service does, and pin the result against live account bytes, as
-`AttestationAccountTests` does. Without that entry the fields are read from offset 0, which is
-silently wrong by the width of the tag. An account with no tag, or whose IDL models it as a field,
-needs no entry.
+For a Shank IDL (`"origin": "shank"` in a document that is not a Codama one) the generator invents no
+account discriminator. Compare the accounts with live bytes before trusting the layout. When the
+bytes start with a tag the IDL does not model, declare it in `accountDiscriminators` on the program, as
+Solana Attestation Service does: without it the fields are read from offset 0, which is silently wrong
+by the width of the tag. Pin the result against live account bytes, as `AttestationAccountTests` does.
 
 ## Known gap: instruction `returns`
 

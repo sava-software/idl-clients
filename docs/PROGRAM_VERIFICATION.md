@@ -122,7 +122,8 @@ one case where the pin was forced rather than chosen. Where that happens, the
 deploy-slot and payload-hash fields in `sources.json` are the whole of the
 signal, which is the right thing to be watching anyway.
 
-Current overrides and the evidence for each: `idl-clients-bundle/config/pitest/README.md`.
+The overrides in force are in `main_net_programs.json`. What evidence was recorded is in the
+program's `review` verdict there or in `idl-clients-bundle/config/pitest/README.md`.
 
 ### If this ever becomes a service
 
@@ -170,8 +171,7 @@ deployed document at the same version string — so a deploy does not retire a `
 package and the version string is not what decides it. What retired it, two weeks later, was
 the record reading the other way: the 1.25.0 program deployed at slot 440486775 with no IDL
 channel moving, the on-chain document caught up on 2026-09-03, and the pinned SDK copy was
-then strictly behind chain with nothing published ahead of it ([GENERATION.md](GENERATION.md),
-"The staged (`next`) client").
+then strictly behind chain with nothing published ahead of it.
 
 The generating run's own report is in commit `c2563a4`; `sources.json` carries the
 slot and hashes at all times.
