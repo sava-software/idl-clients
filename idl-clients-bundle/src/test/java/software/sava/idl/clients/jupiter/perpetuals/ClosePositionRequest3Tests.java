@@ -6,6 +6,8 @@ import software.sava.core.accounts.meta.AccountMeta;
 import software.sava.idl.clients.jupiter.perpetuals.gen.PerpetualsProgram;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
@@ -15,42 +17,28 @@ import static org.junit.jupiter.api.Assertions.*;
 /// Jupiter Perpetuals' published IDL gives `close_position_request3` one account fewer than the
 /// program reads, and this records the shortfall rather than working around it.
 ///
-/// As deployed at slot 465131236, the program reads 15 accounts for it: the IDL's first 12,
-/// `keeper` through `associated_token_program`, then an account it names `dispensing_custody`,
-/// then `event_authority` and `program`. It checks `dispensing_custody` the way an Anchor
-/// `Account<Custody>` marked `mut` would: in simulation an empty account failed 3012, the Pool
-/// 3002, a token account 3007, and a custody the transaction did not make writable 2000.
+/// As deployed at slots 465131236 and 477642367, the program reads 15 accounts for it: the IDL's
+/// first 12, `keeper` through `associated_token_program`, then an account it names
+/// `dispensing_custody`, then `event_authority` and `program`.
 /// `PerpetualsProgram.closePositionRequest3` sends the IDL's 14 accounts, so the program reads the
 /// event-authority PDA at index 12 as `dispensing_custody`, and every call built with it fails:
 /// 3012 `AccountNotInitialized`, for as long as that PDA holds no lamports.
 ///
-/// **Use `PerpetualsProgram.closePositionRequest2` instead.** It is what live clients send: each of
-/// the 93 closes found by sweeping live position requests was a `close_position_request2`, a
-/// strided scan of post-deploy traffic found 112 more calls to it, and none of the 1,205 successful
-/// post-deploy transactions examined carried a `close_position_request3`. The owner behind the one
-/// rejected call pinned below closed the same request with it 169 slots later, in
-/// `3qZagJXkGADKxBVNAZzKwGZq9Jv26BvvdXznqM8BZthKrj6E38BPX212df7XRagkkMvN2GhfTL68hbHSfnvcf64d`
-/// (slot 465213710). Simulated against six live trigger requests, it had the same effects as a
-/// `close_position_request3` given a custody: the same token-program calls, the same
-/// `ClosePositionRequestEvent`, the same lamport movements, and no change to any custody or to the
-/// pool. `close_position_request3` costs about 16,000 CU more.
-///
-/// A caller who builds `close_position_request3` anyway has to insert a writable Custody at index
-/// 12 of a copy of the list `closePositionRequest3Keys` returns, which is immutable. The program
-/// has a single pool, and each of its six custodies passed there in simulation, with the same
-/// effects. The request's own custody, `PositionRequest.custody()`, is the one to pick: it is
-/// already writable at index 7, so it adds no key to the transaction, and it costs 181 CU less than
-/// another custody. Which custody the program intends is not established, and neither is whether
-/// the choice matters for a kind of request the simulations did not cover, such as a market
-/// request.
+/// The deploy at slot 477642367 removed `close_position_request2`, so this is the program's only
+/// way to close a request. A caller inserts the program id at index 12 of a copy of the list
+/// `closePositionRequest3Keys` returns, which is immutable. The program reads it as no custody,
+/// Anchor's placeholder for an absent optional account, and it adds no key to the transaction.
+/// Owners close that way: each of the five owner closes among 338 transactions read after that
+/// deploy (slots 477965994 to 477966874) did so and succeeded, while keepers passed either the
+/// program id or a writable Custody. Simulated against four live trigger requests at slots
+/// 477967558 to 477967590, the program id there closed each one, a writable Custody there did too
+/// for about 11,000 CU more, and the Pool there failed 3002 `AccountDiscriminatorMismatch`.
 ///
 /// The account list is upstream's to fix, so there is no hand-written builder and no override in
 /// main_net_programs.json. The client is generated from the anchor IDL account
 /// `38GK1i4cQPAxqrbfKX4RRMNfXpKRn5PgLFHVJeXm1C8Y`, last written at slot 391647676, before the
-/// program's last two deploys.
+/// program's last three deploys.
 ///
-/// Two of the tests pin the generated builders to live calls, the rejected
-/// `close_position_request3` and an accepted `close_position_request2`. The third is the tripwire.
 /// A corrected IDL, once regenerated, either gives `closePositionRequest3Keys` a parameter for
 /// `dispensing_custody`, which stops this class compiling, or a 15th account, which fails the
 /// tripwire. Either way, rewrite this class then to pin the corrected order against a live call,
@@ -70,12 +58,14 @@ final class ClosePositionRequest3Tests {
   /// The program's Anchor `__event_authority` PDA, as both live calls carry it.
   private static final PublicKey EVENT_AUTHORITY = key("37hJBDnntwqhGbK7L6M1bLyvccj4u55CCUiLPdYkiqBN");
 
+  /// The data both live calls below carry, the discriminator alone.
+  private static final byte[] DATA = HEX.parseHex("7a822112d32ca13a");
+
   /// The rejected call, the last top-level instruction of
   /// `43o1RU3b7uvPRQKhQGXhJ7mefJFEdAHQ27Lga5Mujb2ijJMVAfGXQb218YKZD7rtsqBJMVSwSFWBZcsyTtLerfA8`
   /// (slot 465213541), which failed with `AnchorError caused by account: dispensing_custody. Error
-  /// Code: AccountNotInitialized`: its data, the discriminator alone, its 14 accounts in order, and
-  /// the indexes its message made writable.
-  private static final byte[] REJECTED_DATA = HEX.parseHex("7a822112d32ca13a");
+  /// Code: AccountNotInitialized`: its 14 accounts in order, and the indexes its message made
+  /// writable.
   private static final List<String> REJECTED_ACCOUNTS = List.of(
       "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu", // keeper: none, so the program id
       "3RMzZL2oEcUDtv5igCXUQhCpYU2dEJtQZSWMpor3ptLD", // owner
@@ -97,36 +87,39 @@ final class ClosePositionRequest3Tests {
   private static final PublicKey REJECTED_REQUEST = key("3qDtmTLacMK6zdn8phdC2tsDZbw3CdVzUestYRQ6CLun");
   private static final PublicKey REJECTED_POSITION = key("J4Sd5oi45v2RWkmUQsLU9hRoAHDWgADmpSjs1HLsYq4D");
 
-  /// An accepted call, the last top-level instruction of
-  /// `4tLUSowpbkp64YkVrA5v1btgznM6pzodtKVrKwjsihvXgXgyoJa7zjJsZfZ45qfWp8XCecg7u5rBXMgNEfNbh1C5`
-  /// (slot 465221792), an owner closing their own request: its data, the discriminator alone, its
-  /// 13 accounts in order, which are `close_position_request3`'s without `custody`, and the indexes
-  /// its message made writable.
-  private static final byte[] ACCEPTED_DATA = HEX.parseHex("7944a21cd82fc842");
+  /// An accepted call after the deploy at slot 477642367, the sixth top-level instruction of
+  /// `4Y7fzyecaBZdiruiN74hXboB61i6dTRFm8rNZwhYsQ79iZfmUpZAdoYpAVivwc34rjHvRf23qY8ihkEiSrEj6RLM`
+  /// (slot 477966720), an owner closing their own trigger request before replacing it: its 15
+  /// accounts in order, with the program id at index 12, and the indexes its message made writable.
   private static final List<String> ACCEPTED_ACCOUNTS = List.of(
       "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu", // keeper: none, so the program id
-      "6dikvkdrX9ApHn2VowSxL2hKXzoVhukdz8Yefrdhzgrh", // owner
-      "GgKYK176vgzQ3xiJAuZigSs2eGu1tRrQHVQzrCiopn5J", // owner_ata
+      "3ng9Z2zSBouAkr26QTJzTYm3nKic2wWAJmrH6KZd44Vx", // owner
+      "9spkFa8xaajtsNfZf8rBzydJjhVUN5sNLW7fR1yfft2v", // owner_ata
       "5BUwFW4nRbftYTDMbgxykoFWqWHPzahFSNAaaaJtVKsq", // pool
-      "DSjBrhoGhj3h26YHhMkB68GfFizB9qT7CUPqyny59zSE", // position_request
-      "EviDHvCaVonjVTHvikePWQH1UQMdQ9t1Cpo5rxLkXwg7", // position_request_ata
-      "2ZWvQouz9frxMYnesFEzEgnwsNjytcUd32KS5diwxBxh", // position
-      "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", // mint, USDC
+      "9UurTrhMGe3UrvLqsGzcTdkLt6SP99iByocioW6Ax53s", // position_request
+      "2yK1TvEPDpx7MLQsSEXjYFZcL3FArmKBfkdSnjEhdbf8", // position_request_ata
+      "TfyK37Cr92ozBvYzBFYXnB5D3R5Dk2uBw7h4zXUwoYi", // position
+      "7xS2gz2bTp3fwCC7knJvUWTEU9Tycczu6VhJYKgi1wdz", // custody, SOL's
+      "So11111111111111111111111111111111111111112", // mint, wrapped SOL
       "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", // token_program
       "11111111111111111111111111111111", // system_program
       "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", // associated_token_program
+      "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu", // dispensing_custody: none, so the program id
       "37hJBDnntwqhGbK7L6M1bLyvccj4u55CCUiLPdYkiqBN", // event_authority
       "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu" // program
   );
+  /// Without `custody` at 7: the IDL marks it writable, and this message loaded it read-only from a
+  /// lookup table, which the program accepted.
   private static final Set<Integer> ACCEPTED_WRITABLE = Set.of(1, 2, 3, 4, 5);
-  private static final PublicKey ACCEPTED_OWNER = key("6dikvkdrX9ApHn2VowSxL2hKXzoVhukdz8Yefrdhzgrh");
-  private static final PublicKey ACCEPTED_REQUEST = key("DSjBrhoGhj3h26YHhMkB68GfFizB9qT7CUPqyny59zSE");
-  private static final PublicKey ACCEPTED_POSITION = key("2ZWvQouz9frxMYnesFEzEgnwsNjytcUd32KS5diwxBxh");
+  private static final PublicKey ACCEPTED_OWNER = key("3ng9Z2zSBouAkr26QTJzTYm3nKic2wWAJmrH6KZd44Vx");
+  private static final PublicKey ACCEPTED_REQUEST = key("9UurTrhMGe3UrvLqsGzcTdkLt6SP99iByocioW6Ax53s");
+  private static final PublicKey ACCEPTED_POSITION = key("TfyK37Cr92ozBvYzBFYXnB5D3R5Dk2uBw7h4zXUwoYi");
+  private static final PublicKey WSOL = key("So11111111111111111111111111111111111111112");
 
   /// What the tripwire says when it breaks.
   private static final String STALE_IDL = "the deployed program reads index 12 of close_position_request3 as "
       + "dispensing_custody, and the generated builder put the event authority there, so every call failed 3012 "
-      + "AccountNotInitialized (live at slot 465213541, simulated at 465223978 and 465277435). The builder has "
+      + "AccountNotInitialized (live at slot 465213541, simulated at 465223978, 465277435 and 477967558). The builder has "
       + "changed: if a corrected IDL was regenerated, rewrite ClosePositionRequest3Tests to pin the corrected "
       + "15-account order against a live call, and drop the stale-IDL warning from its javadoc";
 
@@ -138,9 +131,9 @@ final class ClosePositionRequest3Tests {
     return keys.stream().map(meta -> meta.publicKey().toBase58()).toList();
   }
 
-  private static PublicKey usdcAta(final PublicKey owner) {
+  private static PublicKey ata(final PublicKey owner, final PublicKey mint) {
     return PublicKey.findProgramAddress(
-        List.of(owner.toByteArray(), TOKEN_PROGRAM.toByteArray(), USDC.toByteArray()), ATA_PROGRAM
+        List.of(owner.toByteArray(), TOKEN_PROGRAM.toByteArray(), mint.toByteArray()), ATA_PROGRAM
     ).publicKey();
   }
 
@@ -156,10 +149,10 @@ final class ClosePositionRequest3Tests {
         AccountMeta.createInvoked(PERP),
         null,
         REJECTED_OWNER,
-        usdcAta(REJECTED_OWNER),
+        ata(REJECTED_OWNER, USDC),
         POOL,
         REJECTED_REQUEST,
-        usdcAta(REJECTED_REQUEST),
+        ata(REJECTED_REQUEST, USDC),
         REJECTED_POSITION,
         SOL_CUSTODY,
         USDC,
@@ -172,8 +165,8 @@ final class ClosePositionRequest3Tests {
   }
 
   /// Compares the flags from index 1 on, because index 0 is `keeper`, which neither live call
-  /// passes: the generated builders then put the program id there writable, where both live
-  /// messages carry it read-only. The builders mark no account a signer, as the IDL makes none but
+  /// passes: the generated builder then puts the program id there writable, where both live
+  /// messages carry it read-only. The builder marks no account a signer, as the IDL makes none but
   /// `keeper` one; the owner at index 1 signs each live message as its fee payer.
   private static void assertFlagsFromIndexOne(final Set<Integer> liveWritable, final List<AccountMeta> keys) {
     for (int i = 1; i < keys.size(); ++i) {
@@ -187,8 +180,8 @@ final class ClosePositionRequest3Tests {
   /// below is the builder's.
   @Test
   void theGeneratedBuilderReproducesTheRejectedLiveCall() {
-    assertEquals(key(REJECTED_ACCOUNTS.get(2)), usdcAta(REJECTED_OWNER), "the owner's USDC ATA");
-    assertEquals(key(REJECTED_ACCOUNTS.get(5)), usdcAta(REJECTED_REQUEST), "the request's USDC ATA");
+    assertEquals(key(REJECTED_ACCOUNTS.get(2)), ata(REJECTED_OWNER, USDC), "the owner's USDC ATA");
+    assertEquals(key(REJECTED_ACCOUNTS.get(5)), ata(REJECTED_REQUEST, USDC), "the request's USDC ATA");
     assertEquals(EVENT_AUTHORITY, eventAuthority(), "the program's event authority");
 
     final var keys = rejectedCallKeys();
@@ -196,7 +189,7 @@ final class ClosePositionRequest3Tests {
     assertFlagsFromIndexOne(REJECTED_WRITABLE, keys);
 
     final var ix = PerpetualsProgram.closePositionRequest3(AccountMeta.createInvoked(PERP), keys);
-    assertArrayEquals(REJECTED_DATA, ix.data(), "the discriminator, and no arguments");
+    assertArrayEquals(DATA, ix.data(), "the discriminator, and no arguments");
   }
 
   /// The tripwire: the shortfall the class javadoc describes, stated as the builder's output.
@@ -207,31 +200,37 @@ final class ClosePositionRequest3Tests {
     assertEquals(EVENT_AUTHORITY, keys.get(12).publicKey(), STALE_IDL);
   }
 
+  /// The insertion the class javadoc gives callers, held to an accepted call.
   @Test
-  void closePositionRequest2ReproducesAnAcceptedLiveCall() {
-    assertEquals(key(ACCEPTED_ACCOUNTS.get(2)), usdcAta(ACCEPTED_OWNER), "the owner's USDC ATA");
-    assertEquals(key(ACCEPTED_ACCOUNTS.get(5)), usdcAta(ACCEPTED_REQUEST), "the request's USDC ATA");
+  void theProgramIdAtIndex12ReproducesAnAcceptedLiveCall() {
+    assertEquals(key(ACCEPTED_ACCOUNTS.get(2)), ata(ACCEPTED_OWNER, WSOL), "the owner's wrapped SOL ATA");
+    assertEquals(key(ACCEPTED_ACCOUNTS.get(5)), ata(ACCEPTED_REQUEST, WSOL), "the request's wrapped SOL ATA");
 
-    final var keys = PerpetualsProgram.closePositionRequest2Keys(
+    final var keys = new ArrayList<>(PerpetualsProgram.closePositionRequest3Keys(
         AccountMeta.createInvoked(PERP),
         null,
         ACCEPTED_OWNER,
-        usdcAta(ACCEPTED_OWNER),
+        ata(ACCEPTED_OWNER, WSOL),
         POOL,
         ACCEPTED_REQUEST,
-        usdcAta(ACCEPTED_REQUEST),
+        ata(ACCEPTED_REQUEST, WSOL),
         ACCEPTED_POSITION,
-        USDC,
+        SOL_CUSTODY,
+        WSOL,
         TOKEN_PROGRAM,
         SYSTEM_PROGRAM,
         ATA_PROGRAM,
         eventAuthority(),
         PERP
-    );
+    ));
+    keys.add(12, AccountMeta.createRead(PERP));
     assertEquals(ACCEPTED_ACCOUNTS, base58(keys), "the accounts are the ones the program accepted");
-    assertFlagsFromIndexOne(ACCEPTED_WRITABLE, keys);
 
-    final var ix = PerpetualsProgram.closePositionRequest2(AccountMeta.createInvoked(PERP), keys);
-    assertArrayEquals(ACCEPTED_DATA, ix.data(), "the discriminator, and no arguments");
+    final var writable = new HashSet<>(ACCEPTED_WRITABLE);
+    writable.add(7);
+    assertFlagsFromIndexOne(writable, keys);
+
+    final var ix = PerpetualsProgram.closePositionRequest3(AccountMeta.createInvoked(PERP), keys);
+    assertArrayEquals(DATA, ix.data(), "the discriminator, and no arguments");
   }
 }
