@@ -1,4 +1,4 @@
-# The audit half of the movement-evidence invariant (AGENTS.md): every pushed commit
+# The audit half of the movement-evidence invariant (docs/GENERATION.md): every pushed commit
 # that moves a generated channel record must carry that generation's movement report
 # beside it. The script is vendored from sava-software/idl-src-gen `consumer/`, which is
 # canonical — it lives beside the serializer whose output it greps — and the drift step
@@ -55,9 +55,8 @@ jobs:
           elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             # Everything since the audit arrived, found from the most recent commit
             # that added this workflow file. The eight evidence-less commits before it
-            # are pre-gate history no trailer can be added to: six are the "six of the
-            # thirty" AGENTS.md counts (a 30-commit window before the gate; this
-            # default walks all of history), 1722033 is named in
+            # are pre-gate history no trailer can be added to: six are among the thirty
+            # commits before the gate, 1722033 is named in
             # PROGRAM_VERIFICATION.md, and 97b67d27 — a 2026-08-10 offerbook
             # channel-hash sync that never carried a report — is the eighth. A default
             # that re-reported them forever would teach everyone a red audit is normal.

@@ -47,8 +47,8 @@ dependencies {
 //   unexported package is still reachable on the class path, so the jar leaves it out.
 //   The same goes for the clients of non-mainnet deployments, which duplicate a mainnet
 //   client and exist for their channel records: main_net_programs.json declares them
-//   "exportPackages": false, and they are listed here (AGENTS.md, "Generated is not
-//   the same as published").
+//   "exportPackages": false, and they are listed here (docs/GENERATION.md, "Generated is
+//   not the same as published").
 // - The idl.json and channel records beside gen/ are generation provenance; the sources
 //   jar carries no JSON at all (the binary jar never did).
 // - The javadoc jar documents the hand-written layer only. Generated sources carry the

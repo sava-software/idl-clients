@@ -339,7 +339,7 @@ with an extra step.
 
 The file declares `"origin": "shank"` although upstream uses no Shank. That is the
 switch idl-src-gen reads to dispatch on a one-byte ordinal and to synthesize no account
-discriminator (AGENTS.md, "Shank dispatch ordinals").
+discriminator ([docs/GENERATION.md](../docs/GENERATION.md), "Adding a Shank program").
 
 The crate is pinned by exact version in `Cargo.toml` and by registry checksum in the
 tracked `Cargo.lock`, and both are stamped into the file's program docs. **To follow a

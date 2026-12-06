@@ -37,7 +37,7 @@ run counted, added or pruned is left to the run's output and to git.
 
 The last part of this file, from the heading "Ground-truthing account order against the
 programs' Rust" on, is not mutation content: it is the program-verification and IDL-override
-record that `AGENTS.md` and `docs/PROGRAM_VERIFICATION.md` point at. Its sections are carried
+record that `docs/GENERATION.md` and `docs/PROGRAM_VERIFICATION.md` point at. Its sections are carried
 over from the journal as they stood, dated findings included, and were not re-read against the
 current configuration when this registry was written.
 

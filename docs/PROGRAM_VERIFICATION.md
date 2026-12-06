@@ -1,6 +1,5 @@
 # Verifying a client against the program it calls
 
-Long-form methodology split out of `AGENTS.md`, which keeps only the summary.
 Read this when you are **investigating** — adding a client for a new program,
 chasing an instruction that fails on chain, or auditing an existing one. Day-to-day
 work does not need it.
@@ -105,8 +104,8 @@ they deployed. Marginfi did exactly this on 2026-08-18 with no deploy behind it,
 and the `.json` diff read as an ordinary IDL update. Neither direction is
 detectable from the document; only `lastDeploySlot` distinguishes them.
 
-A `vcs` source pinned with `commit` freezes deliberately, and does not fail closed:
-the generator also reads the branch behind the pin as the `vcsHead` channel, so the
+A `vcs` source pinned with `commit` and `"head": true` freezes deliberately, and does not fail
+closed: the generator also reads the branch behind the pin as the `vcsHead` channel, so the
 frozen input still generates while upstream movement is still reported. That is the
 combination to reach for when a repository copy is the *deployed* description — a
 program with no on-chain IDL — where an unpinned source would let an upstream edit
@@ -171,8 +170,8 @@ deployed document at the same version string — so a deploy does not retire a `
 package and the version string is not what decides it. What retired it, two weeks later, was
 the record reading the other way: the 1.25.0 program deployed at slot 440486775 with no IDL
 channel moving, the on-chain document caught up on 2026-09-03, and the pinned SDK copy was
-then strictly behind chain with nothing published ahead of it (AGENTS.md, "The staged
-(`next`) client").
+then strictly behind chain with nothing published ahead of it ([GENERATION.md](GENERATION.md),
+"The staged (`next`) client").
 
 The generating run's own report is in commit `c2563a4`; `sources.json` carries the
 slot and hashes at all times.

@@ -36,7 +36,7 @@ Inside the jars, the module build scripts leave out the IDL JSON committed besid
 `gen/` (from the sources jar; the binary jar never carried it), any staged `next`
 client, the clients of non-mainnet deployments (`kamino.staging.lend`,
 `phoenix.dev.perpetuals`; see "Generated is not the same as published" in
-`AGENTS.md`), and the javadoc of generated packages. Local `Integ` drivers live in
+[GENERATION.md](GENERATION.md)), and the javadoc of generated packages. Local `Integ` drivers live in
 the git-ignored `src/scratch/java` tree of a separate `scratch` JvmTestSuite, with
 its test task disabled and the dependency audit (`-PdependencyAudit`, the only build
 that analyses dependencies) ignoring that source set. They are
