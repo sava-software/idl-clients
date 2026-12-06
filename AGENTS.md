@@ -110,8 +110,9 @@ rules from it hold everywhere:
   harmless divergences alone. Issues in sava-software's own repositories are reported and fixed
   normally.
 
-Accounts an IDL cannot express, read from `ctx.remaining_accounts` or trailing and optional,
-belong in a hand-written `*RemainingAccounts` helper that cites the Rust handler in its javadoc.
+Accounts the program reads and its IDL does not declare belong in a hand-written
+`*RemainingAccounts` helper that cites the Rust handler in its javadoc. A trailing optional
+account that the IDL does declare is already in the generated builder.
 Before writing or changing one, read section 3 of PROGRAM_VERIFICATION.md: variable-size groups
 and an account taken off the front of the list have both shipped as defects.
 

@@ -77,21 +77,23 @@ What it cannot decide:
 ## Reading a `sources.json`
 
 Each generated client's `gen/` holds the `idl.json` it was generated from and, for a program with a
-row of its own, a `sources.json` that records what every published IDL of the program answered with.
-config-layer.md says what each field and file is. What they prove:
+row of its own, a `sources.json` that records the published IDLs the generator could read. One that is
+missing from it may have failed to answer. config-layer.md says what each field and file is. What they
+prove:
 
 - **`matchesDeployed: true` says only that we copied what upstream published.** It cannot tell that
   from upstream having stopped publishing.
 - **`lastDeploySlot` is the field to check against chain:** the slot the program's executable was
-  last written at, by a deploy transaction or by the runtime at a feature activation. An unchanged
-  slot is evidence that a client is still current, where an IDL-to-IDL diff is not. A program
-  without an upgrade authority is not exempt, because the runtime can still replace it
+  last written at, by a deploy transaction or by the runtime at a feature activation. When the slot on
+  chain is still the recorded one, the program has not changed since, which an IDL-to-IDL diff cannot
+  show. The recorded slot alone shows nothing: a run that could not read a new image keeps the old one.
+  A program without an upgrade authority is not exempt, because the runtime can still replace it
   (PROGRAM_VERIFICATION.md, the Stake example).
 - **A moved `hash` says that a document's content changed, never in which direction.** A `vcs.json`
   likewise means the repository copy differs, not that it is ahead; several are behind chain. Read
   the two documents.
-- **Where a pinned repository copy generates the client, a `vcsHead.json` means the branch has moved
-  past the pin,** which is due a review.
+- **Where a pinned repository copy generates the client, a `vcsHead.json` means the branch now serves a
+  different document,** so the pin is due a review.
 - **A client can differ from its `idl.json` by configuration.** Only some of those settings are
   recorded, so read the program's row in `main_net_programs.json` too.
 

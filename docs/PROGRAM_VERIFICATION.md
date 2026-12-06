@@ -576,10 +576,12 @@ before assuming a diff is meaningful:
 
 ## 3. Extra (`remaining_accounts`) conventions
 
-An IDL cannot express accounts read from `ctx.remaining_accounts`, nor a
-**trailing optional** account. Both are invisible to the generated builders, so
-they live in a hand-written `*RemainingAccounts` helper with the derivation
-recorded in its javadoc.
+An IDL cannot express accounts read from `ctx.remaining_accounts`, and some leave
+out a **trailing optional** account. Accounts the IDL does not declare are invisible
+to the generated builders, so they live in a hand-written `*RemainingAccounts` helper
+with the derivation recorded in its javadoc. An optional account the IDL does declare
+is already in the builder, as Metaplex's trailing `reservationList` is, and a helper
+that appended it would send it twice.
 
 Existing helpers: `WhirlpoolRemainingAccounts`, `KaminoLendingRemainingAccounts`,
 `KaminoVaultsRemainingAccounts`, `MeteoraDlmmRemainingAccounts`,
