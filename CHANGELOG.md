@@ -1,5 +1,14 @@
 # Changelog
 
+## [25.20.3](https://github.com/sava-software/idl-clients/compare/25.20.2...25.20.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* **kamino:** build obligation orders for KLend 1.28.1 ([e4cb1dc](https://github.com/sava-software/idl-clients/commit/e4cb1dcbcf7aa42c4228e2f34c0330153a59efb0))
+* pass absent referrer and host fee accounts read-only ([4bd70d6](https://github.com/sava-software/idl-clients/commit/4bd70d614281fa75c0163d7d5b66bc169ece610a))
+* pass an absent optional account as a read-only program id ([43bd999](https://github.com/sava-software/idl-clients/commit/43bd9995221a036421a081d185d6e25f6aa8d9fd))
+
 ## [25.20.2](https://github.com/sava-software/idl-clients/compare/25.20.1...25.20.2) (2026-12-07)
 
 
