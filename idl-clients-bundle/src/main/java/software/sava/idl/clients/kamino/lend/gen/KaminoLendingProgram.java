@@ -21,6 +21,8 @@ import software.sava.idl.clients.kamino.lend.gen.types.UpdateLendingMarketConfig
 import software.sava.idl.clients.kamino.lend.gen.types.UpdateLendingMarketMode;
 import software.sava.idl.clients.kamino.lend.gen.types.UpdateObligationConfigMode;
 
+import java.math.BigInteger;
+
 import java.util.List;
 
 import static java.util.Objects.requireNonNullElse;
@@ -31,6 +33,8 @@ import static software.sava.core.accounts.meta.AccountMeta.createReadOnlySigner;
 import static software.sava.core.accounts.meta.AccountMeta.createWritableSigner;
 import static software.sava.core.accounts.meta.AccountMeta.createWrite;
 import static software.sava.core.encoding.ByteUtil.getInt64LE;
+import static software.sava.core.encoding.ByteUtil.getUInt128LE;
+import static software.sava.core.encoding.ByteUtil.putInt128LE;
 import static software.sava.core.encoding.ByteUtil.putInt64LE;
 import static software.sava.core.programs.Discriminator.createAnchorDiscriminator;
 import static software.sava.core.programs.Discriminator.toDiscriminator;
@@ -3520,7 +3524,13 @@ public final class KaminoLendingProgram {
 
   public static final Discriminator LIQUIDATE_OBLIGATION_AND_REDEEM_RESERVE_COLLATERAL_DISCRIMINATOR = toDiscriminator(177, 71, 154, 188, 226, 133, 74, 55);
 
-  public static List<AccountMeta> liquidateObligationAndRedeemReserveCollateralKeys(final PublicKey liquidatorKey,
+  /// @param withdrawReserveLiquidityFeeReceiverKey reserve's `accumulated_protocol_fees_sf` (realized later via `redeem_fees`) instead of being
+  ///                                               transferred to the liquidity fee vault during liquidation. Kept as an optional account for
+  ///                                               instruction ABI compatibility: existing callers keep passing the fee vault, new callers pass
+  ///                                               the program ID in this slot as the `None` placeholder (the slot stays present - accounts after
+  ///                                               it are still required).
+  public static List<AccountMeta> liquidateObligationAndRedeemReserveCollateralKeys(final AccountMeta invokedKaminoLendingProgramMeta,
+                                                                                    final PublicKey liquidatorKey,
                                                                                     final PublicKey obligationKey,
                                                                                     final PublicKey lendingMarketKey,
                                                                                     final PublicKey lendingMarketAuthorityKey,
@@ -3553,7 +3563,7 @@ public final class KaminoLendingProgram {
       createWrite(withdrawReserveCollateralMintKey),
       createWrite(withdrawReserveCollateralSupplyKey),
       createWrite(withdrawReserveLiquiditySupplyKey),
-      createWrite(withdrawReserveLiquidityFeeReceiverKey),
+      createRead(requireNonNullElse(withdrawReserveLiquidityFeeReceiverKey, invokedKaminoLendingProgramMeta.publicKey())),
       createWrite(userSourceLiquidityKey),
       createWrite(userDestinationCollateralKey),
       createWrite(userDestinationLiquidityKey),
@@ -3564,6 +3574,11 @@ public final class KaminoLendingProgram {
     );
   }
 
+  /// @param withdrawReserveLiquidityFeeReceiverKey reserve's `accumulated_protocol_fees_sf` (realized later via `redeem_fees`) instead of being
+  ///                                               transferred to the liquidity fee vault during liquidation. Kept as an optional account for
+  ///                                               instruction ABI compatibility: existing callers keep passing the fee vault, new callers pass
+  ///                                               the program ID in this slot as the `None` placeholder (the slot stays present - accounts after
+  ///                                               it are still required).
   /// @param liquidityAmount: u64
   /// @param minReceivedLiquidityAmount: u64
   /// @param maxAllowedLtvOverridePercent: u64
@@ -3592,6 +3607,7 @@ public final class KaminoLendingProgram {
                                                                           final long minReceivedLiquidityAmount,
                                                                           final long maxAllowedLtvOverridePercent) {
     final var keys = liquidateObligationAndRedeemReserveCollateralKeys(
+      invokedKaminoLendingProgramMeta,
       liquidatorKey,
       obligationKey,
       lendingMarketKey,
@@ -3693,6 +3709,11 @@ public final class KaminoLendingProgram {
 
   public static final Discriminator LIQUIDATE_OBLIGATION_AND_REDEEM_RESERVE_COLLATERAL_V_2_DISCRIMINATOR = toDiscriminator(162, 161, 35, 143, 30, 187, 185, 103);
 
+  /// @param liquidationAccountsWithdrawReserveLiquidityFeeReceiverKey reserve's `accumulated_protocol_fees_sf` (realized later via `redeem_fees`) instead of being
+  ///                                                                  transferred to the liquidity fee vault during liquidation. Kept as an optional account for
+  ///                                                                  instruction ABI compatibility: existing callers keep passing the fee vault, new callers pass
+  ///                                                                  the program ID in this slot as the `None` placeholder (the slot stays present - accounts after
+  ///                                                                  it are still required).
   public static List<AccountMeta> liquidateObligationAndRedeemReserveCollateralV2Keys(final AccountMeta invokedKaminoLendingProgramMeta,
                                                                                       final PublicKey liquidationAccountsLiquidatorKey,
                                                                                       final PublicKey liquidationAccountsObligationKey,
@@ -3732,7 +3753,7 @@ public final class KaminoLendingProgram {
       createWrite(liquidationAccountsWithdrawReserveCollateralMintKey),
       createWrite(liquidationAccountsWithdrawReserveCollateralSupplyKey),
       createWrite(liquidationAccountsWithdrawReserveLiquiditySupplyKey),
-      createWrite(liquidationAccountsWithdrawReserveLiquidityFeeReceiverKey),
+      createRead(requireNonNullElse(liquidationAccountsWithdrawReserveLiquidityFeeReceiverKey, invokedKaminoLendingProgramMeta.publicKey())),
       createWrite(liquidationAccountsUserSourceLiquidityKey),
       createWrite(liquidationAccountsUserDestinationCollateralKey),
       createWrite(liquidationAccountsUserDestinationLiquidityKey),
@@ -3748,6 +3769,11 @@ public final class KaminoLendingProgram {
     );
   }
 
+  /// @param liquidationAccountsWithdrawReserveLiquidityFeeReceiverKey reserve's `accumulated_protocol_fees_sf` (realized later via `redeem_fees`) instead of being
+  ///                                                                  transferred to the liquidity fee vault during liquidation. Kept as an optional account for
+  ///                                                                  instruction ABI compatibility: existing callers keep passing the fee vault, new callers pass
+  ///                                                                  the program ID in this slot as the `None` placeholder (the slot stays present - accounts after
+  ///                                                                  it are still required).
   /// @param liquidityAmount: u64
   /// @param minReceivedLiquidityAmount: u64
   /// @param maxAllowedLtvOverridePercent: u64
@@ -3876,6 +3902,386 @@ public final class KaminoLendingProgram {
       putInt64LE(_data, i, minReceivedLiquidityAmount);
       i += 8;
       putInt64LE(_data, i, maxAllowedLtvOverridePercent);
+      i += 8;
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return BYTES;
+    }
+  }
+
+  public static final Discriminator EXECUTE_OBLIGATION_ORDER_DISCRIMINATOR = toDiscriminator(136, 5, 72, 34, 169, 249, 251, 154);
+
+  /// Permissionlessly executes the obligation's ObligationOrder at `order_index`.
+  ///
+  /// The executor trades liquidity with the obligation at a bonus-priced premium, but with an
+  /// opt-in "surplus" (i.e. executor offering the obligation owner "a better deal than oracle";
+  /// see the section below).
+  ///
+  /// For a deleverage order, the executor:
+  /// - repays `<= max_given_liquidity_amount` debt liquidity for the obligation (of which a part
+  /// may be used for early-repay penalty),
+  /// - and receives `>= min_received_liquidity_amount` collateral liquidity (from ctokens
+  /// withdrawn from the obligation and redeemed from the reserve).
+  ///
+  /// # Surplus
+  ///
+  /// Executions are "collateral-tight": the executor's *collateral-side* input is transacted as
+  /// closely as the ctoken granularity allows, rounded so that its stated bound holds - and its
+  /// slack against the oracle+bonus price stays in the obligation as the executor's opt-in
+  /// surplus (i.e. "a better deal than oracle" for the obligation owner). Concretely: a non-zero
+  /// `min_received_liquidity_amount` is the collateral the executor takes, rounded *up* to a
+  /// whole ctoken; anything below the oracle+bonus payout is the surplus (under-withdrawn
+  /// collateral). The special value of `0` denotes "the entire oracle+bonus payout" (no surplus).
+  ///
+  /// The *debt-side* input remains a pure protective bound: the deleverage repay is capped by
+  /// `max_given_liquidity_amount` (`u64::MAX` = no cap). Exceeding it fails the transaction - it
+  /// is a classic slippage protection.
+  ///
+  /// The `expected_opportunity_type` argument is only needed to avoid execution of a different
+  /// action than intended (during a race with the obligation owner editing the order).
+  ///
+  /// @param orderExecutionAccountsExecutorKey The executor of the order, providing the funds and receiving the returns + bonus.
+  /// @param orderExecutionAccountsObligationKey The obligation carrying the order to execute.
+  /// @param orderExecutionAccountsObligationOwnerKey The owner of Self::obligation. Not a signer of this ix (the executor drives the order);
+  ///                                                 included only as the rent-refund recipient in the rare case the order's full sweep
+  ///                                                 clears the obligation's last deposit and last borrow simultaneously, causing the handler
+  ///                                                 to close the obligation account.
+  /// @param orderExecutionAccountsLendingMarketKey The Self::obligation's market, gating execution via the market-wide flag and providing
+  ///                                               the authority PDA for the collateral-side token operations.
+  /// @param orderExecutionAccountsLendingMarketAuthorityKey The Self::lending_market's authority, needed to move collateral out of the obligation
+  ///                                                        and to drive the redeem CPI on Self::collateral_reserve.
+  /// @param orderExecutionAccountsDebtReserveKey The reserve of the order's debt (repaid on deleverage, borrowed on lever-up).
+  /// @param orderExecutionAccountsDebtReserveLiquidityMintKey The mint of Self::debt_reserve.
+  /// @param orderExecutionAccountsDebtReserveLiquiditySupplyKey The supply vault of Self::debt_reserve, crediting the executor's repayment.
+  /// @param orderExecutionAccountsDebtReserveLiquidityFeeReceiverKey The fee vault of Self::debt_reserve, receiving the lever-up borrow's origination and
+  ///                                                                 protocol fees (unused on deleverage).
+  /// @param orderExecutionAccountsCollateralReserveKey The reserve of the order's collateral (withdrawn+redeemed to the executor on deleverage, funded
+  ///                                                   by the executor on lever-up).
+  /// @param orderExecutionAccountsCollateralReserveLiquidityMintKey The mint of Self::collateral_reserve.
+  /// @param orderExecutionAccountsCollateralReserveCollateralMintKey The cToken mint of Self::collateral_reserve, burnt during the redeem step.
+  /// @param orderExecutionAccountsCollateralReserveCollateralSupplyKey The cToken supply vault of Self::collateral_reserve, from which the executor's cTokens
+  ///                                                                   are withdrawn.
+  /// @param orderExecutionAccountsCollateralReserveLiquiditySupplyKey The liquidity supply vault of Self::collateral_reserve, from which the redeemed
+  ///                                                                  liquidity is paid out.
+  /// @param orderExecutionAccountsCollateralReserveLiquidityFeeReceiverKey The fee vault of Self::collateral_reserve, receiving the protocol's cut of the redeem.
+  /// @param orderExecutionAccountsExecutorDebtLiquidityTaKey The executor's debt liquidity account (i.e. the source of the repayment, or the destination
+  ///                                                         of the new borrow).
+  /// @param orderExecutionAccountsExecutorCollateralCtokenTaKey The executor's ctoken account, used for transit only.
+  /// @param orderExecutionAccountsExecutorCollateralLiquidityTaKey The executor's collateral liquidity account (i.e. the payout destination or the source of
+  ///                                                               newly-deposited funds).
+  /// @param orderExecutionAccountsCollateralTokenProgramKey The token program governing Self::collateral_reserve_collateral_mint (the cToken,
+  ///                                                        always SPL Token).
+  /// @param orderExecutionAccountsDebtLiquidityTokenProgramKey The token program of Self::debt_reserve_liquidity_mint.
+  /// @param orderExecutionAccountsCollateralLiquidityTokenProgramKey The token program of Self::collateral_reserve_liquidity_mint.
+  /// @param orderExecutionAccountsReferrerTokenStateKey The referrer's token state for Self::debt_reserve (used only for lever-up).
+  public static List<AccountMeta> executeObligationOrderKeys(final AccountMeta invokedKaminoLendingProgramMeta,
+                                                             final PublicKey orderExecutionAccountsExecutorKey,
+                                                             final PublicKey orderExecutionAccountsObligationKey,
+                                                             final PublicKey orderExecutionAccountsObligationOwnerKey,
+                                                             final PublicKey orderExecutionAccountsLendingMarketKey,
+                                                             final PublicKey orderExecutionAccountsLendingMarketAuthorityKey,
+                                                             final PublicKey orderExecutionAccountsDebtReserveKey,
+                                                             final PublicKey orderExecutionAccountsDebtReserveLiquidityMintKey,
+                                                             final PublicKey orderExecutionAccountsDebtReserveLiquiditySupplyKey,
+                                                             final PublicKey orderExecutionAccountsDebtReserveLiquidityFeeReceiverKey,
+                                                             final PublicKey orderExecutionAccountsCollateralReserveKey,
+                                                             final PublicKey orderExecutionAccountsCollateralReserveLiquidityMintKey,
+                                                             final PublicKey orderExecutionAccountsCollateralReserveCollateralMintKey,
+                                                             final PublicKey orderExecutionAccountsCollateralReserveCollateralSupplyKey,
+                                                             final PublicKey orderExecutionAccountsCollateralReserveLiquiditySupplyKey,
+                                                             final PublicKey orderExecutionAccountsCollateralReserveLiquidityFeeReceiverKey,
+                                                             final PublicKey orderExecutionAccountsExecutorDebtLiquidityTaKey,
+                                                             final PublicKey orderExecutionAccountsExecutorCollateralCtokenTaKey,
+                                                             final PublicKey orderExecutionAccountsExecutorCollateralLiquidityTaKey,
+                                                             final PublicKey orderExecutionAccountsCollateralTokenProgramKey,
+                                                             final PublicKey orderExecutionAccountsDebtLiquidityTokenProgramKey,
+                                                             final PublicKey orderExecutionAccountsCollateralLiquidityTokenProgramKey,
+                                                             final PublicKey orderExecutionAccountsInstructionSysvarAccountKey,
+                                                             final PublicKey orderExecutionAccountsReferrerTokenStateKey,
+                                                             final PublicKey collateralFarmsAccountsObligationFarmUserStateKey,
+                                                             final PublicKey collateralFarmsAccountsReserveFarmStateKey,
+                                                             final PublicKey debtFarmsAccountsObligationFarmUserStateKey,
+                                                             final PublicKey debtFarmsAccountsReserveFarmStateKey,
+                                                             final PublicKey farmsProgramKey) {
+    return List.of(
+      createReadOnlySigner(orderExecutionAccountsExecutorKey),
+      createWrite(orderExecutionAccountsObligationKey),
+      createWrite(orderExecutionAccountsObligationOwnerKey),
+      createRead(orderExecutionAccountsLendingMarketKey),
+      createRead(orderExecutionAccountsLendingMarketAuthorityKey),
+      createWrite(orderExecutionAccountsDebtReserveKey),
+      createRead(orderExecutionAccountsDebtReserveLiquidityMintKey),
+      createWrite(orderExecutionAccountsDebtReserveLiquiditySupplyKey),
+      createWrite(orderExecutionAccountsDebtReserveLiquidityFeeReceiverKey),
+      createWrite(orderExecutionAccountsCollateralReserveKey),
+      createRead(orderExecutionAccountsCollateralReserveLiquidityMintKey),
+      createWrite(orderExecutionAccountsCollateralReserveCollateralMintKey),
+      createWrite(orderExecutionAccountsCollateralReserveCollateralSupplyKey),
+      createWrite(orderExecutionAccountsCollateralReserveLiquiditySupplyKey),
+      createWrite(orderExecutionAccountsCollateralReserveLiquidityFeeReceiverKey),
+      createWrite(orderExecutionAccountsExecutorDebtLiquidityTaKey),
+      createWrite(orderExecutionAccountsExecutorCollateralCtokenTaKey),
+      createWrite(orderExecutionAccountsExecutorCollateralLiquidityTaKey),
+      createRead(orderExecutionAccountsCollateralTokenProgramKey),
+      createRead(orderExecutionAccountsDebtLiquidityTokenProgramKey),
+      createRead(orderExecutionAccountsCollateralLiquidityTokenProgramKey),
+      createRead(orderExecutionAccountsInstructionSysvarAccountKey),
+      createWrite(requireNonNullElse(orderExecutionAccountsReferrerTokenStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      createWrite(requireNonNullElse(collateralFarmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      createWrite(requireNonNullElse(collateralFarmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      createWrite(requireNonNullElse(debtFarmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      createWrite(requireNonNullElse(debtFarmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      createRead(farmsProgramKey)
+    );
+  }
+
+  /// Permissionlessly executes the obligation's ObligationOrder at `order_index`.
+  ///
+  /// The executor trades liquidity with the obligation at a bonus-priced premium, but with an
+  /// opt-in "surplus" (i.e. executor offering the obligation owner "a better deal than oracle";
+  /// see the section below).
+  ///
+  /// For a deleverage order, the executor:
+  /// - repays `<= max_given_liquidity_amount` debt liquidity for the obligation (of which a part
+  /// may be used for early-repay penalty),
+  /// - and receives `>= min_received_liquidity_amount` collateral liquidity (from ctokens
+  /// withdrawn from the obligation and redeemed from the reserve).
+  ///
+  /// # Surplus
+  ///
+  /// Executions are "collateral-tight": the executor's *collateral-side* input is transacted as
+  /// closely as the ctoken granularity allows, rounded so that its stated bound holds - and its
+  /// slack against the oracle+bonus price stays in the obligation as the executor's opt-in
+  /// surplus (i.e. "a better deal than oracle" for the obligation owner). Concretely: a non-zero
+  /// `min_received_liquidity_amount` is the collateral the executor takes, rounded *up* to a
+  /// whole ctoken; anything below the oracle+bonus payout is the surplus (under-withdrawn
+  /// collateral). The special value of `0` denotes "the entire oracle+bonus payout" (no surplus).
+  ///
+  /// The *debt-side* input remains a pure protective bound: the deleverage repay is capped by
+  /// `max_given_liquidity_amount` (`u64::MAX` = no cap). Exceeding it fails the transaction - it
+  /// is a classic slippage protection.
+  ///
+  /// The `expected_opportunity_type` argument is only needed to avoid execution of a different
+  /// action than intended (during a race with the obligation owner editing the order).
+  ///
+  /// @param orderExecutionAccountsExecutorKey The executor of the order, providing the funds and receiving the returns + bonus.
+  /// @param orderExecutionAccountsObligationKey The obligation carrying the order to execute.
+  /// @param orderExecutionAccountsObligationOwnerKey The owner of Self::obligation. Not a signer of this ix (the executor drives the order);
+  ///                                                 included only as the rent-refund recipient in the rare case the order's full sweep
+  ///                                                 clears the obligation's last deposit and last borrow simultaneously, causing the handler
+  ///                                                 to close the obligation account.
+  /// @param orderExecutionAccountsLendingMarketKey The Self::obligation's market, gating execution via the market-wide flag and providing
+  ///                                               the authority PDA for the collateral-side token operations.
+  /// @param orderExecutionAccountsLendingMarketAuthorityKey The Self::lending_market's authority, needed to move collateral out of the obligation
+  ///                                                        and to drive the redeem CPI on Self::collateral_reserve.
+  /// @param orderExecutionAccountsDebtReserveKey The reserve of the order's debt (repaid on deleverage, borrowed on lever-up).
+  /// @param orderExecutionAccountsDebtReserveLiquidityMintKey The mint of Self::debt_reserve.
+  /// @param orderExecutionAccountsDebtReserveLiquiditySupplyKey The supply vault of Self::debt_reserve, crediting the executor's repayment.
+  /// @param orderExecutionAccountsDebtReserveLiquidityFeeReceiverKey The fee vault of Self::debt_reserve, receiving the lever-up borrow's origination and
+  ///                                                                 protocol fees (unused on deleverage).
+  /// @param orderExecutionAccountsCollateralReserveKey The reserve of the order's collateral (withdrawn+redeemed to the executor on deleverage, funded
+  ///                                                   by the executor on lever-up).
+  /// @param orderExecutionAccountsCollateralReserveLiquidityMintKey The mint of Self::collateral_reserve.
+  /// @param orderExecutionAccountsCollateralReserveCollateralMintKey The cToken mint of Self::collateral_reserve, burnt during the redeem step.
+  /// @param orderExecutionAccountsCollateralReserveCollateralSupplyKey The cToken supply vault of Self::collateral_reserve, from which the executor's cTokens
+  ///                                                                   are withdrawn.
+  /// @param orderExecutionAccountsCollateralReserveLiquiditySupplyKey The liquidity supply vault of Self::collateral_reserve, from which the redeemed
+  ///                                                                  liquidity is paid out.
+  /// @param orderExecutionAccountsCollateralReserveLiquidityFeeReceiverKey The fee vault of Self::collateral_reserve, receiving the protocol's cut of the redeem.
+  /// @param orderExecutionAccountsExecutorDebtLiquidityTaKey The executor's debt liquidity account (i.e. the source of the repayment, or the destination
+  ///                                                         of the new borrow).
+  /// @param orderExecutionAccountsExecutorCollateralCtokenTaKey The executor's ctoken account, used for transit only.
+  /// @param orderExecutionAccountsExecutorCollateralLiquidityTaKey The executor's collateral liquidity account (i.e. the payout destination or the source of
+  ///                                                               newly-deposited funds).
+  /// @param orderExecutionAccountsCollateralTokenProgramKey The token program governing Self::collateral_reserve_collateral_mint (the cToken,
+  ///                                                        always SPL Token).
+  /// @param orderExecutionAccountsDebtLiquidityTokenProgramKey The token program of Self::debt_reserve_liquidity_mint.
+  /// @param orderExecutionAccountsCollateralLiquidityTokenProgramKey The token program of Self::collateral_reserve_liquidity_mint.
+  /// @param orderExecutionAccountsReferrerTokenStateKey The referrer's token state for Self::debt_reserve (used only for lever-up).
+  /// @param orderIndex: u8
+  /// @param expectedOpportunityType: u8
+  /// @param maxGivenLiquidityAmount: u64
+  /// @param minReceivedLiquidityAmount: u64
+  public static Instruction executeObligationOrder(final AccountMeta invokedKaminoLendingProgramMeta,
+                                                   final PublicKey orderExecutionAccountsExecutorKey,
+                                                   final PublicKey orderExecutionAccountsObligationKey,
+                                                   final PublicKey orderExecutionAccountsObligationOwnerKey,
+                                                   final PublicKey orderExecutionAccountsLendingMarketKey,
+                                                   final PublicKey orderExecutionAccountsLendingMarketAuthorityKey,
+                                                   final PublicKey orderExecutionAccountsDebtReserveKey,
+                                                   final PublicKey orderExecutionAccountsDebtReserveLiquidityMintKey,
+                                                   final PublicKey orderExecutionAccountsDebtReserveLiquiditySupplyKey,
+                                                   final PublicKey orderExecutionAccountsDebtReserveLiquidityFeeReceiverKey,
+                                                   final PublicKey orderExecutionAccountsCollateralReserveKey,
+                                                   final PublicKey orderExecutionAccountsCollateralReserveLiquidityMintKey,
+                                                   final PublicKey orderExecutionAccountsCollateralReserveCollateralMintKey,
+                                                   final PublicKey orderExecutionAccountsCollateralReserveCollateralSupplyKey,
+                                                   final PublicKey orderExecutionAccountsCollateralReserveLiquiditySupplyKey,
+                                                   final PublicKey orderExecutionAccountsCollateralReserveLiquidityFeeReceiverKey,
+                                                   final PublicKey orderExecutionAccountsExecutorDebtLiquidityTaKey,
+                                                   final PublicKey orderExecutionAccountsExecutorCollateralCtokenTaKey,
+                                                   final PublicKey orderExecutionAccountsExecutorCollateralLiquidityTaKey,
+                                                   final PublicKey orderExecutionAccountsCollateralTokenProgramKey,
+                                                   final PublicKey orderExecutionAccountsDebtLiquidityTokenProgramKey,
+                                                   final PublicKey orderExecutionAccountsCollateralLiquidityTokenProgramKey,
+                                                   final PublicKey orderExecutionAccountsInstructionSysvarAccountKey,
+                                                   final PublicKey orderExecutionAccountsReferrerTokenStateKey,
+                                                   final PublicKey collateralFarmsAccountsObligationFarmUserStateKey,
+                                                   final PublicKey collateralFarmsAccountsReserveFarmStateKey,
+                                                   final PublicKey debtFarmsAccountsObligationFarmUserStateKey,
+                                                   final PublicKey debtFarmsAccountsReserveFarmStateKey,
+                                                   final PublicKey farmsProgramKey,
+                                                   final int orderIndex,
+                                                   final int expectedOpportunityType,
+                                                   final long maxGivenLiquidityAmount,
+                                                   final long minReceivedLiquidityAmount) {
+    final var keys = executeObligationOrderKeys(
+      invokedKaminoLendingProgramMeta,
+      orderExecutionAccountsExecutorKey,
+      orderExecutionAccountsObligationKey,
+      orderExecutionAccountsObligationOwnerKey,
+      orderExecutionAccountsLendingMarketKey,
+      orderExecutionAccountsLendingMarketAuthorityKey,
+      orderExecutionAccountsDebtReserveKey,
+      orderExecutionAccountsDebtReserveLiquidityMintKey,
+      orderExecutionAccountsDebtReserveLiquiditySupplyKey,
+      orderExecutionAccountsDebtReserveLiquidityFeeReceiverKey,
+      orderExecutionAccountsCollateralReserveKey,
+      orderExecutionAccountsCollateralReserveLiquidityMintKey,
+      orderExecutionAccountsCollateralReserveCollateralMintKey,
+      orderExecutionAccountsCollateralReserveCollateralSupplyKey,
+      orderExecutionAccountsCollateralReserveLiquiditySupplyKey,
+      orderExecutionAccountsCollateralReserveLiquidityFeeReceiverKey,
+      orderExecutionAccountsExecutorDebtLiquidityTaKey,
+      orderExecutionAccountsExecutorCollateralCtokenTaKey,
+      orderExecutionAccountsExecutorCollateralLiquidityTaKey,
+      orderExecutionAccountsCollateralTokenProgramKey,
+      orderExecutionAccountsDebtLiquidityTokenProgramKey,
+      orderExecutionAccountsCollateralLiquidityTokenProgramKey,
+      orderExecutionAccountsInstructionSysvarAccountKey,
+      orderExecutionAccountsReferrerTokenStateKey,
+      collateralFarmsAccountsObligationFarmUserStateKey,
+      collateralFarmsAccountsReserveFarmStateKey,
+      debtFarmsAccountsObligationFarmUserStateKey,
+      debtFarmsAccountsReserveFarmStateKey,
+      farmsProgramKey
+    );
+    return executeObligationOrder(
+      invokedKaminoLendingProgramMeta,
+      keys,
+      orderIndex,
+      expectedOpportunityType,
+      maxGivenLiquidityAmount,
+      minReceivedLiquidityAmount
+    );
+  }
+
+  /// Permissionlessly executes the obligation's ObligationOrder at `order_index`.
+  ///
+  /// The executor trades liquidity with the obligation at a bonus-priced premium, but with an
+  /// opt-in "surplus" (i.e. executor offering the obligation owner "a better deal than oracle";
+  /// see the section below).
+  ///
+  /// For a deleverage order, the executor:
+  /// - repays `<= max_given_liquidity_amount` debt liquidity for the obligation (of which a part
+  /// may be used for early-repay penalty),
+  /// - and receives `>= min_received_liquidity_amount` collateral liquidity (from ctokens
+  /// withdrawn from the obligation and redeemed from the reserve).
+  ///
+  /// # Surplus
+  ///
+  /// Executions are "collateral-tight": the executor's *collateral-side* input is transacted as
+  /// closely as the ctoken granularity allows, rounded so that its stated bound holds - and its
+  /// slack against the oracle+bonus price stays in the obligation as the executor's opt-in
+  /// surplus (i.e. "a better deal than oracle" for the obligation owner). Concretely: a non-zero
+  /// `min_received_liquidity_amount` is the collateral the executor takes, rounded *up* to a
+  /// whole ctoken; anything below the oracle+bonus payout is the surplus (under-withdrawn
+  /// collateral). The special value of `0` denotes "the entire oracle+bonus payout" (no surplus).
+  ///
+  /// The *debt-side* input remains a pure protective bound: the deleverage repay is capped by
+  /// `max_given_liquidity_amount` (`u64::MAX` = no cap). Exceeding it fails the transaction - it
+  /// is a classic slippage protection.
+  ///
+  /// The `expected_opportunity_type` argument is only needed to avoid execution of a different
+  /// action than intended (during a race with the obligation owner editing the order).
+  ///
+  /// @param orderIndex: u8
+  /// @param expectedOpportunityType: u8
+  /// @param maxGivenLiquidityAmount: u64
+  /// @param minReceivedLiquidityAmount: u64
+  public static Instruction executeObligationOrder(final AccountMeta invokedKaminoLendingProgramMeta,
+                                                   final List<AccountMeta> keys,
+                                                   final int orderIndex,
+                                                   final int expectedOpportunityType,
+                                                   final long maxGivenLiquidityAmount,
+                                                   final long minReceivedLiquidityAmount) {
+    final byte[] _data = new byte[26];
+    int i = EXECUTE_OBLIGATION_ORDER_DISCRIMINATOR.write(_data, 0);
+    _data[i] = (byte) orderIndex;
+    ++i;
+    _data[i] = (byte) expectedOpportunityType;
+    ++i;
+    putInt64LE(_data, i, maxGivenLiquidityAmount);
+    i += 8;
+    putInt64LE(_data, i, minReceivedLiquidityAmount);
+
+    return Instruction.createInstruction(invokedKaminoLendingProgramMeta, keys, _data);
+  }
+
+  /// @param orderIndex: u8
+  /// @param expectedOpportunityType: u8
+  /// @param maxGivenLiquidityAmount: u64
+  /// @param minReceivedLiquidityAmount: u64
+  public record ExecuteObligationOrderIxData(Discriminator discriminator,
+                                             int orderIndex,
+                                             int expectedOpportunityType,
+                                             long maxGivenLiquidityAmount,
+                                             long minReceivedLiquidityAmount) implements SerDe {
+
+    public static ExecuteObligationOrderIxData read(final Instruction instruction) {
+      return read(instruction.copyData(), 0);
+    }
+
+    public static final int BYTES = 26;
+
+    public static final int ORDER_INDEX_OFFSET = 8;
+    public static final int EXPECTED_OPPORTUNITY_TYPE_OFFSET = 9;
+    public static final int MAX_GIVEN_LIQUIDITY_AMOUNT_OFFSET = 10;
+    public static final int MIN_RECEIVED_LIQUIDITY_AMOUNT_OFFSET = 18;
+
+    public static ExecuteObligationOrderIxData read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      final var discriminator = createAnchorDiscriminator(_data, _offset);
+      int i = _offset + discriminator.length();
+      final var orderIndex = _data[i] & 0xFF;
+      ++i;
+      final var expectedOpportunityType = _data[i] & 0xFF;
+      ++i;
+      final var maxGivenLiquidityAmount = getInt64LE(_data, i);
+      i += 8;
+      final var minReceivedLiquidityAmount = getInt64LE(_data, i);
+      return new ExecuteObligationOrderIxData(discriminator,
+                                              orderIndex,
+                                              expectedOpportunityType,
+                                              maxGivenLiquidityAmount,
+                                              minReceivedLiquidityAmount);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + discriminator.write(_data, _offset);
+      _data[i] = (byte) orderIndex;
+      ++i;
+      _data[i] = (byte) expectedOpportunityType;
+      ++i;
+      putInt64LE(_data, i, maxGivenLiquidityAmount);
+      i += 8;
+      putInt64LE(_data, i, minReceivedLiquidityAmount);
       i += 8;
       return i - _offset;
     }
@@ -4510,40 +4916,53 @@ public final class KaminoLendingProgram {
                                                final PublicKey obligationKey,
                                                final PublicKey lendingMarketKey,
                                                final int index,
-                                               final ObligationOrder order) {
+                                               final ObligationOrder order,
+                                               final BigInteger minExpectedCurrentOpportunityParameterSf) {
     final var keys = setObligationOrderKeys(
       ownerKey,
       obligationKey,
       lendingMarketKey
     );
-    return setObligationOrder(invokedKaminoLendingProgramMeta, keys, index, order);
+    return setObligationOrder(
+      invokedKaminoLendingProgramMeta,
+      keys,
+      index,
+      order,
+      minExpectedCurrentOpportunityParameterSf
+    );
   }
 
   /// @param index: u8
   public static Instruction setObligationOrder(final AccountMeta invokedKaminoLendingProgramMeta,
                                                final List<AccountMeta> keys,
                                                final int index,
-                                               final ObligationOrder order) {
-    final byte[] _data = new byte[9 + order.l()];
+                                               final ObligationOrder order,
+                                               final BigInteger minExpectedCurrentOpportunityParameterSf) {
+    final byte[] _data = new byte[25 + order.l()];
     int i = SET_OBLIGATION_ORDER_DISCRIMINATOR.write(_data, 0);
     _data[i] = (byte) index;
     ++i;
-    order.write(_data, i);
+    i += order.write(_data, i);
+    putInt128LE(_data, i, minExpectedCurrentOpportunityParameterSf);
 
     return Instruction.createInstruction(invokedKaminoLendingProgramMeta, keys, _data);
   }
 
   /// @param index: u8
-  public record SetObligationOrderIxData(Discriminator discriminator, int index, ObligationOrder order) implements SerDe {
+  public record SetObligationOrderIxData(Discriminator discriminator,
+                                         int index,
+                                         ObligationOrder order,
+                                         BigInteger minExpectedCurrentOpportunityParameterSf) implements SerDe {
 
     public static SetObligationOrderIxData read(final Instruction instruction) {
       return read(instruction.copyData(), 0);
     }
 
-    public static final int BYTES = 137;
+    public static final int BYTES = 153;
 
     public static final int INDEX_OFFSET = 8;
     public static final int ORDER_OFFSET = 9;
+    public static final int MIN_EXPECTED_CURRENT_OPPORTUNITY_PARAMETER_SF_OFFSET = 137;
 
     public static SetObligationOrderIxData read(final byte[] _data, final int _offset) {
       if (_data == null || _data.length == 0) {
@@ -4554,7 +4973,9 @@ public final class KaminoLendingProgram {
       final var index = _data[i] & 0xFF;
       ++i;
       final var order = ObligationOrder.read(_data, i);
-      return new SetObligationOrderIxData(discriminator, index, order);
+      i += 128;
+      final var minExpectedCurrentOpportunityParameterSf = getUInt128LE(_data, i);
+      return new SetObligationOrderIxData(discriminator, index, order, minExpectedCurrentOpportunityParameterSf);
     }
 
     @Override
@@ -4563,6 +4984,8 @@ public final class KaminoLendingProgram {
       _data[i] = (byte) index;
       ++i;
       i += order.write(_data, i);
+      putInt128LE(_data, i, minExpectedCurrentOpportunityParameterSf);
+      i += 16;
       return i - _offset;
     }
 

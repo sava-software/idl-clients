@@ -10,6 +10,7 @@ import software.sava.idl.clients.spl.SPLAccountClient;
 import software.sava.rpc.json.http.client.SolanaRpcClient;
 import software.sava.rpc.json.http.response.AccountInfo;
 
+import java.math.BigInteger;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
@@ -334,10 +335,19 @@ public interface KaminoLendClient {
                                     final int elevationGroup);
 
   /// Set the obligation's stop-loss / take-profit order at `index`.
+  default Instruction setObligationOrder(final PublicKey obligationKey,
+                                         final PublicKey lendingMarket,
+                                         final int index,
+                                         final ObligationOrder order) {
+    return setObligationOrder(obligationKey, lendingMarket, index, order, BigInteger.ZERO);
+  }
+
+  /// The program replaces the order only if its current `opportunityParameterSf` is at least the supplied minimum.
   Instruction setObligationOrder(final PublicKey obligationKey,
                                  final PublicKey lendingMarket,
                                  final int index,
-                                 final ObligationOrder order);
+                                 final ObligationOrder order,
+                                 final BigInteger minExpectedCurrentOpportunityParameterSf);
 
   // Obligation ownership transfer (each side signs separately).
 

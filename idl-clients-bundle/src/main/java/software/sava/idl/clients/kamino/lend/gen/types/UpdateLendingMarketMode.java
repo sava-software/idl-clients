@@ -18,7 +18,7 @@ public enum UpdateLendingMarketMode implements RustEnum {
   UpdateElevationGroup,
   UpdateReferralFeeBps,
   DeprecatedUpdateMultiplierPoints,
-  UpdatePriceRefreshTriggerToMaxAgePct,
+  DeprecatedUpdatePriceRefreshTriggerToMaxAgePct,
   UpdateAutodeleverageEnabled,
   UpdateBorrowingDisabled,
   UpdateMinNetValueObligationPostAction,

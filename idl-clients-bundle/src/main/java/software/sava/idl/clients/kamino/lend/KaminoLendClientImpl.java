@@ -699,14 +699,16 @@ final class KaminoLendClientImpl implements KaminoLendClient {
   public Instruction setObligationOrder(final PublicKey obligationKey,
                                         final PublicKey lendingMarket,
                                         final int index,
-                                        final ObligationOrder order) {
+                                        final ObligationOrder order,
+                                        final BigInteger minExpectedCurrentOpportunityParameterSf) {
     return KaminoLendingProgram.setObligationOrder(
         kaminoAccounts.invokedKLendProgram(),
         owner,
         obligationKey,
         lendingMarket,
         index,
-        order
+        order,
+        minExpectedCurrentOpportunityParameterSf
     );
   }
 

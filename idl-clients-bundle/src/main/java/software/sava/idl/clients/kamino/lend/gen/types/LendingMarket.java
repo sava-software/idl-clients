@@ -35,9 +35,7 @@ import static software.sava.core.programs.Discriminator.toDiscriminator;
 ///                              Besides this flag, the particular reserve's flag also needs to be enabled (logical `AND`).
 ///                              **NOTE:** this also affects the individual "target LTV" deleveraging.
 /// @param borrowDisabled: u8
-/// @param priceRefreshTriggerToMaxAgePct: u8 Refresh price from oracle only if it's older than this percentage of the price max age.
-///                                       e.g. if the max age is set to 100s and this is set to 80%, the price will be refreshed if it's older than 80s.
-///                                       Price is always refreshed if this set to 0.
+/// @param reserved2 DEPRECATED Refresh price from oracle only if it's older than this percentage of the price max age
 /// @param liquidationMaxDebtCloseFactorPct: u8 Percentage of the total borrowed value in an obligation available for liquidation
 /// @param insolvencyRiskUnhealthyLtvPct: u8 Minimum acceptable unhealthy LTV before max_debt_close_factor_pct becomes 100%
 /// @param minFullLiquidationValueThreshold: u64 Minimum liquidation value threshold triggering full liquidation for an obligation, in full
@@ -61,9 +59,8 @@ import static software.sava.core.programs.Discriminator.toDiscriminator;
 /// @param immutable: u8 Whether the lending market is set as immutable.
 /// @param obligationOrderCreationEnabled: u8 Whether new obligation orders can be created.
 ///                                       Note: updating or cancelling existing orders is *not* affected by this flag.
-/// @param priceTriggeredLiquidationDisabled: u8 Whether the liquidation operations that are triggered by price changes should be disabled.
-///                                          This includes regular liquidation (i.e. LTV exceeding the unhealthy threshold) and some
-///                                          obligation orders' execution.
+/// @param priceTriggeredLiquidationDisabled: u8 Whether the liquidation operations that are triggered by price changes (i.e. LTV exceeding
+///                                          the unhealthy threshold) should be disabled.
 ///
 ///                                          *Caution:* this flag is *disabling* the liquidations when `1` - contrary to all the other
 ///                                          liquidation-driving flags (see e.g. Self::autodeleverage_enabled).
@@ -168,7 +165,7 @@ public record LendingMarket(PublicKey _address,
                             int emergencyMode,
                             int autodeleverageEnabled,
                             int borrowDisabled,
-                            int priceRefreshTriggerToMaxAgePct,
+                            byte[] reserved2,
                             int liquidationMaxDebtCloseFactorPct,
                             int insolvencyRiskUnhealthyLtvPct,
                             long minFullLiquidationValueThreshold,
@@ -214,6 +211,7 @@ public record LendingMarket(PublicKey _address,
 
   public static final int BYTES = 4664;
   public static final int QUOTE_CURRENCY_LEN = 32;
+  public static final int RESERVED_2_LEN = 1;
   public static final int RESERVED_0_LEN = 8;
   public static final int RESERVED_1_LEN = 8;
   public static final int ELEVATION_GROUPS_LEN = 32;
@@ -234,7 +232,7 @@ public record LendingMarket(PublicKey _address,
   public static final int EMERGENCY_MODE_OFFSET = 122;
   public static final int AUTODELEVERAGE_ENABLED_OFFSET = 123;
   public static final int BORROW_DISABLED_OFFSET = 124;
-  public static final int PRICE_REFRESH_TRIGGER_TO_MAX_AGE_PCT_OFFSET = 125;
+  public static final int RESERVED_2_OFFSET = 125;
   public static final int LIQUIDATION_MAX_DEBT_CLOSE_FACTOR_PCT_OFFSET = 126;
   public static final int INSOLVENCY_RISK_UNHEALTHY_LTV_PCT_OFFSET = 127;
   public static final int MIN_FULL_LIQUIDATION_VALUE_THRESHOLD_OFFSET = 128;
@@ -314,10 +312,6 @@ public record LendingMarket(PublicKey _address,
 
   public static Filter createBorrowDisabledFilter(final int borrowDisabled) {
     return Filter.createMemCompFilter(BORROW_DISABLED_OFFSET, new byte[]{(byte) borrowDisabled});
-  }
-
-  public static Filter createPriceRefreshTriggerToMaxAgePctFilter(final int priceRefreshTriggerToMaxAgePct) {
-    return Filter.createMemCompFilter(PRICE_REFRESH_TRIGGER_TO_MAX_AGE_PCT_OFFSET, new byte[]{(byte) priceRefreshTriggerToMaxAgePct});
   }
 
   public static Filter createLiquidationMaxDebtCloseFactorPctFilter(final int liquidationMaxDebtCloseFactorPct) {
@@ -550,8 +544,8 @@ public record LendingMarket(PublicKey _address,
     ++i;
     final var borrowDisabled = _data[i] & 0xFF;
     ++i;
-    final var priceRefreshTriggerToMaxAgePct = _data[i] & 0xFF;
-    ++i;
+    final var reserved2 = new byte[1];
+    i += SerDeUtil.readArray(reserved2, _data, i);
     final var liquidationMaxDebtCloseFactorPct = _data[i] & 0xFF;
     ++i;
     final var insolvencyRiskUnhealthyLtvPct = _data[i] & 0xFF;
@@ -647,7 +641,7 @@ public record LendingMarket(PublicKey _address,
                              emergencyMode,
                              autodeleverageEnabled,
                              borrowDisabled,
-                             priceRefreshTriggerToMaxAgePct,
+                             reserved2,
                              liquidationMaxDebtCloseFactorPct,
                              insolvencyRiskUnhealthyLtvPct,
                              minFullLiquidationValueThreshold,
@@ -712,8 +706,7 @@ public record LendingMarket(PublicKey _address,
     ++i;
     _data[i] = (byte) borrowDisabled;
     ++i;
-    _data[i] = (byte) priceRefreshTriggerToMaxAgePct;
-    ++i;
+    i += SerDeUtil.writeArrayChecked(reserved2, 1, _data, i);
     _data[i] = (byte) liquidationMaxDebtCloseFactorPct;
     ++i;
     _data[i] = (byte) insolvencyRiskUnhealthyLtvPct;

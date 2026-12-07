@@ -15,6 +15,7 @@ import software.sava.idl.clients.spl.SPLAccountClient;
 
 import java.math.BigInteger;
 import java.util.Arrays;
+import java.util.HexFormat;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -144,13 +145,6 @@ final class KaminoLendClientWiringTests {
     assertIx(
         KaminoLendingProgram.requestElevationGroup(INVOKED, OWNER, OBLIGATION, MARKET, 2),
         CLIENT.requestElevationGroup(OBLIGATION, MARKET, 2));
-    final var padding2 = new BigInteger[ObligationOrder.PADDING_2_LEN];
-    Arrays.fill(padding2, BigInteger.ZERO);
-    final var order = new ObligationOrder(BigInteger.ONE, BigInteger.TWO, 1, 2, 3, 4,
-        new byte[ObligationOrder.PADDING_1_LEN], padding2);
-    assertIx(
-        KaminoLendingProgram.setObligationOrder(INVOKED, OWNER, OBLIGATION, MARKET, 1, order),
-        CLIENT.setObligationOrder(OBLIGATION, MARKET, 1, order));
 
     assertIx(
         KaminoLendingProgram.initiateObligationOwnershipTransfer(INVOKED, OWNER, OBLIGATION,
@@ -162,6 +156,32 @@ final class KaminoLendClientWiringTests {
     assertIx(
         KaminoLendingProgram.abortObligationOwnershipTransfer(INVOKED, OWNER, OBLIGATION, IX_SYSVAR),
         CLIENT.abortObligationOwnershipTransfer(OBLIGATION));
+  }
+
+  @Test
+  void setObligationOrderBinding() {
+    final var order = new ObligationOrder(BigInteger.ONE.shiftLeft(59),
+        BigInteger.valueOf(1_000).shiftLeft(60), 50, 100, 1, 0,
+        new byte[ObligationOrder.PADDING_1_LEN], 0, 0, MINT, key(0x29),
+        new BigInteger[]{BigInteger.ZERO});
+    final int minimumOffset = 137;
+    final int instructionLength = 153;
+
+    final var defaultIx = CLIENT.setObligationOrder(OBLIGATION, MARKET, 1, order);
+    assertIx(KaminoLendingProgram.setObligationOrder(INVOKED, OWNER, OBLIGATION, MARKET, 1,
+        order, BigInteger.ZERO), defaultIx);
+    final var defaultData = defaultIx.copyData();
+    assertEquals(instructionLength, defaultData.length);
+    assertArrayEquals(new byte[16], Arrays.copyOfRange(defaultData, minimumOffset, instructionLength));
+
+    final var minimum = new BigInteger("fedcba98765432100123456789abcdef", 16);
+    final var explicitIx = CLIENT.setObligationOrder(OBLIGATION, MARKET, 1, order, minimum);
+    assertIx(KaminoLendingProgram.setObligationOrder(INVOKED, OWNER, OBLIGATION, MARKET, 1,
+        order, minimum), explicitIx);
+    final var explicitData = explicitIx.copyData();
+    assertEquals(instructionLength, explicitData.length);
+    assertArrayEquals(HexFormat.of().parseHex("efcdab89674523011032547698badcfe"),
+        Arrays.copyOfRange(explicitData, minimumOffset, instructionLength));
   }
 
   @Test

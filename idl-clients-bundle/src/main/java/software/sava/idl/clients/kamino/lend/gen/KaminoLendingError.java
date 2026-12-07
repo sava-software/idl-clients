@@ -115,7 +115,7 @@ public sealed interface KaminoLendingError extends ProgramError permits
     KaminoLendingError.UnsupportedTokenExtension,
     KaminoLendingError.InvalidTokenAccount,
     KaminoLendingError.DepositDisabledOutsideElevationGroup,
-    KaminoLendingError.CannotCalculateReferralAmountDueToSlotsMismatch,
+    KaminoLendingError.DeprecatedCannotCalculateReferralAmountDueToSlotsMismatch,
     KaminoLendingError.ObligationOwnersMustMatch,
     KaminoLendingError.ObligationsMustMatch,
     KaminoLendingError.LendingMarketsMustMatch,
@@ -189,7 +189,16 @@ public sealed interface KaminoLendingError extends ProgramError permits
     KaminoLendingError.OnlyComputeBudgetCompanionIxsAllowed,
     KaminoLendingError.MissingPermissioner,
     KaminoLendingError.ReserveRewardsDisabled,
-    KaminoLendingError.TransactionIncludesNonceInstruction {
+    KaminoLendingError.TransactionIncludesNonceInstruction,
+    KaminoLendingError.ObligationOrderExecutionDisabled,
+    KaminoLendingError.ObligationOrderConditionNotMet,
+    KaminoLendingError.OrderExecutionSlippageExceeded,
+    KaminoLendingError.ObligationOrderDebtMintMismatch,
+    KaminoLendingError.ObligationOrderExecutionValueTooSmall,
+    KaminoLendingError.ObligationOrderRemainingValueTooSmall,
+    KaminoLendingError.ObligationOrderCollateralMintMismatch,
+    KaminoLendingError.ObligationOrderOpportunityTypeMismatch,
+    KaminoLendingError.ObligationHasActiveObligationOrders {
 
   static KaminoLendingError getInstance(final int errorCode) {
     return switch (errorCode) {
@@ -304,7 +313,7 @@ public sealed interface KaminoLendingError extends ProgramError permits
       case 6108 -> UnsupportedTokenExtension.INSTANCE;
       case 6109 -> InvalidTokenAccount.INSTANCE;
       case 6110 -> DepositDisabledOutsideElevationGroup.INSTANCE;
-      case 6111 -> CannotCalculateReferralAmountDueToSlotsMismatch.INSTANCE;
+      case 6111 -> DeprecatedCannotCalculateReferralAmountDueToSlotsMismatch.INSTANCE;
       case 6112 -> ObligationOwnersMustMatch.INSTANCE;
       case 6113 -> ObligationsMustMatch.INSTANCE;
       case 6114 -> LendingMarketsMustMatch.INSTANCE;
@@ -379,6 +388,15 @@ public sealed interface KaminoLendingError extends ProgramError permits
       case 6183 -> MissingPermissioner.INSTANCE;
       case 6184 -> ReserveRewardsDisabled.INSTANCE;
       case 6185 -> TransactionIncludesNonceInstruction.INSTANCE;
+      case 6186 -> ObligationOrderExecutionDisabled.INSTANCE;
+      case 6187 -> ObligationOrderConditionNotMet.INSTANCE;
+      case 6188 -> OrderExecutionSlippageExceeded.INSTANCE;
+      case 6189 -> ObligationOrderDebtMintMismatch.INSTANCE;
+      case 6190 -> ObligationOrderExecutionValueTooSmall.INSTANCE;
+      case 6191 -> ObligationOrderRemainingValueTooSmall.INSTANCE;
+      case 6192 -> ObligationOrderCollateralMintMismatch.INSTANCE;
+      case 6193 -> ObligationOrderOpportunityTypeMismatch.INSTANCE;
+      case 6194 -> ObligationHasActiveObligationOrders.INSTANCE;
       default -> null;
     };
   }
@@ -1160,10 +1178,10 @@ public sealed interface KaminoLendingError extends ProgramError permits
     );
   }
 
-  record CannotCalculateReferralAmountDueToSlotsMismatch(int code, String msg) implements KaminoLendingError {
+  record DeprecatedCannotCalculateReferralAmountDueToSlotsMismatch(int code, String msg) implements KaminoLendingError {
 
-    public static final CannotCalculateReferralAmountDueToSlotsMismatch INSTANCE = new CannotCalculateReferralAmountDueToSlotsMismatch(
-        6111, "Cannot calculate referral amount due to slots mismatch"
+    public static final DeprecatedCannotCalculateReferralAmountDueToSlotsMismatch INSTANCE = new DeprecatedCannotCalculateReferralAmountDueToSlotsMismatch(
+        6111, "[DEPRECATED] Cannot calculate referral amount due to slots mismatch"
     );
   }
 
@@ -1682,6 +1700,69 @@ public sealed interface KaminoLendingError extends ProgramError permits
 
     public static final TransactionIncludesNonceInstruction INSTANCE = new TransactionIncludesNonceInstruction(
         6185, "Transaction includes a nonce instruction, which is not allowed for admin operations"
+    );
+  }
+
+  record ObligationOrderExecutionDisabled(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationOrderExecutionDisabled INSTANCE = new ObligationOrderExecutionDisabled(
+        6186, "Execution of obligation orders is disabled"
+    );
+  }
+
+  record ObligationOrderConditionNotMet(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationOrderConditionNotMet INSTANCE = new ObligationOrderConditionNotMet(
+        6187, "Obligation order at the given index is inactive or its condition is not currently met"
+    );
+  }
+
+  record OrderExecutionSlippageExceeded(int code, String msg) implements KaminoLendingError {
+
+    public static final OrderExecutionSlippageExceeded INSTANCE = new OrderExecutionSlippageExceeded(
+        6188, "Order execution breaches the executor's slippage bounds: liquidity given exceeds the max, or received is below the min"
+    );
+  }
+
+  record ObligationOrderDebtMintMismatch(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationOrderDebtMintMismatch INSTANCE = new ObligationOrderDebtMintMismatch(
+        6189, "The given debt reserve's mint does not match the order's debt mint"
+    );
+  }
+
+  record ObligationOrderExecutionValueTooSmall(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationOrderExecutionValueTooSmall INSTANCE = new ObligationOrderExecutionValueTooSmall(
+        6190, "Executed obligation order amount has value below the market-configured minimum"
+    );
+  }
+
+  record ObligationOrderRemainingValueTooSmall(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationOrderRemainingValueTooSmall INSTANCE = new ObligationOrderRemainingValueTooSmall(
+        6191, "Obligation order's remaining amount would have value below the market-configured minimum"
+    );
+  }
+
+  record ObligationOrderCollateralMintMismatch(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationOrderCollateralMintMismatch INSTANCE = new ObligationOrderCollateralMintMismatch(
+        6192, "The given collateral reserve's mint does not match the order's collateral mint"
+    );
+  }
+
+  record ObligationOrderOpportunityTypeMismatch(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationOrderOpportunityTypeMismatch INSTANCE = new ObligationOrderOpportunityTypeMismatch(
+        6193, "The order's opportunity type does not match the one expected by the executor"
+    );
+  }
+
+  record ObligationHasActiveObligationOrders(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationHasActiveObligationOrders INSTANCE = new ObligationHasActiveObligationOrders(
+        6194, "Obligation has active obligation orders"
     );
   }
 }
