@@ -1,5 +1,22 @@
 # Changelog
 
+## [25.20.2](https://github.com/sava-software/idl-clients/compare/25.20.1...25.20.2) (2026-12-07)
+
+
+### Features
+
+* **jupiter-offerbook:** generate the offer, loan, user and yield market address helpers again ([b736f8d](https://github.com/sava-software/idl-clients/commit/b736f8d5ab696b4ed5ee7e647b430d006249a290))
+* **jupiter-swap:** add the ten swap routes Jupiter's republished IDL declares ([1fd4812](https://github.com/sava-software/idl-clients/commit/1fd4812a9c78e538fed7373d452c56e8c6f33579))
+* **phoenix:** follow Phoenix Eternal's and Hawkeye's republished IDLs ([c7357f1](https://github.com/sava-software/idl-clients/commit/c7357f1bf0139b015e4c6f6d70a0b27d0ceb48a6))
+* support Neutral Trade share token metadata ([08c3402](https://github.com/sava-software/idl-clients/commit/08c3402967ebf9d074a1cad97b348a34060fb9b1))
+
+
+### Bug Fixes
+
+* **core:** name an element or map value a generated reader does not know ([f1c4c3a](https://github.com/sava-software/idl-clients/commit/f1c4c3af2bf0df5f317f3524b2c1b80d9b279b5f))
+* **core:** throw the documented exception for a wide tag or length ([f670635](https://github.com/sava-software/idl-clients/commit/f6706352ddd1639d5820c684a5a5d0caa13c89dc))
+* **loopscale:** build loans, deposits and borrows without the event accounts the program stopped taking ([eb8a402](https://github.com/sava-software/idl-clients/commit/eb8a4020af8ab4327ac70242d3f1bffb826ed0a8))
+
 ## [25.20.1](https://github.com/sava-software/idl-clients/compare/25.20.0...25.20.1) (2026-11-15)
 
 
