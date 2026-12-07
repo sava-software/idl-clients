@@ -225,7 +225,7 @@ public interface KaminoLendClient {
 
   /// Borrow liquidity against an obligation.
   ///
-  /// `referrerTokenState` may be `null` (no referrer); pass the program id as the sentinel.
+  /// `referrerTokenState` is `null` when there is no referrer.
   /// Caller must prepend a `refreshObligation` (and any required `refreshReserve`s) and append
   /// the obligation's deposit-reserve keys as remaining accounts via
   /// `KaminoLendingRemainingAccounts.appendDepositReserves(...)`, followed by the optional

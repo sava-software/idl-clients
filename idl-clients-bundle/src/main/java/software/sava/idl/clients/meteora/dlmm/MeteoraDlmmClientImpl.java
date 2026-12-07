@@ -602,10 +602,6 @@ record MeteoraDlmmClientImpl(SolanaAccounts solanaAccounts,
     );
   }
 
-  private PublicKey hostFeeInOrSentinel(final PublicKey hostFeeInKey) {
-    return hostFeeInKey == null ? dlmmProgram() : hostFeeInKey;
-  }
-
   @Override
   public Instruction swap(final PublicKey lbPairKey,
                           final PublicKey binArrayBitmapExtensionKey,
@@ -631,7 +627,7 @@ record MeteoraDlmmClientImpl(SolanaAccounts solanaAccounts,
         userTokenInKey, userTokenOutKey,
         tokenXMintKey, tokenYMintKey,
         oracleKey,
-        hostFeeInOrSentinel(hostFeeInKey),
+        hostFeeInKey,
         owner,
         tokenXProgramKey, tokenYProgramKey,
         eventAuthority(),
@@ -666,7 +662,7 @@ record MeteoraDlmmClientImpl(SolanaAccounts solanaAccounts,
         userTokenInKey, userTokenOutKey,
         tokenXMintKey, tokenYMintKey,
         oracleKey,
-        hostFeeInOrSentinel(hostFeeInKey),
+        hostFeeInKey,
         owner,
         tokenXProgramKey, tokenYProgramKey,
         eventAuthority(),
@@ -702,7 +698,7 @@ record MeteoraDlmmClientImpl(SolanaAccounts solanaAccounts,
         userTokenInKey, userTokenOutKey,
         tokenXMintKey, tokenYMintKey,
         oracleKey,
-        hostFeeInOrSentinel(hostFeeInKey),
+        hostFeeInKey,
         owner,
         tokenXProgramKey, tokenYProgramKey,
         eventAuthority(),

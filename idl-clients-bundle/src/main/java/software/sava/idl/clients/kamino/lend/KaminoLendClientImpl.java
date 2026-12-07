@@ -504,7 +504,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         reserveSourceLiquidity,
         borrowReserveLiquidityFeeReceiver,
         userDestinationLiquidity,
-        KaminoAccounts.isNullKey(referrerTokenState) ? kaminoAccounts.kLendProgram() : referrerTokenState,
+        nullIfAbsent(referrerTokenState),
         tokenProgram,
         solanaAccounts.instructionsSysVar(),
         liquidityAmount
@@ -535,7 +535,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         reserveSourceLiquidity,
         borrowReserveLiquidityFeeReceiver,
         userDestinationLiquidity,
-        KaminoAccounts.isNullKey(referrerTokenState) ? kaminoAccounts.kLendProgram() : referrerTokenState,
+        nullIfAbsent(referrerTokenState),
         tokenProgram,
         solanaAccounts.instructionsSysVar(),
         farmsAccountsObligationFarmUserStateKey,
@@ -620,8 +620,8 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         reserveSourceLiquidity,
         userDestinationLiquidity,
         reserveLiquidityFeeReceiver,
-        KaminoAccounts.isNullKey(referrerTokenState) ? kaminoAccounts.kLendProgram() : referrerTokenState,
-        KaminoAccounts.isNullKey(referrerAccount) ? kaminoAccounts.kLendProgram() : referrerAccount,
+        nullIfAbsent(referrerTokenState),
+        nullIfAbsent(referrerAccount),
         solanaAccounts.instructionsSysVar(),
         tokenProgram,
         liquidityAmount
@@ -650,8 +650,8 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         reserveDestinationLiquidity,
         userSourceLiquidity,
         reserveLiquidityFeeReceiver,
-        KaminoAccounts.isNullKey(referrerTokenState) ? kaminoAccounts.kLendProgram() : referrerTokenState,
-        KaminoAccounts.isNullKey(referrerAccount) ? kaminoAccounts.kLendProgram() : referrerAccount,
+        nullIfAbsent(referrerTokenState),
+        nullIfAbsent(referrerAccount),
         solanaAccounts.instructionsSysVar(),
         tokenProgram,
         liquidityAmount,
@@ -741,6 +741,11 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         obligationKey,
         solanaAccounts.instructionsSysVar()
     );
+  }
+
+  /// The generated builder puts the read-only program id in place of null; a key passed in is marked writable.
+  private static PublicKey nullIfAbsent(final PublicKey key) {
+    return KaminoAccounts.isNullKey(key) ? null : key;
   }
 
   // ===== FarmsProgram =====

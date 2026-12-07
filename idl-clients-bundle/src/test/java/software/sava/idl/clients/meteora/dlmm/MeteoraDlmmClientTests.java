@@ -267,8 +267,9 @@ final class MeteoraDlmmClientTests {
       final int slot = withKeys.indexOf(hostFee);
       assertTrue(slot >= 0, "the supplied host fee must appear");
       assertEquals(withKeys.size(), withoutKeys.size(), "the account list must not shrink");
-      assertEquals(METEORA_ACCOUNTS.dlmmProgram(), withoutKeys.get(slot),
-          "an absent host fee is replaced by the program id");
+      assertEquals(AccountMeta.createWrite(hostFee), with.accounts().get(slot));
+      assertEquals(AccountMeta.createRead(METEORA_ACCOUNTS.dlmmProgram()), without.accounts().get(slot),
+          "an absent host fee is replaced by the program id, read-only");
       for (int i = 0; i < withKeys.size(); i++) {
         if (i != slot) {
           assertEquals(withKeys.get(i), withoutKeys.get(i), "slot " + i);
