@@ -52,6 +52,16 @@ jobs:
             echo '::error::The release tag must be numeric, such as 25.19.6.'
             exit 1
           fi
+          # A rerun or a queued run looks up the latest release again, while GITHUB_SHA
+          # stays the dispatched commit, whose manifest names the release that was latest then.
+          if [[ -z "$REQUESTED_TAG" ]]; then
+            dispatched=$(gh api "repos/$GITHUB_REPOSITORY/contents/.release-please-manifest.json?ref=$GITHUB_SHA" \
+              -H 'Accept: application/vnd.github.raw' --jq '.["."]')
+            if [[ "$tag" != "$dispatched" ]]; then
+              echo "::error::The latest release is $tag, which the manifest at the dispatched commit does not name. Dispatch again with the tag to upload."
+              exit 1
+            fi
+          fi
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
             --json isDraft,isPrerelease | jq -e '.isDraft == false and .isPrerelease == false'
           {
