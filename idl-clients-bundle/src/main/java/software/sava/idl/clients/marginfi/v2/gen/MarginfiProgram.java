@@ -1895,7 +1895,7 @@ public final class MarginfiProgram {
       createRead(feeStateKey),
       createWrite(globalFeeWalletKey),
       createRead(solanaAccounts.systemProgram()),
-      feePayerKey == null ? createWrite(invokedMarginfiProgramMeta.publicKey()) : createWritableSigner(feePayerKey)
+      feePayerKey == null ? createRead(invokedMarginfiProgramMeta.publicKey()) : createWritableSigner(feePayerKey)
     );
   }
 
@@ -2888,8 +2888,8 @@ public final class MarginfiProgram {
       createWrite(reserveLiquiditySupplyKey),
       createWrite(reserveCollateralMintKey),
       createWrite(reserveDestinationDepositCollateralKey),
-      createWrite(requireNonNullElse(obligationFarmUserStateKey, invokedMarginfiProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(reserveFarmStateKey, invokedMarginfiProgramMeta.publicKey())),
+      obligationFarmUserStateKey == null ? createRead(invokedMarginfiProgramMeta.publicKey()) : createWrite(obligationFarmUserStateKey),
+      reserveFarmStateKey == null ? createRead(invokedMarginfiProgramMeta.publicKey()) : createWrite(reserveFarmStateKey),
       createRead(kaminoProgramKey),
       createRead(farmsProgramKey),
       createRead(collateralTokenProgramKey),
@@ -3244,8 +3244,8 @@ public final class MarginfiProgram {
       createWrite(reserveLiquiditySupplyKey),
       createWrite(reserveCollateralMintKey),
       createWrite(reserveDestinationDepositCollateralKey),
-      createWrite(requireNonNullElse(obligationFarmUserStateKey, invokedMarginfiProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(reserveFarmStateKey, invokedMarginfiProgramMeta.publicKey())),
+      obligationFarmUserStateKey == null ? createRead(invokedMarginfiProgramMeta.publicKey()) : createWrite(obligationFarmUserStateKey),
+      reserveFarmStateKey == null ? createRead(invokedMarginfiProgramMeta.publicKey()) : createWrite(reserveFarmStateKey),
       createRead(kaminoProgramKey),
       createRead(farmsProgramKey),
       createRead(collateralTokenProgramKey),
@@ -3447,8 +3447,8 @@ public final class MarginfiProgram {
       createWrite(reserveLiquiditySupplyKey),
       createWrite(reserveCollateralMintKey),
       createWrite(reserveSourceCollateralKey),
-      createWrite(requireNonNullElse(obligationFarmUserStateKey, invokedMarginfiProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(reserveFarmStateKey, invokedMarginfiProgramMeta.publicKey())),
+      obligationFarmUserStateKey == null ? createRead(invokedMarginfiProgramMeta.publicKey()) : createWrite(obligationFarmUserStateKey),
+      reserveFarmStateKey == null ? createRead(invokedMarginfiProgramMeta.publicKey()) : createWrite(reserveFarmStateKey),
       createRead(kaminoProgramKey),
       createRead(farmsProgramKey),
       createRead(collateralTokenProgramKey),

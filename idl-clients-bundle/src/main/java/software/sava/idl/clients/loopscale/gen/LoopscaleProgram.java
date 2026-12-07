@@ -40,8 +40,6 @@ import software.sava.idl.clients.loopscale.gen.types.WithdrawCollateralParams;
 
 import java.util.List;
 
-import static java.util.Objects.requireNonNullElse;
-
 import static software.sava.core.accounts.PublicKey.readPubKey;
 import static software.sava.core.accounts.meta.AccountMeta.createRead;
 import static software.sava.core.accounts.meta.AccountMeta.createReadOnlySigner;
@@ -3426,8 +3424,8 @@ public final class LoopscaleProgram {
       createRead(tokenProgramKey),
       createRead(associatedTokenProgramKey),
       createRead(systemProgramKey),
-      createWrite(requireNonNullElse(vaultKey, invokedLoopscaleProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(oldStrategyTaKey, invokedLoopscaleProgramMeta.publicKey())),
+      vaultKey == null ? createRead(invokedLoopscaleProgramMeta.publicKey()) : createWrite(vaultKey),
+      oldStrategyTaKey == null ? createRead(invokedLoopscaleProgramMeta.publicKey()) : createWrite(oldStrategyTaKey),
       createRead(protocolAdminStateKey),
       createRead(eventAuthorityKey),
       createRead(programKey)

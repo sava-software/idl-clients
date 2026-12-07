@@ -972,8 +972,8 @@ public final class KaminoLendingProgram {
       createRead(socializeLossAccountsLendingMarketKey),
       createWrite(socializeLossAccountsReserveKey),
       createRead(socializeLossAccountsInstructionSysvarAccountKey),
-      createWrite(requireNonNullElse(farmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(farmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      farmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsObligationFarmUserStateKey),
+      farmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsReserveFarmStateKey),
       createRead(lendingMarketAuthorityKey),
       createRead(farmsProgramKey)
     );
@@ -1897,8 +1897,8 @@ public final class KaminoLendingProgram {
       createRead(depositAccountsTokenProgramKey),
       createRead(depositAccountsInstructionSysvarAccountKey),
       createRead(lendingMarketAuthorityKey),
-      createWrite(requireNonNullElse(farmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(farmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      farmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsObligationFarmUserStateKey),
+      farmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsReserveFarmStateKey),
       createRead(farmsProgramKey)
     );
   }
@@ -2103,8 +2103,8 @@ public final class KaminoLendingProgram {
       createWrite(withdrawAccountsUserDestinationCollateralKey),
       createRead(withdrawAccountsTokenProgramKey),
       createRead(withdrawAccountsInstructionSysvarAccountKey),
-      createWrite(requireNonNullElse(farmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(farmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      farmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsObligationFarmUserStateKey),
+      farmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsReserveFarmStateKey),
       createRead(farmsProgramKey)
     );
   }
@@ -2213,7 +2213,7 @@ public final class KaminoLendingProgram {
       createWrite(reserveSourceLiquidityKey),
       createWrite(borrowReserveLiquidityFeeReceiverKey),
       createWrite(userDestinationLiquidityKey),
-      createWrite(requireNonNullElse(referrerTokenStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      referrerTokenStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(referrerTokenStateKey),
       createRead(tokenProgramKey),
       createRead(instructionSysvarAccountKey)
     );
@@ -2326,11 +2326,11 @@ public final class KaminoLendingProgram {
       createWrite(borrowAccountsReserveSourceLiquidityKey),
       createWrite(borrowAccountsBorrowReserveLiquidityFeeReceiverKey),
       createWrite(borrowAccountsUserDestinationLiquidityKey),
-      createWrite(requireNonNullElse(borrowAccountsReferrerTokenStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      borrowAccountsReferrerTokenStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(borrowAccountsReferrerTokenStateKey),
       createRead(borrowAccountsTokenProgramKey),
       createRead(borrowAccountsInstructionSysvarAccountKey),
-      createWrite(requireNonNullElse(farmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(farmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      farmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsObligationFarmUserStateKey),
+      farmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsReserveFarmStateKey),
       createRead(farmsProgramKey)
     );
   }
@@ -2542,8 +2542,8 @@ public final class KaminoLendingProgram {
       createWrite(repayAccountsUserSourceLiquidityKey),
       createRead(repayAccountsTokenProgramKey),
       createRead(repayAccountsInstructionSysvarAccountKey),
-      createWrite(requireNonNullElse(farmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(farmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      farmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsObligationFarmUserStateKey),
+      farmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsReserveFarmStateKey),
       createRead(lendingMarketAuthorityKey),
       createRead(farmsProgramKey)
     );
@@ -2685,10 +2685,10 @@ public final class KaminoLendingProgram {
       createRead(withdrawAccountsCollateralTokenProgramKey),
       createRead(withdrawAccountsLiquidityTokenProgramKey),
       createRead(withdrawAccountsInstructionSysvarAccountKey),
-      createWrite(requireNonNullElse(collateralFarmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(collateralFarmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(debtFarmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(debtFarmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      collateralFarmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(collateralFarmsAccountsObligationFarmUserStateKey),
+      collateralFarmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(collateralFarmsAccountsReserveFarmStateKey),
+      debtFarmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(debtFarmsAccountsObligationFarmUserStateKey),
+      debtFarmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(debtFarmsAccountsReserveFarmStateKey),
       createRead(farmsProgramKey)
     );
   }
@@ -2881,10 +2881,10 @@ public final class KaminoLendingProgram {
       createRead(withdrawAccountsCollateralTokenProgramKey),
       createRead(withdrawAccountsLiquidityTokenProgramKey),
       createRead(withdrawAccountsInstructionSysvarAccountKey),
-      createWrite(requireNonNullElse(depositFarmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(depositFarmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(withdrawFarmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(withdrawFarmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      depositFarmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(depositFarmsAccountsObligationFarmUserStateKey),
+      depositFarmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(depositFarmsAccountsReserveFarmStateKey),
+      withdrawFarmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(withdrawFarmsAccountsObligationFarmUserStateKey),
+      withdrawFarmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(withdrawFarmsAccountsReserveFarmStateKey),
       createRead(farmsProgramKey)
     );
   }
@@ -3175,8 +3175,8 @@ public final class KaminoLendingProgram {
       createRead(depositAccountsCollateralTokenProgramKey),
       createRead(depositAccountsLiquidityTokenProgramKey),
       createRead(depositAccountsInstructionSysvarAccountKey),
-      createWrite(requireNonNullElse(farmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(farmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      farmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsObligationFarmUserStateKey),
+      farmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsReserveFarmStateKey),
       createRead(farmsProgramKey)
     );
   }
@@ -3423,8 +3423,8 @@ public final class KaminoLendingProgram {
       createRead(withdrawAccountsCollateralTokenProgramKey),
       createRead(withdrawAccountsLiquidityTokenProgramKey),
       createRead(withdrawAccountsInstructionSysvarAccountKey),
-      createWrite(requireNonNullElse(farmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(farmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      farmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsObligationFarmUserStateKey),
+      farmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsReserveFarmStateKey),
       createRead(farmsProgramKey)
     );
   }
@@ -3740,10 +3740,10 @@ public final class KaminoLendingProgram {
       createRead(liquidationAccountsRepayLiquidityTokenProgramKey),
       createRead(liquidationAccountsWithdrawLiquidityTokenProgramKey),
       createRead(liquidationAccountsInstructionSysvarAccountKey),
-      createWrite(requireNonNullElse(collateralFarmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(collateralFarmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(debtFarmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(debtFarmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      collateralFarmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(collateralFarmsAccountsObligationFarmUserStateKey),
+      collateralFarmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(collateralFarmsAccountsReserveFarmStateKey),
+      debtFarmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(debtFarmsAccountsObligationFarmUserStateKey),
+      debtFarmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(debtFarmsAccountsReserveFarmStateKey),
       createRead(farmsProgramKey)
     );
   }
@@ -3910,8 +3910,8 @@ public final class KaminoLendingProgram {
       createWrite(reserveDestinationLiquidityKey),
       createWrite(userSourceLiquidityKey),
       createWrite(reserveLiquidityFeeReceiverKey),
-      createWrite(requireNonNullElse(referrerTokenStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(referrerAccountKey, invokedKaminoLendingProgramMeta.publicKey())),
+      referrerTokenStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(referrerTokenStateKey),
+      referrerAccountKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(referrerAccountKey),
       createRead(sysvarInfoKey),
       createRead(tokenProgramKey)
     );
@@ -4032,8 +4032,8 @@ public final class KaminoLendingProgram {
       createWrite(reserveSourceLiquidityKey),
       createWrite(userDestinationLiquidityKey),
       createWrite(reserveLiquidityFeeReceiverKey),
-      createWrite(requireNonNullElse(referrerTokenStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(referrerAccountKey, invokedKaminoLendingProgramMeta.publicKey())),
+      referrerTokenStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(referrerTokenStateKey),
+      referrerAccountKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(referrerAccountKey),
       createRead(sysvarInfoKey),
       createRead(tokenProgramKey)
     );
@@ -4986,10 +4986,10 @@ public final class KaminoLendingProgram {
       createWrite(rolloverAccountsSourceBorrowReserveLiquidityKey),
       createWrite(rolloverAccountsTargetBorrowReserveLiquidityKey),
       createRead(rolloverAccountsTokenProgramKey),
-      createWrite(requireNonNullElse(sourceFarmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(sourceFarmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(targetFarmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(targetFarmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      sourceFarmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(sourceFarmsAccountsObligationFarmUserStateKey),
+      sourceFarmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(sourceFarmsAccountsReserveFarmStateKey),
+      targetFarmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(targetFarmsAccountsObligationFarmUserStateKey),
+      targetFarmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(targetFarmsAccountsReserveFarmStateKey),
       createRead(farmsProgramKey)
     );
   }
@@ -5099,11 +5099,11 @@ public final class KaminoLendingProgram {
       createWrite(borrowAccountsReserveSourceLiquidityKey),
       createWrite(borrowAccountsBorrowReserveLiquidityFeeReceiverKey),
       createWrite(borrowAccountsUserDestinationLiquidityKey),
-      createWrite(requireNonNullElse(borrowAccountsReferrerTokenStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      borrowAccountsReferrerTokenStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(borrowAccountsReferrerTokenStateKey),
       createRead(borrowAccountsTokenProgramKey),
       createRead(borrowAccountsInstructionSysvarAccountKey),
-      createWrite(requireNonNullElse(farmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(farmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      farmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsObligationFarmUserStateKey),
+      farmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsReserveFarmStateKey),
       createRead(farmsProgramKey),
       createRead(eventAuthorityKey),
       createRead(programKey)
@@ -5226,11 +5226,11 @@ public final class KaminoLendingProgram {
       createWrite(borrowAccountsReserveSourceLiquidityKey),
       createWrite(borrowAccountsBorrowReserveLiquidityFeeReceiverKey),
       createWrite(borrowAccountsUserDestinationLiquidityKey),
-      createWrite(requireNonNullElse(borrowAccountsReferrerTokenStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      borrowAccountsReferrerTokenStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(borrowAccountsReferrerTokenStateKey),
       createRead(borrowAccountsTokenProgramKey),
       createRead(borrowAccountsInstructionSysvarAccountKey),
-      createWrite(requireNonNullElse(farmsAccountsObligationFarmUserStateKey, invokedKaminoLendingProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(farmsAccountsReserveFarmStateKey, invokedKaminoLendingProgramMeta.publicKey())),
+      farmsAccountsObligationFarmUserStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsObligationFarmUserStateKey),
+      farmsAccountsReserveFarmStateKey == null ? createRead(invokedKaminoLendingProgramMeta.publicKey()) : createWrite(farmsAccountsReserveFarmStateKey),
       createRead(farmsProgramKey),
       createRead(eventAuthorityKey),
       createRead(programKey)

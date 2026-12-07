@@ -572,10 +572,10 @@ public final class JupiterProgram {
       createReadOnlySigner(userTransferAuthorityKey),
       createWrite(userSourceTokenAccountKey),
       createWrite(userDestinationTokenAccountKey),
-      createWrite(requireNonNullElse(destinationTokenAccountKey, invokedJupiterProgramMeta.publicKey())),
+      destinationTokenAccountKey == null ? createRead(invokedJupiterProgramMeta.publicKey()) : createWrite(destinationTokenAccountKey),
       createRead(sourceMintKey),
       createRead(destinationMintKey),
-      createWrite(requireNonNullElse(platformFeeAccountKey, invokedJupiterProgramMeta.publicKey())),
+      platformFeeAccountKey == null ? createRead(invokedJupiterProgramMeta.publicKey()) : createWrite(platformFeeAccountKey),
       createRead(requireNonNullElse(token2022ProgramKey, invokedJupiterProgramMeta.publicKey())),
       createRead(eventAuthorityKey),
       createRead(programKey)
@@ -735,9 +735,9 @@ public final class JupiterProgram {
       createReadOnlySigner(userTransferAuthorityKey),
       createWrite(userSourceTokenAccountKey),
       createWrite(userDestinationTokenAccountKey),
-      createWrite(requireNonNullElse(destinationTokenAccountKey, invokedJupiterProgramMeta.publicKey())),
+      destinationTokenAccountKey == null ? createRead(invokedJupiterProgramMeta.publicKey()) : createWrite(destinationTokenAccountKey),
       createRead(destinationMintKey),
-      createWrite(requireNonNullElse(platformFeeAccountKey, invokedJupiterProgramMeta.publicKey())),
+      platformFeeAccountKey == null ? createRead(invokedJupiterProgramMeta.publicKey()) : createWrite(platformFeeAccountKey),
       createRead(eventAuthorityKey),
       createRead(programKey)
     );
@@ -893,9 +893,9 @@ public final class JupiterProgram {
       createReadOnlySigner(userTransferAuthorityKey),
       createWrite(userSourceTokenAccountKey),
       createWrite(userDestinationTokenAccountKey),
-      createWrite(requireNonNullElse(destinationTokenAccountKey, invokedJupiterProgramMeta.publicKey())),
+      destinationTokenAccountKey == null ? createRead(invokedJupiterProgramMeta.publicKey()) : createWrite(destinationTokenAccountKey),
       createRead(destinationMintKey),
-      createWrite(requireNonNullElse(platformFeeAccountKey, invokedJupiterProgramMeta.publicKey())),
+      platformFeeAccountKey == null ? createRead(invokedJupiterProgramMeta.publicKey()) : createWrite(platformFeeAccountKey),
       createRead(tokenLedgerKey),
       createRead(eventAuthorityKey),
       createRead(programKey)
@@ -1069,7 +1069,7 @@ public final class JupiterProgram {
       createWrite(destinationTokenAccountKey),
       createRead(sourceMintKey),
       createRead(destinationMintKey),
-      createWrite(requireNonNullElse(platformFeeAccountKey, invokedJupiterProgramMeta.publicKey())),
+      platformFeeAccountKey == null ? createRead(invokedJupiterProgramMeta.publicKey()) : createWrite(platformFeeAccountKey),
       createRead(requireNonNullElse(token2022ProgramKey, invokedJupiterProgramMeta.publicKey())),
       createRead(eventAuthorityKey),
       createRead(programKey)
@@ -1258,7 +1258,7 @@ public final class JupiterProgram {
       createWrite(destinationTokenAccountKey),
       createRead(sourceMintKey),
       createRead(destinationMintKey),
-      createWrite(requireNonNullElse(platformFeeAccountKey, invokedJupiterProgramMeta.publicKey())),
+      platformFeeAccountKey == null ? createRead(invokedJupiterProgramMeta.publicKey()) : createWrite(platformFeeAccountKey),
       createRead(requireNonNullElse(token2022ProgramKey, invokedJupiterProgramMeta.publicKey())),
       createRead(eventAuthorityKey),
       createRead(programKey)
@@ -1448,7 +1448,7 @@ public final class JupiterProgram {
       createWrite(destinationTokenAccountKey),
       createRead(sourceMintKey),
       createRead(destinationMintKey),
-      createWrite(requireNonNullElse(platformFeeAccountKey, invokedJupiterProgramMeta.publicKey())),
+      platformFeeAccountKey == null ? createRead(invokedJupiterProgramMeta.publicKey()) : createWrite(platformFeeAccountKey),
       createRead(requireNonNullElse(token2022ProgramKey, invokedJupiterProgramMeta.publicKey())),
       createRead(tokenLedgerKey),
       createRead(eventAuthorityKey),
@@ -1620,7 +1620,7 @@ public final class JupiterProgram {
       createRead(destinationMintKey),
       createRead(sourceTokenProgramKey),
       createRead(destinationTokenProgramKey),
-      createWrite(requireNonNullElse(destinationTokenAccountKey, invokedJupiterProgramMeta.publicKey())),
+      destinationTokenAccountKey == null ? createRead(invokedJupiterProgramMeta.publicKey()) : createWrite(destinationTokenAccountKey),
       createRead(eventAuthorityKey),
       createRead(programKey)
     );
@@ -1802,7 +1802,7 @@ public final class JupiterProgram {
       createRead(destinationMintKey),
       createRead(sourceTokenProgramKey),
       createRead(destinationTokenProgramKey),
-      createWrite(requireNonNullElse(destinationTokenAccountKey, invokedJupiterProgramMeta.publicKey())),
+      destinationTokenAccountKey == null ? createRead(invokedJupiterProgramMeta.publicKey()) : createWrite(destinationTokenAccountKey),
       createRead(eventAuthorityKey),
       createRead(programKey)
     );
@@ -2396,7 +2396,7 @@ public final class JupiterProgram {
       createRead(destinationMintKey),
       createRead(sourceTokenProgramKey),
       createRead(destinationTokenProgramKey),
-      createWrite(requireNonNullElse(destinationTokenAccountKey, invokedJupiterProgramMeta.publicKey())),
+      destinationTokenAccountKey == null ? createRead(invokedJupiterProgramMeta.publicKey()) : createWrite(destinationTokenAccountKey),
       createRead(eventAuthorityKey),
       createRead(programKey)
     );

@@ -74,7 +74,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenXKey),
       createWrite(userTokenYKey),
       createWrite(reserveXKey),
@@ -192,7 +192,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenXKey),
       createWrite(userTokenYKey),
       createWrite(reserveXKey),
@@ -312,7 +312,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenXKey),
       createWrite(userTokenYKey),
       createWrite(reserveXKey),
@@ -432,7 +432,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenXKey),
       createWrite(userTokenYKey),
       createWrite(reserveXKey),
@@ -549,7 +549,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenKey),
       createWrite(reserveKey),
       createRead(tokenMintKey),
@@ -659,7 +659,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenXKey),
       createWrite(userTokenYKey),
       createWrite(reserveXKey),
@@ -777,7 +777,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenXKey),
       createWrite(userTokenYKey),
       createWrite(reserveXKey),
@@ -893,7 +893,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenKey),
       createWrite(reserveKey),
       createRead(tokenMintKey),
@@ -997,7 +997,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenKey),
       createWrite(reserveKey),
       createRead(tokenMintKey),
@@ -1099,7 +1099,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenKey),
       createWrite(reserveKey),
       createRead(tokenMintKey),
@@ -1206,7 +1206,7 @@ public final class LbClmmProgram {
                                                        final PublicKey programKey) {
     return List.of(
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(reserveXKey),
       createWrite(reserveYKey),
       createRead(tokenXMintKey),
@@ -2962,7 +2962,7 @@ public final class LbClmmProgram {
                                                                                  final PublicKey programKey) {
     return List.of(
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createRead(tokenMintXKey),
       createRead(tokenMintYKey),
       createWrite(reserveXKey),
@@ -3077,7 +3077,7 @@ public final class LbClmmProgram {
                                                                                   final PublicKey programKey) {
     return List.of(
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createRead(tokenMintXKey),
       createRead(tokenMintYKey),
       createWrite(reserveXKey),
@@ -3198,7 +3198,7 @@ public final class LbClmmProgram {
                                                        final PublicKey programKey) {
     return List.of(
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createRead(tokenMintXKey),
       createRead(tokenMintYKey),
       createWrite(reserveXKey),
@@ -3327,7 +3327,7 @@ public final class LbClmmProgram {
                                                         final PublicKey programKey) {
     return List.of(
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createRead(tokenMintXKey),
       createRead(tokenMintYKey),
       createWrite(reserveXKey),
@@ -3452,7 +3452,7 @@ public final class LbClmmProgram {
     return List.of(
       createReadOnlySigner(baseKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createRead(tokenMintXKey),
       createRead(tokenMintYKey),
       createWrite(reserveXKey),
@@ -4273,7 +4273,7 @@ public final class LbClmmProgram {
                                                       final PublicKey programKey) {
     return List.of(
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(reserveKey),
       createRead(tokenMintKey),
       createWritableSigner(limitOrderKey),
@@ -4391,7 +4391,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenXKey),
       createWrite(userTokenYKey),
       createWrite(reserveXKey),
@@ -4518,7 +4518,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenXKey),
       createWrite(userTokenYKey),
       createWrite(reserveXKey),
@@ -4601,7 +4601,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenXKey),
       createWrite(userTokenYKey),
       createWrite(reserveXKey),
@@ -4720,7 +4720,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenXKey),
       createWrite(userTokenYKey),
       createWrite(reserveXKey),
@@ -4843,7 +4843,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenXKey),
       createWrite(userTokenYKey),
       createWrite(reserveXKey),
@@ -4995,7 +4995,7 @@ public final class LbClmmProgram {
     return List.of(
       createWrite(positionKey),
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(userTokenXKey),
       createWrite(userTokenYKey),
       createWrite(reserveXKey),
@@ -5572,7 +5572,7 @@ public final class LbClmmProgram {
                                            final PublicKey programKey) {
     return List.of(
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(reserveXKey),
       createWrite(reserveYKey),
       createWrite(userTokenInKey),
@@ -5580,7 +5580,7 @@ public final class LbClmmProgram {
       createRead(tokenXMintKey),
       createRead(tokenYMintKey),
       createWrite(oracleKey),
-      createWrite(requireNonNullElse(hostFeeInKey, invokedLbClmmProgramMeta.publicKey())),
+      hostFeeInKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(hostFeeInKey),
       createReadOnlySigner(userKey),
       createRead(tokenXProgramKey),
       createRead(tokenYProgramKey),
@@ -5707,7 +5707,7 @@ public final class LbClmmProgram {
                                             final PublicKey programKey) {
     return List.of(
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(reserveXKey),
       createWrite(reserveYKey),
       createWrite(userTokenInKey),
@@ -5715,7 +5715,7 @@ public final class LbClmmProgram {
       createRead(tokenXMintKey),
       createRead(tokenYMintKey),
       createWrite(oracleKey),
-      createWrite(requireNonNullElse(hostFeeInKey, invokedLbClmmProgramMeta.publicKey())),
+      hostFeeInKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(hostFeeInKey),
       createReadOnlySigner(userKey),
       createRead(tokenXProgramKey),
       createRead(tokenYProgramKey),
@@ -5859,7 +5859,7 @@ public final class LbClmmProgram {
                                                    final PublicKey programKey) {
     return List.of(
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(reserveXKey),
       createWrite(reserveYKey),
       createWrite(userTokenInKey),
@@ -5867,7 +5867,7 @@ public final class LbClmmProgram {
       createRead(tokenXMintKey),
       createRead(tokenYMintKey),
       createWrite(oracleKey),
-      createWrite(requireNonNullElse(hostFeeInKey, invokedLbClmmProgramMeta.publicKey())),
+      hostFeeInKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(hostFeeInKey),
       createReadOnlySigner(userKey),
       createRead(tokenXProgramKey),
       createRead(tokenYProgramKey),
@@ -5994,7 +5994,7 @@ public final class LbClmmProgram {
                                                     final PublicKey programKey) {
     return List.of(
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(reserveXKey),
       createWrite(reserveYKey),
       createWrite(userTokenInKey),
@@ -6002,7 +6002,7 @@ public final class LbClmmProgram {
       createRead(tokenXMintKey),
       createRead(tokenYMintKey),
       createWrite(oracleKey),
-      createWrite(requireNonNullElse(hostFeeInKey, invokedLbClmmProgramMeta.publicKey())),
+      hostFeeInKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(hostFeeInKey),
       createReadOnlySigner(userKey),
       createRead(tokenXProgramKey),
       createRead(tokenYProgramKey),
@@ -6146,7 +6146,7 @@ public final class LbClmmProgram {
                                                           final PublicKey programKey) {
     return List.of(
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(reserveXKey),
       createWrite(reserveYKey),
       createWrite(userTokenInKey),
@@ -6154,7 +6154,7 @@ public final class LbClmmProgram {
       createRead(tokenXMintKey),
       createRead(tokenYMintKey),
       createWrite(oracleKey),
-      createWrite(requireNonNullElse(hostFeeInKey, invokedLbClmmProgramMeta.publicKey())),
+      hostFeeInKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(hostFeeInKey),
       createReadOnlySigner(userKey),
       createRead(tokenXProgramKey),
       createRead(tokenYProgramKey),
@@ -6307,7 +6307,7 @@ public final class LbClmmProgram {
                                                            final PublicKey programKey) {
     return List.of(
       createWrite(lbPairKey),
-      createWrite(requireNonNullElse(binArrayBitmapExtensionKey, invokedLbClmmProgramMeta.publicKey())),
+      binArrayBitmapExtensionKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(binArrayBitmapExtensionKey),
       createWrite(reserveXKey),
       createWrite(reserveYKey),
       createWrite(userTokenInKey),
@@ -6315,7 +6315,7 @@ public final class LbClmmProgram {
       createRead(tokenXMintKey),
       createRead(tokenYMintKey),
       createWrite(oracleKey),
-      createWrite(requireNonNullElse(hostFeeInKey, invokedLbClmmProgramMeta.publicKey())),
+      hostFeeInKey == null ? createRead(invokedLbClmmProgramMeta.publicKey()) : createWrite(hostFeeInKey),
       createReadOnlySigner(userKey),
       createRead(tokenXProgramKey),
       createRead(tokenYProgramKey),

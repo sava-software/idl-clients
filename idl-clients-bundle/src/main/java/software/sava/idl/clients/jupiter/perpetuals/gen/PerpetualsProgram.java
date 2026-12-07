@@ -2544,7 +2544,7 @@ public final class PerpetualsProgram {
                                                             final PublicKey eventAuthorityKey,
                                                             final PublicKey programKey) {
     return List.of(
-      keeperKey == null ? createWrite(invokedPerpetualsProgramMeta.publicKey()) : createWritableSigner(keeperKey),
+      keeperKey == null ? createRead(invokedPerpetualsProgramMeta.publicKey()) : createWritableSigner(keeperKey),
       createWrite(ownerKey),
       createWrite(ownerAtaKey),
       createWrite(poolKey),
@@ -2616,7 +2616,7 @@ public final class PerpetualsProgram {
                                                             final PublicKey eventAuthorityKey,
                                                             final PublicKey programKey) {
     return List.of(
-      keeperKey == null ? createWrite(invokedPerpetualsProgramMeta.publicKey()) : createWritableSigner(keeperKey),
+      keeperKey == null ? createRead(invokedPerpetualsProgramMeta.publicKey()) : createWritableSigner(keeperKey),
       createWrite(ownerKey),
       createWrite(ownerAtaKey),
       createWrite(poolKey),

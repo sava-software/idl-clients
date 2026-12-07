@@ -10,8 +10,6 @@ import software.sava.idl.clients.core.gen.SerDe;
 
 import java.util.List;
 
-import static java.util.Objects.requireNonNullElse;
-
 import static software.sava.core.accounts.meta.AccountMeta.createRead;
 import static software.sava.core.accounts.meta.AccountMeta.createWritableSigner;
 import static software.sava.core.accounts.meta.AccountMeta.createWrite;
@@ -39,10 +37,10 @@ public final class OrderEngineProgram {
     return List.of(
       createWritableSigner(takerKey),
       createWritableSigner(makerKey),
-      createWrite(requireNonNullElse(takerInputMintTokenAccountKey, invokedOrderEngineProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(makerInputMintTokenAccountKey, invokedOrderEngineProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(takerOutputMintTokenAccountKey, invokedOrderEngineProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(makerOutputMintTokenAccountKey, invokedOrderEngineProgramMeta.publicKey())),
+      takerInputMintTokenAccountKey == null ? createRead(invokedOrderEngineProgramMeta.publicKey()) : createWrite(takerInputMintTokenAccountKey),
+      makerInputMintTokenAccountKey == null ? createRead(invokedOrderEngineProgramMeta.publicKey()) : createWrite(makerInputMintTokenAccountKey),
+      takerOutputMintTokenAccountKey == null ? createRead(invokedOrderEngineProgramMeta.publicKey()) : createWrite(takerOutputMintTokenAccountKey),
+      makerOutputMintTokenAccountKey == null ? createRead(invokedOrderEngineProgramMeta.publicKey()) : createWrite(makerOutputMintTokenAccountKey),
       createRead(inputMintKey),
       createRead(inputTokenProgramKey),
       createRead(outputMintKey),

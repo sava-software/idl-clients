@@ -1577,7 +1577,7 @@ public final class EternalProgram {
       createWrite(activeTraderBufferKey),
       createWrite(orderbookKey),
       createWrite(splinesKey),
-      createWrite(requireNonNullElse(liquidatorTraderAccountKey, invokedEternalProgramMeta.publicKey()))
+      liquidatorTraderAccountKey == null ? createRead(invokedEternalProgramMeta.publicKey()) : createWrite(liquidatorTraderAccountKey)
     );
   }
 
@@ -1821,7 +1821,7 @@ public final class EternalProgram {
       createWrite(activeTraderBufferKey),
       createWrite(atLossAccountKey),
       createWrite(inProfitAccountKey),
-      createWrite(requireNonNullElse(maybePermissionAccountKey, invokedEternalProgramMeta.publicKey()))
+      maybePermissionAccountKey == null ? createRead(invokedEternalProgramMeta.publicKey()) : createWrite(maybePermissionAccountKey)
     );
   }
 

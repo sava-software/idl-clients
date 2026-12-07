@@ -152,7 +152,7 @@ final class MeteoraDlmmTests {
 
     assertEquals(AccountMeta.createWrite(position), accounts.getFirst());
     assertEquals(AccountMeta.createWrite(lbPair), accounts.get(1));
-    assertEquals(AccountMeta.createWrite(metAccounts.dlmmProgram()), accounts.get(2));
+    assertEquals(AccountMeta.createRead(metAccounts.dlmmProgram()), accounts.get(2));
     assertEquals(AccountMeta.createWrite(userTokenX), accounts.get(3));
     assertEquals(AccountMeta.createWrite(userTokenY), accounts.get(4));
     assertEquals(AccountMeta.createWrite(reserveX), accounts.get(5));

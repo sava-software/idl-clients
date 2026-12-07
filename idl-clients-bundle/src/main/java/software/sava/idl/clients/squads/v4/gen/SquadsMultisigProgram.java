@@ -466,7 +466,7 @@ public final class SquadsMultisigProgram {
     return List.of(
       createWrite(multisigKey),
       createReadOnlySigner(configAuthorityKey),
-      rentPayerKey == null ? createWrite(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWritableSigner(rentPayerKey),
+      rentPayerKey == null ? createRead(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWritableSigner(rentPayerKey),
       createRead(requireNonNullElse(systemProgramKey, invokedSquadsMultisigProgramProgramMeta.publicKey()))
     );
   }
@@ -554,7 +554,7 @@ public final class SquadsMultisigProgram {
     return List.of(
       createWrite(multisigKey),
       createReadOnlySigner(configAuthorityKey),
-      rentPayerKey == null ? createWrite(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWritableSigner(rentPayerKey),
+      rentPayerKey == null ? createRead(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWritableSigner(rentPayerKey),
       createRead(requireNonNullElse(systemProgramKey, invokedSquadsMultisigProgramProgramMeta.publicKey()))
     );
   }
@@ -642,7 +642,7 @@ public final class SquadsMultisigProgram {
     return List.of(
       createWrite(multisigKey),
       createReadOnlySigner(configAuthorityKey),
-      rentPayerKey == null ? createWrite(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWritableSigner(rentPayerKey),
+      rentPayerKey == null ? createRead(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWritableSigner(rentPayerKey),
       createRead(requireNonNullElse(systemProgramKey, invokedSquadsMultisigProgramProgramMeta.publicKey()))
     );
   }
@@ -730,7 +730,7 @@ public final class SquadsMultisigProgram {
     return List.of(
       createWrite(multisigKey),
       createReadOnlySigner(configAuthorityKey),
-      rentPayerKey == null ? createWrite(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWritableSigner(rentPayerKey),
+      rentPayerKey == null ? createRead(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWritableSigner(rentPayerKey),
       createRead(requireNonNullElse(systemProgramKey, invokedSquadsMultisigProgramProgramMeta.publicKey()))
     );
   }
@@ -818,7 +818,7 @@ public final class SquadsMultisigProgram {
     return List.of(
       createWrite(multisigKey),
       createReadOnlySigner(configAuthorityKey),
-      rentPayerKey == null ? createWrite(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWritableSigner(rentPayerKey),
+      rentPayerKey == null ? createRead(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWritableSigner(rentPayerKey),
       createRead(requireNonNullElse(systemProgramKey, invokedSquadsMultisigProgramProgramMeta.publicKey()))
     );
   }
@@ -906,7 +906,7 @@ public final class SquadsMultisigProgram {
     return List.of(
       createWrite(multisigKey),
       createReadOnlySigner(configAuthorityKey),
-      rentPayerKey == null ? createWrite(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWritableSigner(rentPayerKey),
+      rentPayerKey == null ? createRead(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWritableSigner(rentPayerKey),
       createRead(requireNonNullElse(systemProgramKey, invokedSquadsMultisigProgramProgramMeta.publicKey()))
     );
   }
@@ -1250,7 +1250,7 @@ public final class SquadsMultisigProgram {
       createReadOnlySigner(memberKey),
       createWrite(proposalKey),
       createRead(transactionKey),
-      rentPayerKey == null ? createWrite(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWritableSigner(rentPayerKey),
+      rentPayerKey == null ? createRead(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWritableSigner(rentPayerKey),
       createRead(requireNonNullElse(systemProgramKey, invokedSquadsMultisigProgramProgramMeta.publicKey()))
     );
   }
@@ -2420,8 +2420,8 @@ public final class SquadsMultisigProgram {
       createWrite(destinationKey),
       createRead(requireNonNullElse(systemProgramKey, invokedSquadsMultisigProgramProgramMeta.publicKey())),
       createRead(requireNonNullElse(mintKey, invokedSquadsMultisigProgramProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(vaultTokenAccountKey, invokedSquadsMultisigProgramProgramMeta.publicKey())),
-      createWrite(requireNonNullElse(destinationTokenAccountKey, invokedSquadsMultisigProgramProgramMeta.publicKey())),
+      vaultTokenAccountKey == null ? createRead(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWrite(vaultTokenAccountKey),
+      destinationTokenAccountKey == null ? createRead(invokedSquadsMultisigProgramProgramMeta.publicKey()) : createWrite(destinationTokenAccountKey),
       createRead(requireNonNullElse(tokenProgramKey, invokedSquadsMultisigProgramProgramMeta.publicKey()))
     );
   }
