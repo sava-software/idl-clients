@@ -44,9 +44,15 @@ public final class KaminoLendingRemainingAccounts {
   /// `requestElevationGroup`.
   ///
   /// The order is strict: all deposit reserves, then all borrow reserves, then (only when
-  /// the obligation has a referrer) one `ReferrerTokenState` per borrow reserve in the
-  /// same order as the borrows. A null or empty referrer list means no referrer; any other
-  /// length than the borrows' is rejected here rather than by the program.
+  /// the obligation has a referrer) one `ReferrerTokenState` per borrow reserve. A null or
+  /// empty referrer list means no referrer; any other length than the borrows' is rejected
+  /// here rather than by the program.
+  ///
+  /// The referrer states are not always in borrow order. The program reads one only for a
+  /// borrow whose reserve holds a nonzero `liquidity.absoluteReferralRateSf` when the
+  /// instruction runs, so those states come first, in borrow order, and the others follow to
+  /// make up the count. The caller orders them: for borrows A (zero rate) and B, pass the
+  /// states of B, then A.
   public static Instruction appendObligationRefreshAccounts(final Instruction instruction,
                                                             final List<PublicKey> depositReserves,
                                                             final List<PublicKey> borrowReserves,

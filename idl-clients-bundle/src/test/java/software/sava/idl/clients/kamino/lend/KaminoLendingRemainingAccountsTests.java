@@ -67,7 +67,22 @@ final class KaminoLendingRemainingAccountsTests {
     assertEquals(List.of(deposit, borrowA, borrowB), keys(appended.accounts(), 1));
   }
 
-  /// A referrer list is one `ReferrerTokenState` per borrow, in the borrows' order, or
+  /// klend skips a borrow whose reserve's stored referral rate is zero when it reads the referrer
+  /// states, so the caller puts that borrow's state last and the helper keeps the order it is given.
+  /// Oracle: `test_referrer_token_states_zero_take_rate_reserves_padded_last` in klend-interface.
+  @Test
+  void referrerStatesKeepTheCallersOrder() {
+    final var zeroRateBorrow = key(0x22);
+    final var borrow = key(0x23);
+    final var zeroRateState = key(0x24);
+    final var state = key(0x25);
+
+    final var appended = KaminoLendingRemainingAccounts.appendObligationRefreshAccounts(
+        ix(), List.of(), List.of(zeroRateBorrow, borrow), List.of(state, zeroRateState));
+    assertEquals(List.of(zeroRateBorrow, borrow, state, zeroRateState), keys(appended.accounts(), 1));
+  }
+
+  /// A referrer list is one `ReferrerTokenState` per borrow, or
   /// nothing at all; an empty list is the same as none. Anything else would be rejected
   /// by the program, so it is rejected here, before the instruction is built.
   @Test
