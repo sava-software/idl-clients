@@ -105,7 +105,8 @@ Central only by dispatch.
    POMs are also available on Central. A build resolving dependencies from
    GitHub Packages does not establish that Central consumers can resolve them.
 2. In **Actions → Upload Maven Central Release → Run workflow**, use `main`
-   for the workflow branch, enter the release tag, and select `fix` or `monthly`.
+   for the workflow branch and select `fix` or `monthly`. Leave the tag empty to
+   upload the latest published release, or enter an earlier one.
    The workflow checks out the tag, verifies its release manifest, runs `check`,
    and signs and uploads the two modules to Central. It does not upload to
    GitHub Packages again.

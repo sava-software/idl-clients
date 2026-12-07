@@ -1,12 +1,12 @@
 name: Upload Maven Central Release
-run-name: Maven Central ${{ inputs.tag }} (${{ inputs.reason }})
+run-name: Maven Central ${{ inputs.tag || 'latest release' }} (${{ inputs.reason }})
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing release tag to upload (for example, 25.19.6)'
-        required: true
+        description: 'Release tag to upload; empty for the latest published release'
+        required: false
         type: string
       reason:
         description: 'Consumer fix needed now, or the monthly feature release'
@@ -31,34 +31,42 @@ defaults:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    env:
-      RELEASE_TAG: ${{ inputs.tag }}
 
     steps:
       - name: Validate release selection
         id: release
         env:
+          REQUESTED_TAG: ${{ inputs.tag }}
           RELEASE_REASON: ${{ inputs.reason }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ ! "$RELEASE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo '::error::Select an existing numeric release tag, such as 25.19.6.'
-            exit 1
-          fi
           case "$RELEASE_REASON" in
             fix|monthly) ;;
             *) echo '::error::Release reason must be fix or monthly.'; exit 1 ;;
           esac
-          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+          tag=$REQUESTED_TAG
+          if [[ -z "$tag" ]]; then
+            tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq '.tagName')
+          fi
+          if [[ ! "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo '::error::The release tag must be numeric, such as 25.19.6.'
+            exit 1
+          fi
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
             --json isDraft,isPrerelease | jq -e '.isDraft == false and .isPrerelease == false'
-          echo "java-version=${RELEASE_TAG%%.*}" >> "$GITHUB_OUTPUT"
+          {
+            echo "tag=$tag"
+            echo "java-version=${tag%%.*}"
+          } >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: refs/tags/${{ steps.release.outputs.tag }}
           persist-credentials: false
 
       - name: Verify tagged version
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
           jq -e --arg tag "$RELEASE_TAG" '.["."] == $tag' .release-please-manifest.json
           echo "Building release $RELEASE_TAG at $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
@@ -88,6 +96,7 @@ jobs:
 
       - name: Check
         env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
           RELEASE_JAVA_VERSION: ${{ steps.release.outputs.java-version }}
           ORG_GRADLE_PROJECT_savaGithubPackagesUsername: ${{ github.actor }}
           ORG_GRADLE_PROJECT_savaGithubPackagesPassword: ${{ secrets.READ_SAVA_PACKAGES }}
@@ -100,6 +109,7 @@ jobs:
       # -PmavenCentralPublishAllChecksums for these two.
       - name: Upload to Maven Central
         env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
           RELEASE_JAVA_VERSION: ${{ steps.release.outputs.java-version }}
           GPG_PUBLISH_SECRET: ${{ secrets.GPG_PUBLISH_SECRET }}
           GPG_PUBLISH_PHRASE: ${{ secrets.GPG_PUBLISH_PHRASE }}
@@ -110,5 +120,7 @@ jobs:
         run: ./gradlew --stacktrace -Psign=true -PjavaVersion="$RELEASE_JAVA_VERSION" -Pversion="$RELEASE_TAG" -PmavenCentralExcludeChecksums=sha256,sha512 :aggregation:publishCentralPortalDeployment
 
       - name: Release instructions
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
           echo "Uploaded SPL and bundle $RELEASE_TAG for validation. Review the deployment and publish it at https://central.sonatype.com/publishing/deployments." >> "$GITHUB_STEP_SUMMARY"
