@@ -4,7 +4,14 @@ package software.sava.idl.clients.jupiter.swap.gen.types;
 import software.sava.idl.clients.core.gen.RustEnum;
 import software.sava.idl.clients.core.gen.SerDeUtil;
 
+import java.math.BigInteger;
+
+import static software.sava.core.encoding.ByteUtil.getInt16LE;
+import static software.sava.core.encoding.ByteUtil.getInt32LE;
 import static software.sava.core.encoding.ByteUtil.getInt64LE;
+import static software.sava.core.encoding.ByteUtil.getUInt128LE;
+import static software.sava.core.encoding.ByteUtil.putInt16LE;
+import static software.sava.core.encoding.ByteUtil.putInt32LE;
 import static software.sava.core.encoding.ByteUtil.putInt64LE;
 
 public sealed interface CandidateSwap extends RustEnum permits
@@ -30,7 +37,10 @@ public sealed interface CandidateSwap extends RustEnum permits
   CandidateSwap.BisonFiMarketBackedV2,
   CandidateSwap.GoonFiV4,
   CandidateSwap.BisonFiMarketBackedV3,
-  CandidateSwap.TesseraVV3 {
+  CandidateSwap.TesseraVV3,
+  CandidateSwap.ScorchV2,
+  CandidateSwap.HumidiFiRouterToken,
+  CandidateSwap.ZeroFiSwapV4 {
 
   static CandidateSwap read(final byte[] _data, final int _offset) {
     final int ordinal = _data[_offset] & 0xFF;
@@ -59,6 +69,9 @@ public sealed interface CandidateSwap extends RustEnum permits
       case 20 -> GoonFiV4.read(_data, i);
       case 21 -> BisonFiMarketBackedV3.read(_data, i);
       case 22 -> TesseraVV3.read(_data, i);
+      case 23 -> ScorchV2.read(_data, i);
+      case 24 -> HumidiFiRouterToken.read(_data, i);
+      case 25 -> ZeroFiSwapV4.INSTANCE;
       default -> null;
     };
   }
@@ -598,6 +611,117 @@ public sealed interface CandidateSwap extends RustEnum permits
     @Override
     public int ordinal() {
       return 22;
+    }
+  }
+
+  record ScorchV2(BigInteger val) implements EnumInt128, CandidateSwap {
+
+    public static ScorchV2 read(final byte[] _data, int i) {
+      return new ScorchV2(getUInt128LE(_data, i));
+    }
+
+    @Override
+    public int ordinal() {
+      return 23;
+    }
+  }
+
+  /// @param routerId: u32
+  /// @param generation: u32
+  /// @param minted: u64
+  /// @param ttl: u16
+  /// @param nonce: u64
+  /// @param flags: u8
+  record HumidiFiRouterToken(long routerId,
+                             long generation,
+                             long minted,
+                             int ttl,
+                             long nonce,
+                             int flags,
+                             byte[] token,
+                             boolean isBaseToQuote) implements CandidateSwap {
+
+    public static final int BYTES = 60;
+    public static final int TOKEN_LEN = 32;
+
+    public static final int ROUTER_ID_OFFSET = 0;
+    public static final int GENERATION_OFFSET = 4;
+    public static final int MINTED_OFFSET = 8;
+    public static final int TTL_OFFSET = 16;
+    public static final int NONCE_OFFSET = 18;
+    public static final int FLAGS_OFFSET = 26;
+    public static final int TOKEN_OFFSET = 27;
+    public static final int IS_BASE_TO_QUOTE_OFFSET = 59;
+
+    public static HumidiFiRouterToken read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      int i = _offset;
+      final var routerId = Integer.toUnsignedLong(getInt32LE(_data, i));
+      i += 4;
+      final var generation = Integer.toUnsignedLong(getInt32LE(_data, i));
+      i += 4;
+      final var minted = getInt64LE(_data, i);
+      i += 8;
+      final var ttl = Short.toUnsignedInt(getInt16LE(_data, i));
+      i += 2;
+      final var nonce = getInt64LE(_data, i);
+      i += 8;
+      final var flags = _data[i] & 0xFF;
+      ++i;
+      final var token = new byte[32];
+      i += SerDeUtil.readArray(token, _data, i);
+      final var isBaseToQuote = _data[i] == 1;
+      return new HumidiFiRouterToken(routerId,
+                                     generation,
+                                     minted,
+                                     ttl,
+                                     nonce,
+                                     flags,
+                                     token,
+                                     isBaseToQuote);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + writeOrdinal(_data, _offset);
+      putInt32LE(_data, i, (int) routerId);
+      i += 4;
+      putInt32LE(_data, i, (int) generation);
+      i += 4;
+      putInt64LE(_data, i, minted);
+      i += 8;
+      putInt16LE(_data, i, ttl);
+      i += 2;
+      putInt64LE(_data, i, nonce);
+      i += 8;
+      _data[i] = (byte) flags;
+      ++i;
+      i += SerDeUtil.writeArrayChecked(token, 32, _data, i);
+      _data[i] = (byte) (isBaseToQuote ? 1 : 0);
+      ++i;
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return ordinalBytes() + BYTES;
+    }
+
+    @Override
+    public int ordinal() {
+      return 24;
+    }
+  }
+
+  record ZeroFiSwapV4() implements EnumNone, CandidateSwap {
+
+    public static final ZeroFiSwapV4 INSTANCE = new ZeroFiSwapV4();
+
+    @Override
+    public int ordinal() {
+      return 25;
     }
   }
 }

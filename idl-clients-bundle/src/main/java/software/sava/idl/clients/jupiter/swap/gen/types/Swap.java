@@ -8,9 +8,11 @@ import java.math.BigInteger;
 
 import java.util.OptionalInt;
 
+import static software.sava.core.encoding.ByteUtil.getInt16LE;
 import static software.sava.core.encoding.ByteUtil.getInt32LE;
 import static software.sava.core.encoding.ByteUtil.getInt64LE;
 import static software.sava.core.encoding.ByteUtil.getUInt128LE;
+import static software.sava.core.encoding.ByteUtil.putInt16LE;
 import static software.sava.core.encoding.ByteUtil.putInt32LE;
 import static software.sava.core.encoding.ByteUtil.putInt64LE;
 
@@ -235,7 +237,15 @@ public sealed interface Swap extends RustEnum permits
   Swap.LendReferralDepositUnderlying,
   Swap.LendReferralRedeemToUnderlying,
   Swap.LendReferralDepositFToken,
-  Swap.LendReferralRedeemToFToken {
+  Swap.LendReferralRedeemToFToken,
+  Swap.RiseBuy,
+  Swap.RiseSell,
+  Swap.RiseLaunchBuy,
+  Swap.RiseLaunchSell,
+  Swap.SendfunLaunchpad,
+  Swap.SendfunDex,
+  Swap.HumidiFiRouterToken,
+  Swap.ZeroFiSwapV4 {
 
   static Swap read(final byte[] _data, final int _offset) {
     final int ordinal = _data[_offset] & 0xFF;
@@ -462,6 +472,14 @@ public sealed interface Swap extends RustEnum permits
       case 218 -> LendReferralRedeemToUnderlying.INSTANCE;
       case 219 -> LendReferralDepositFToken.INSTANCE;
       case 220 -> LendReferralRedeemToFToken.INSTANCE;
+      case 221 -> RiseBuy.INSTANCE;
+      case 222 -> RiseSell.INSTANCE;
+      case 223 -> RiseLaunchBuy.INSTANCE;
+      case 224 -> RiseLaunchSell.INSTANCE;
+      case 225 -> SendfunLaunchpad.read(_data, i);
+      case 226 -> SendfunDex.read(_data, i);
+      case 227 -> HumidiFiRouterToken.read(_data, i);
+      case 228 -> ZeroFiSwapV4.INSTANCE;
       default -> null;
     };
   }
@@ -3905,6 +3923,175 @@ public sealed interface Swap extends RustEnum permits
     @Override
     public int ordinal() {
       return 220;
+    }
+  }
+
+  record RiseBuy() implements EnumNone, Swap {
+
+    public static final RiseBuy INSTANCE = new RiseBuy();
+
+    @Override
+    public int ordinal() {
+      return 221;
+    }
+  }
+
+  record RiseSell() implements EnumNone, Swap {
+
+    public static final RiseSell INSTANCE = new RiseSell();
+
+    @Override
+    public int ordinal() {
+      return 222;
+    }
+  }
+
+  record RiseLaunchBuy() implements EnumNone, Swap {
+
+    public static final RiseLaunchBuy INSTANCE = new RiseLaunchBuy();
+
+    @Override
+    public int ordinal() {
+      return 223;
+    }
+  }
+
+  record RiseLaunchSell() implements EnumNone, Swap {
+
+    public static final RiseLaunchSell INSTANCE = new RiseLaunchSell();
+
+    @Override
+    public int ordinal() {
+      return 224;
+    }
+  }
+
+  record SendfunLaunchpad(boolean val) implements EnumBool, Swap {
+
+    public static final SendfunLaunchpad TRUE = new SendfunLaunchpad(true);
+    public static final SendfunLaunchpad FALSE = new SendfunLaunchpad(false);
+
+    public static SendfunLaunchpad read(final byte[] _data, int i) {
+      return _data[i] == 1 ? SendfunLaunchpad.TRUE : SendfunLaunchpad.FALSE;
+    }
+
+    @Override
+    public int ordinal() {
+      return 225;
+    }
+  }
+
+  record SendfunDex(boolean val) implements EnumBool, Swap {
+
+    public static final SendfunDex TRUE = new SendfunDex(true);
+    public static final SendfunDex FALSE = new SendfunDex(false);
+
+    public static SendfunDex read(final byte[] _data, int i) {
+      return _data[i] == 1 ? SendfunDex.TRUE : SendfunDex.FALSE;
+    }
+
+    @Override
+    public int ordinal() {
+      return 226;
+    }
+  }
+
+  /// @param routerId: u32
+  /// @param generation: u32
+  /// @param minted: u64
+  /// @param ttl: u16
+  /// @param nonce: u64
+  /// @param flags: u8
+  record HumidiFiRouterToken(long routerId,
+                             long generation,
+                             long minted,
+                             int ttl,
+                             long nonce,
+                             int flags,
+                             byte[] token,
+                             boolean isBaseToQuote) implements Swap {
+
+    public static final int BYTES = 60;
+    public static final int TOKEN_LEN = 32;
+
+    public static final int ROUTER_ID_OFFSET = 0;
+    public static final int GENERATION_OFFSET = 4;
+    public static final int MINTED_OFFSET = 8;
+    public static final int TTL_OFFSET = 16;
+    public static final int NONCE_OFFSET = 18;
+    public static final int FLAGS_OFFSET = 26;
+    public static final int TOKEN_OFFSET = 27;
+    public static final int IS_BASE_TO_QUOTE_OFFSET = 59;
+
+    public static HumidiFiRouterToken read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      int i = _offset;
+      final var routerId = Integer.toUnsignedLong(getInt32LE(_data, i));
+      i += 4;
+      final var generation = Integer.toUnsignedLong(getInt32LE(_data, i));
+      i += 4;
+      final var minted = getInt64LE(_data, i);
+      i += 8;
+      final var ttl = Short.toUnsignedInt(getInt16LE(_data, i));
+      i += 2;
+      final var nonce = getInt64LE(_data, i);
+      i += 8;
+      final var flags = _data[i] & 0xFF;
+      ++i;
+      final var token = new byte[32];
+      i += SerDeUtil.readArray(token, _data, i);
+      final var isBaseToQuote = _data[i] == 1;
+      return new HumidiFiRouterToken(routerId,
+                                     generation,
+                                     minted,
+                                     ttl,
+                                     nonce,
+                                     flags,
+                                     token,
+                                     isBaseToQuote);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + writeOrdinal(_data, _offset);
+      putInt32LE(_data, i, (int) routerId);
+      i += 4;
+      putInt32LE(_data, i, (int) generation);
+      i += 4;
+      putInt64LE(_data, i, minted);
+      i += 8;
+      putInt16LE(_data, i, ttl);
+      i += 2;
+      putInt64LE(_data, i, nonce);
+      i += 8;
+      _data[i] = (byte) flags;
+      ++i;
+      i += SerDeUtil.writeArrayChecked(token, 32, _data, i);
+      _data[i] = (byte) (isBaseToQuote ? 1 : 0);
+      ++i;
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return ordinalBytes() + BYTES;
+    }
+
+    @Override
+    public int ordinal() {
+      return 227;
+    }
+  }
+
+  record ZeroFiSwapV4() implements EnumNone, Swap {
+
+    public static final ZeroFiSwapV4 INSTANCE = new ZeroFiSwapV4();
+
+    @Override
+    public int ordinal() {
+      return 228;
     }
   }
 }

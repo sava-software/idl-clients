@@ -15,7 +15,7 @@
     },
     "vcs": {
       "origin": "github:Kamino-Finance/scope-sdk@master/src/idl/scope.json",
-      "hash": "7fa01dee7edf3c958432144f1a1c7edc8290b970755359e4614b9b7af61baf11",
+      "hash": "d7c55a90d306ca39b50eeea6d8017e151a4c587ca7e3d702a8c8ebaa00a41654",
       "matchesDeployed": false,
       "file": "vcs.json",
       "verbatim": "vcs.original.json"
