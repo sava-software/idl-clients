@@ -3,6 +3,8 @@ package software.sava.idl.clients.meteora;
 import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 
+import java.util.Arrays;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
@@ -99,6 +101,62 @@ final class MeteoraPDATests {
     assertEquals(WSOL_USDC_PAIR, pair.publicKey());
     assertEquals(255, pair.nonce());
     assertEquals(WSOL_USDC_PAIR, MeteoraPDAs.lbPairPDA(USDC, WSOL, 10, 10000, DLMM_PROGRAM).publicKey());
+  }
+
+  /// A caller's own `PublicKey`, which orders as its bytes do and answers `Integer.MIN_VALUE` for
+  /// "less": `Comparable` allows it, and negating it leaves it negative.
+  private record CallersKey(PublicKey key) implements PublicKey {
+
+    @Override
+    public int write(final byte[] out, final int off) {
+      return key.write(out, off);
+    }
+
+    @Override
+    public byte[] toByteArray() {
+      return key.toByteArray();
+    }
+
+    @Override
+    public byte[] copyByteArray() {
+      return key.copyByteArray();
+    }
+
+    @Override
+    public String toBase58() {
+      return key.toBase58();
+    }
+
+    @Override
+    public String toBase64() {
+      return key.toBase64();
+    }
+
+    @Override
+    public int compareTo(final PublicKey other) {
+      final int order = Arrays.compareUnsigned(toByteArray(), other.toByteArray());
+      return order < 0 ? Integer.MIN_VALUE : order;
+    }
+  }
+
+  /// Each helper orders the mints by their bytes itself. Asked through `compareTo`, a built-in key
+  /// negates the answer of a caller's own `PublicKey`, which swaps the seeds for such a key.
+  @Test
+  void aCallersOwnPublicKeyIsOrderedByItsBytes() {
+    final var wSol = new CallersKey(WSOL);
+    assertEquals(WSOL_USDC_PAIR, MeteoraPDAs.lbPairPDA(USDC, wSol, 10, 10000, DLMM_PROGRAM).publicKey());
+    assertEquals(
+        WSOL_USDC_PRESET_PAIR,
+        MeteoraPDAs.lbPairWithPresetParamPDA(PRESET_PARAMETER_81, USDC, wSol, DLMM_PROGRAM).publicKey()
+    );
+    assertEquals(
+        WSOL_USDC_CUSTOMIZABLE_PAIR,
+        MeteoraPDAs.customizablePermissionlessLbPairPDA(USDC, wSol, DLMM_PROGRAM).publicKey()
+    );
+    assertEquals(
+        WSOL_USDC_PERMISSION_PAIR,
+        MeteoraPDAs.permissionLbPairPDA(PERMISSION_BASE_KEY, USDC, wSol, 8, DLMM_PROGRAM).publicKey()
+    );
   }
 
   @Test

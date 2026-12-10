@@ -12,9 +12,7 @@ import java.util.List;
 public final class MeteoraPDAs {
 
   // Every LbPair flavour seeds its two mints as min then max, and the program orders them as Rust
-  // orders `Pubkey`: by unsigned bytes (`min`/`max` in dlmm-sdk's commons/src/pda.rs). So the
-  // mints are compared unsigned here. `PublicKey.compareTo` compares signed bytes, which swaps
-  // the seeds whenever the mints first differ on opposite sides of 0x80, as wSOL and USDC do.
+  // orders `Pubkey`: by unsigned bytes (`min`/`max` in dlmm-sdk's commons/src/pda.rs).
 
   private static final byte[] ILM_BASE_KEY = PublicKey.fromBase58Encoded("MFGQxwAmB91SwuYX36okv2Qmdc9aMuHTwWGUrp4AtB1").toByteArray();
 
