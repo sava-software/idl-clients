@@ -16,6 +16,7 @@ import software.sava.idl.clients.kamino.scope.gen.types.OracleType;
 import software.sava.idl.clients.kamino.scope.gen.types.Price;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.List;
 
@@ -183,13 +184,43 @@ final class ScopeEntriesRecordTests {
 
     assertEquals(0, new BigDecimal("98.765").compareTo(ScopeReader.scaleScopePrice(data, 1)));
 
-    // a zero value short-circuits to ZERO without reading the exponent
+    // a zero value is ZERO itself
     assertSame(BigDecimal.ZERO, ScopeReader.scaleScopePrice(data, 0));
 
     // u64 magnitude on the raw path too
     ByteUtil.putInt64LE(data, OraclePrices.PRICES_OFFSET, -1L);
     ByteUtil.putInt64LE(data, OraclePrices.PRICES_OFFSET + Long.BYTES, 0L);
     assertEquals(new BigDecimal("18446744073709551615"), ScopeReader.scaleScopePrice(data, 0));
+  }
+
+  /// The exponent is a u64 as well. Past what a decimal's scale holds, each overload refuses it,
+  /// whatever the value: with its top bit set it is not a negative exponent, which would multiply
+  /// the value, and past 32 bits it is not its low half.
+  @Test
+  void scaleScopePriceRefusesAnExponentPastADecimalsScale() {
+    final var widest = new BigDecimal(BigInteger.valueOf(5), Integer.MAX_VALUE);
+    assertEquals(widest, ScopeReader.scaleScopePrice(datedPrice(5L, Integer.MAX_VALUE)));
+    assertEquals(widest, ScopeReader.scaleScopePrice(oraclePrices(5L, Integer.MAX_VALUE), 0));
+
+    for (final long exp : new long[]{1L << 31, 1L << 32, (1L << 32) + 4, -1L}) {
+      for (final long value : new long[]{5L, 0L}) {
+        final var price = value + " e-" + Long.toUnsignedString(exp);
+        assertThrows(ArithmeticException.class, () -> ScopeReader.scaleScopePrice(datedPrice(value, exp)), price);
+        assertThrows(ArithmeticException.class, () -> ScopeReader.scaleScopePrice(oraclePrices(value, exp), 0), price);
+      }
+    }
+  }
+
+  private static DatedPrice datedPrice(final long value, final long exp) {
+    return new DatedPrice(new Price(value, exp), 0L, 0L, new byte[DatedPrice.GENERIC_DATA_LEN]);
+  }
+
+  /// An OraclePrices account whose first dated price is `value` and `exp`.
+  private static byte[] oraclePrices(final long value, final long exp) {
+    final byte[] data = new byte[OraclePrices.PRICES_OFFSET + DatedPrice.BYTES];
+    ByteUtil.putInt64LE(data, OraclePrices.PRICES_OFFSET, value);
+    ByteUtil.putInt64LE(data, OraclePrices.PRICES_OFFSET + Long.BYTES, exp);
+    return data;
   }
 
   /// The `Reserve` overload reads exactly two paths out of a fetched reserve —

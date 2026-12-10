@@ -90,21 +90,27 @@ public interface ScopeReader {
     final var scaledPrice = datedPrice.price();
     final long val = scaledPrice.value();
     final var price = SafeMath.toUnsignedBigDecimal(val);
-    // scaleByPowerOfTen, not movePointLeft: movePointLeft normalizes a negative
-    // resulting scale through setScale(0), materializing val*10^|exp| — a hostile
-    // exp inflates that into a billion-digit BigInteger (see FixedPrice.createEntry)
-    return price.scaleByPowerOfTen(Math.toIntExact(-scaledPrice.exp()));
+    return price.scaleByPowerOfTen(powerOfTen(scaledPrice.exp()));
   }
 
   static BigDecimal scaleScopePrice(final byte[] oraclePricesData, final int index) {
     int offset = OraclePrices.PRICES_OFFSET + (DatedPrice.BYTES * index);
     final long val = ByteUtil.getInt64LE(oraclePricesData, offset);
+    final int powerOfTen = powerOfTen(ByteUtil.getInt64LE(oraclePricesData, offset + Long.BYTES));
     if (val == 0) {
       return BigDecimal.ZERO;
     } else {
-      final var price = SafeMath.toUnsignedBigDecimal(val);
-      final long exp = ByteUtil.getInt64LE(oraclePricesData, offset + Long.BYTES);
-      return price.scaleByPowerOfTen(Math.toIntExact(-exp));
+      return SafeMath.toUnsignedBigDecimal(val).scaleByPowerOfTen(powerOfTen);
     }
+  }
+
+  /// The power of ten a price with the program's u64 `exp` is scaled by, refused when `exp` is past
+  /// what a `BigDecimal`'s scale holds, whatever the value. Read signed, an exponent with its top bit
+  /// set would multiply the value.
+  private static int powerOfTen(final long exp) {
+    if (exp < 0 || exp > Integer.MAX_VALUE) {
+      throw new ArithmeticException("Scope price exponent " + Long.toUnsignedString(exp) + " is past a decimal's scale");
+    }
+    return (int) -exp;
   }
 }
