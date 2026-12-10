@@ -5,6 +5,7 @@ import software.sava.core.accounts.PublicKey;
 import software.sava.idl.clients.kamino.scope.gen.types.*;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -117,6 +118,39 @@ final class ScopeComputeEntryTests {
     // exponent still applies on the unsigned path
     final var scaled = FixedPrice.createEntry(3, -1L, 20);
     assertEquals(new BigDecimal("0.18446744073709551615"), scaled.decimal());
+  }
+
+  /// The program stores the exponent as a u64 and puts no bound on it
+  /// (`fixed_price::validate_mapping`), so one past what a `BigDecimal`'s scale holds is an entry
+  /// like any other: kept, with the exponent as written and no decimal, beside the rest of the image.
+  @Test
+  void fixedPriceKeepsAnExponentPastADecimalsScale() {
+    final var entries = new Mappings()
+        .slot(0, OracleType.FixedPrice)
+        .generic(0, new Price(7L, Integer.MAX_VALUE))
+        .slot(1, OracleType.FixedPrice)
+        .generic(1, new Price(7L, Integer.MAX_VALUE + 1L))
+        .slot(2, OracleType.FixedPrice)
+        .generic(2, new Price(7L, -1L))
+        .slot(3, OracleType.FixedPrice)
+        .generic(3, new Price(1234500L, 4L))
+        .parse();
+
+    final var widest = assertInstanceOf(FixedPrice.class, entries.scopeEntry(0));
+    assertEquals(Integer.MAX_VALUE, widest.exp());
+    assertEquals(new BigDecimal(BigInteger.valueOf(7), Integer.MAX_VALUE), widest.decimal());
+
+    final var past = assertInstanceOf(FixedPrice.class, entries.scopeEntry(1));
+    assertEquals(7L, past.value());
+    assertEquals(Integer.MAX_VALUE + 1L, past.exp());
+    assertNull(past.decimal());
+
+    // u64::MAX: the top bit is magnitude, not a negative exponent
+    final var largest = assertInstanceOf(FixedPrice.class, entries.scopeEntry(2));
+    assertEquals(-1L, largest.exp());
+    assertNull(largest.decimal());
+
+    assertEquals(new BigDecimal("123.45"), assertInstanceOf(FixedPrice.class, entries.scopeEntry(3)).decimal());
   }
 
   /// A TWAP bitmask is settable on any slot and does not disturb the decode of the

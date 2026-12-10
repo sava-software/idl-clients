@@ -22,10 +22,10 @@ mutator, so every seed is either a real account or a minimized finding:
   fetched 2026-07-16. These carry the live oracle-type/refPrice index graph the
   parser's recursion walks.
 - `slow-exp-95f9f30f`, `slow-exp-aa041616` — minimized hostile `FixedPrice`
-  exponent inputs that drove ~50s parses (`BigDecimal.movePointLeft` inflating a
-  very negative scale into a billion-digit `BigInteger`). Fixed by
-  `scaleByPowerOfTen` plus Pyth exponent range checks; also pinned by
-  `ScopeReaderHostileInputTests`.
+  exponent inputs that drove ~50s parses while a u64 exponent with its top bit
+  set was read as negative and written out in full. The reader keeps such an
+  entry without a decimal, as it does the exponents past int range the first
+  seed also holds. Also pinned by `ScopeReaderHostileInputTests`.
 
 ## `jupiterResponse/`
 

@@ -5,14 +5,17 @@ import software.sava.idl.clients.kamino.scope.gen.types.OracleType;
 
 import java.math.BigDecimal;
 
-public record FixedPrice(int index, long value, int exp, BigDecimal decimal) implements ScopeEntry {
+/// `exp` holds the program's u64 as written, so read it unsigned. `decimal` is `value * 10^-exp`,
+/// or null when `exp` is past what a `BigDecimal`'s scale holds: the program puts no bound on it
+/// (`fixed_price::validate_mapping`).
+public record FixedPrice(int index, long value, long exp, BigDecimal decimal) implements ScopeEntry {
 
-  public static FixedPrice createEntry(final int index, final long value, final int exp) {
+  public static FixedPrice createEntry(final int index, final long value, final long exp) {
+    if (exp < 0 || exp > Integer.MAX_VALUE) {
+      return new FixedPrice(index, value, exp, null);
+    }
     final var decimal = SafeMath.toUnsignedBigDecimal(value);
-    // scaleByPowerOfTen, not movePointLeft: movePointLeft normalizes a negative
-    // resulting scale through setScale(0), materializing value*10^|exp| — a hostile
-    // exp from account bytes inflates that into a billion-digit BigInteger
-    return new FixedPrice(index, value, exp, decimal.scaleByPowerOfTen(-exp).stripTrailingZeros());
+    return new FixedPrice(index, value, exp, decimal.scaleByPowerOfTen((int) -exp).stripTrailingZeros());
   }
 
   @Override

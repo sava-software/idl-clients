@@ -267,7 +267,7 @@ record ScopeReaderRecord(ScopeEntry[] entries,
       }
       case FixedPrice -> {
         final var price = Price.read(generic[i], 0);
-        yield software.sava.idl.clients.kamino.scope.entries.FixedPrice.createEntry(i, price.value(), Math.toIntExact(price.exp()));
+        yield software.sava.idl.clients.kamino.scope.entries.FixedPrice.createEntry(i, price.value(), price.exp());
       }
       case FlashtradeLp -> new FlashtradeLp(i, priceAccount, emaTypes);
       case JitoRestaking -> new JitoRestaking(i, priceAccount, emaTypes);

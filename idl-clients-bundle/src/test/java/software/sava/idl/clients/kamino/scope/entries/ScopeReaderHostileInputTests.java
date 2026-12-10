@@ -7,7 +7,6 @@ import software.sava.idl.clients.kamino.scope.gen.types.OracleMappings;
 import software.sava.idl.clients.kamino.scope.gen.types.OracleType;
 import software.sava.idl.clients.kamino.scope.gen.types.TwapEnabledBitmask;
 
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -16,6 +15,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
@@ -72,10 +72,9 @@ final class ScopeReaderHostileInputTests {
     return new OracleMappings(PublicKey.NONE, null, priceInfoAccounts, priceTypes, tolerance, twapBitmasks, refPrice, generic);
   }
 
-  /// A FixedPrice entry with a huge negative exponent used to take ~50s (and can
-  /// exhaust memory): movePointLeft normalizes the negative resulting scale through
-  /// setScale(0), materializing value*10^|exp| as a ~billion-digit BigInteger.
-  /// scaleByPowerOfTen keeps the scale symbolic; the parse must stay instant.
+  /// A FixedPrice exponent with its top bit set used to be read as negative, and movePointLeft
+  /// then wrote value*10^|exp| out in full, which took ~50s. It is a u64 past any decimal's scale,
+  /// which the entry carries without a decimal; the parse must stay instant.
   @Test
   void hostileFixedPriceExponentParsesInBoundedTime() {
     final var priceTypes = new byte[SLOTS];
@@ -93,8 +92,8 @@ final class ScopeReaderHostileInputTests {
 
     assertEquals(SLOTS, entries.numEntries());
     final var fixedPrice = assertInstanceOf(FixedPrice.class, entries.scopeEntry(0));
-    // 5 * 10^-(-2e9): the scale stays symbolic instead of expanding to 2e9 digits
-    assertEquals(new BigDecimal("5E+2000000000"), fixedPrice.decimal());
+    assertEquals(-2_000_000_000L, fixedPrice.exp());
+    assertNull(fixedPrice.decimal());
   }
 
   /// A chain of CappedFloored entries whose source, cap, and floor all reference the
