@@ -1,5 +1,30 @@
 # Changelog
 
+## [25.21.0](https://github.com/sava-software/idl-clients/compare/25.20.3...25.21.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **jupiter:** JupiterSwapBuildRequest and JupiterSwapOrderRequest now send transactionVersion=1 and maxSupportedTransactionVersion=1; set 0 to keep v0. JupiterSwapBuild gains transactionVersion and computeUnitPrice and JupiterSwapOrder gains transactionVersion, so calls to their canonical constructors must pass the new components; computeUnitPriceMicroLamports() returns a v1 build's computeUnitPrice and still decodes a v0 build's SetComputeUnitPrice. JupiterTokenV2.graduatePool() is now graduatedPool() and reads the field Jupiter sends, which was always null before, and TokenAudit gains devMints. JupiterPrice and JupiterTokenV2 read a usdPrice that Jupiter leaves out as NaN, not 0, and JupiterPrice does the same for liquidity and priceChange24h. JupiterTokenClient.forCategory throws IllegalArgumentException for a category or interval that is not ASCII letters, digits, hyphens and underscores.
+* **scope:** FixedPrice.exp() returns a long, to be read unsigned, and createEntry takes one: recompile code built against an earlier release. FixedPrice.decimal() is null when the exponent is 2^31 or more, so check it before use.
+* **scope:** ScopeReader.scaleScopePrice throws ArithmeticException for an exponent of 2^31 or more. The overload that reads account bytes returned zero for a zero value without reading its exponent; it now throws for such an exponent too.
+
+### Features
+
+* **jupiter-swap:** support the new swap and candidate route variants ([0155f3f](https://github.com/sava-software/idl-clients/commit/0155f3f723d85edff2f1a8f138890cc7d35b3d1c))
+* **jupiter:** request v1 Swap V2 transactions and read Jupiter's current token fields ([a6f9c92](https://github.com/sava-software/idl-clients/commit/a6f9c927ea560fc6043660bb0863f64c979bb5ff))
+
+
+### Bug Fixes
+
+* **scope:** keep a Scope fixed price whose exponent is past a decimal's scale ([6743681](https://github.com/sava-software/idl-clients/commit/6743681741ce4ed6d74b59fdd6e57fe1f28f9857))
+* **scope:** refuse a Scope price whose exponent is past a decimal's scale ([d09ded4](https://github.com/sava-software/idl-clients/commit/d09ded4bc468cecbbe57379d9adf0b4f56e118a6))
+
+
+### Miscellaneous Chores
+
+* release 25.21.0 ([ec79a22](https://github.com/sava-software/idl-clients/commit/ec79a224ac05beef38c837e3457d547170e1c479))
+
 ## [25.20.3](https://github.com/sava-software/idl-clients/compare/25.20.2...25.20.3) (2026-12-07)
 
 
