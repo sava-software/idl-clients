@@ -13,6 +13,8 @@ import java.util.function.Supplier;
 
 import static systems.comodal.jsoniter.JsonIterator.fieldEquals;
 
+/// A Price V3 entry. A metric Jupiter leaves out reads as [Double#NaN], never 0: Jupiter has sent entries without
+/// `priceChange24h`, and one without `usdPrice` and `liquidity` (observed 2026-12-10).
 public record JupiterPrice(PublicKey mint,
                            Instant createdAt,
                            double liquidity,
@@ -37,11 +39,11 @@ public record JupiterPrice(PublicKey mint,
 
     private final PublicKey mint;
     private Instant createdAt;
-    private double liquidity;
-    private double usdPrice;
+    private double liquidity = Double.NaN;
+    private double usdPrice = Double.NaN;
     private BigInteger blockId;
     private int decimals;
-    private double priceChange24h;
+    private double priceChange24h = Double.NaN;
 
     private Parser(final PublicKey mint) {
       this.mint = mint;

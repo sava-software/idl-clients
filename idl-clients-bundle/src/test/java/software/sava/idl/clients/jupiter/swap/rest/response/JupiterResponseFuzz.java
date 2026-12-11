@@ -64,22 +64,24 @@ import static systems.comodal.jsoniter.JsonIterator.fieldEquals;
 /// - 1: `numInstructions()` must size an array that `mergeAllAccounts` fills
 ///   exactly — every slot written, none left null — regardless of which
 ///   combination of lists/cleanup the body carried.
-/// - 10: the same bytes parse again to the same amounts, slippage and
-///   instruction count. `instructions()` has one entry per instruction the body
+/// - 10: the same bytes parse again to the same amounts, slippage, version,
+///   top-level price and instruction count. `instructions()` has one entry per instruction the body
 ///   carried, with the swap at index `computeBudget + setup`.
 ///   `instructionsWithoutComputeBudget()` equals a plain loop that drops every
 ///   instruction whose program is ComputeBudget, element by element by
 ///   identity, and the `afterSwap` overload puts a fixed memo instruction right
 ///   after a swap that is not itself ComputeBudget.
-///   `computeUnitPriceMicroLamports()` agrees with an independent count of the
+///   `computeUnitPriceMicroLamports()` is a top-level `computeUnitPrice` when
+///   there is one, rejected at or above 2^63; otherwise it agrees with an
+///   independent count of the
 ///   SetComputeUnitPrice instructions and the generated decoder: empty for none,
 ///   an `IllegalStateException` for two or more, for one that is not 9 bytes or
 ///   for a price at or above 2^63, and otherwise exactly the decoded price.
 ///   `distinctAccountCount` equals the `numAccounts()` of the v1 transaction
 ///   `TxBuilder` builds from the filtered instructions, whenever that
 ///   transaction can be encoded. A present blockhash is 32 bytes.
-/// - 11: the same bytes parse again to the same amounts, requestId, errorCode
-///   and transaction length (or absence); exactly one of `quoteOnly()`,
+/// - 11: the same bytes parse again to the same amounts, requestId, errorCode,
+///   version and transaction bytes (or absence); exactly one of `quoteOnly()`,
 ///   `hasTransaction()` and `transactionBuildFailed()` holds; and
 ///   `expireAtInstant()` may only reject.
 /// - 12: for each request parser, the first `serialize()` rejects, with an
@@ -268,14 +270,17 @@ public final class JupiterResponseFuzz {
     }
   }
 
-  /// The same bytes parsed a second time must read the same amounts, slippage and instruction count, and must not
-  /// throw, having parsed once already. Whole records are never compared: their arrays compare by reference.
+  /// The same bytes parsed a second time must read the same amounts, slippage, version, top-level price and instruction
+  /// count, and must not throw, having parsed once already. Whole records are never compared: their arrays compare by
+  /// reference.
   private static void expectDeterministicBuild(final byte[] json, final JupiterSwapBuild build) {
     final var reParsed = JupiterSwapBuild.parse(JsonIterator.parse(json));
     if (build.inAmount() != reParsed.inAmount()
         || build.outAmount() != reParsed.outAmount()
         || build.otherAmountThreshold() != reParsed.otherAmountThreshold()
         || build.slippageBps() != reParsed.slippageBps()
+        || !build.transactionVersion().equals(reParsed.transactionVersion())
+        || !build.computeUnitPrice().equals(reParsed.computeUnitPrice())
         || build.instructions().size() != reParsed.instructions().size()) {
       throw new IllegalStateException("/build parse is not deterministic");
     }
@@ -360,9 +365,9 @@ public final class JupiterResponseFuzz {
     );
   }
 
-  /// The price helper against an independent count of SetComputeUnitPrice instructions (program ComputeBudget, at
-  /// least one byte, discriminator 3) and the generated decoder; only `IllegalStateException` is an expected
-  /// rejection, so any other throwable propagates as a finding.
+  /// The price helper against the top-level `computeUnitPrice` when there is one, and otherwise an independent count
+  /// of SetComputeUnitPrice instructions (program ComputeBudget, at least one byte, discriminator 3) and the generated
+  /// decoder; only `IllegalStateException` is an expected rejection, so any other throwable propagates as a finding.
   private static void expectComputeUnitPrice(final JupiterSwapBuild build) {
     int prices = 0;
     Instruction price = null;
@@ -379,7 +384,20 @@ public final class JupiterResponseFuzz {
     } catch (final IllegalStateException malformed) {
       rejected = malformed;
     }
-    if (prices == 0) {
+    final var topLevel = build.computeUnitPrice();
+    if (topLevel.isPresent()) {
+      final long expected = topLevel.getAsLong();
+      if (expected < 0) {
+        if (rejected == null) {
+          throw new IllegalStateException(
+              "a top-level price of " + Long.toUnsignedString(expected) + " micro-lamports was accepted as " + result);
+        }
+      } else if (rejected != null) {
+        throw new IllegalStateException("the top-level price " + expected + " was rejected", rejected);
+      } else if (!result.equals(OptionalLong.of(expected))) {
+        throw new IllegalStateException("the price is " + result + ", the top-level price is " + expected);
+      }
+    } else if (prices == 0) {
       if (rejected != null) {
         throw new IllegalStateException("no SetComputeUnitPrice, yet the price was rejected", rejected);
       }
@@ -444,10 +462,10 @@ public final class JupiterResponseFuzz {
     final byte[] reParsedTransaction = reParsed.transaction();
     if (order.inAmount() != reParsed.inAmount()
         || order.outAmount() != reParsed.outAmount()
+        || !order.transactionVersion().equals(reParsed.transactionVersion())
         || !Objects.equals(order.requestId(), reParsed.requestId())
         || order.errorCode() != reParsed.errorCode()
-        || (transaction == null) != (reParsedTransaction == null)
-        || (transaction != null && transaction.length != reParsedTransaction.length)) {
+        || !Arrays.equals(transaction, reParsedTransaction)) {
       throw new IllegalStateException("/order parse is not deterministic");
     }
   }

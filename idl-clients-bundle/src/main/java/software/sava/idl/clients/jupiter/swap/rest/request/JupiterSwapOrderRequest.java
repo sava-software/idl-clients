@@ -10,7 +10,8 @@ import java.util.OptionalLong;
 
 /// The query of `GET /swap/v2/order`; accessors carry the API's parameter names, and a [Builder] is itself a request.
 ///
-/// There is no `dexes` (`/order` honours only `excludeDexes`) and no `closeAuthority` (V2 ignores it).
+/// There is no `dexes` (`/order` honours only `excludeDexes`) and no `closeAuthority`, which `/order` reads but
+/// swap.yaml does not document.
 ///
 /// The request models the parameters of Jupiter's public API reference (swap.yaml); Jupiter's enterprise-only
 /// `integratorFeeBps` and `positiveSlippageBps` (private integrator pages swap/fee-settlement and
@@ -18,7 +19,7 @@ import java.util.OptionalLong;
 /// answered 400 "Not authorized for positive slippage" to `positiveSlippageBps` (observed 2026-10-04).
 public interface JupiterSwapOrderRequest {
 
-  /// An empty builder.
+  /// An empty builder: every optional parameter unset and [#maxSupportedTransactionVersion()] 1.
   static Builder buildRequest() {
     return new JupiterSwapOrderRequestRecord.BuilderImpl();
   }
@@ -30,7 +31,8 @@ public interface JupiterSwapOrderRequest {
 
   /// Reads an object of API-named keys over `prototype`'s values through the builder's setters; required parameters may be absent, contradictions throw.
   ///
-  /// A JSON null unsets a parameter, except `amount` and `referralFee`, which throw on it: 0 unsets those.
+  /// A JSON null unsets a parameter, `maxSupportedTransactionVersion` back to 1, except `amount` and `referralFee`,
+  /// which throw on it: 0 unsets those.
   static JupiterSwapOrderRequest parseRequest(final JupiterSwapOrderRequest prototype, final JsonIterator ji) {
     return ji.parseObject(JupiterSwapOrderRequestRecord.Parser.FIELDS, new JupiterSwapOrderRequestRecord.Parser(buildRequest(prototype)));
   }
@@ -69,7 +71,11 @@ public interface JupiterSwapOrderRequest {
   /// The referral fee in basis points, sent as `referralFee`; 0 means none, otherwise it needs [#referralAccount()].
   int referralFee();
 
-  /// A wallet other than the taker that pays gas; setting it restricts routing to Metis.
+  /// A wallet other than the taker that pays the signature and priority fees and the rent; null when unset.
+  ///
+  /// Setting it excludes DFlow and OKX routing; Jupiter ignores a payer equal to the taker. On a JupiterZ route it
+  /// pays only the rent of the token accounts the transaction creates, so sign with it only when the transaction
+  /// lists it as a signer.
   PublicKey payer();
 
   /// The priority fee in lamports; empty lets Jupiter choose it. A set fee, 0 included, needs [#broadcastFeeType()]:
@@ -102,7 +108,14 @@ public interface JupiterSwapOrderRequest {
   /// unknown label is ignored and the call succeeds, so a misspelled exclusion excludes nothing.
   List<String> excludeDexes();
 
-  /// The query without its leading `?`, parameters in the API reference's order, optional ones only when set.
+  /// The highest transaction version the caller can sign, 0 or 1; always sent, since Jupiter's default is 0.
+  ///
+  /// It is a ceiling: Jupiter may still build v0, depending on the router that wins, so read
+  /// [software.sava.idl.clients.jupiter.swap.rest.response.JupiterSwapOrder#transactionVersion()].
+  int maxSupportedTransactionVersion();
+
+  /// The query without its leading `?`: the required parameters and [#maxSupportedTransactionVersion()], then the
+  /// optional ones that are set, in the API reference's order.
   ///
   /// @throws IllegalStateException if a required parameter is missing or two parameters contradict each other,
   ///                               including a priority fee or Jito tip set without [#broadcastFeeType()]
@@ -112,6 +125,7 @@ public interface JupiterSwapOrderRequest {
     query.append("inputMint=").append(inputMint().toBase58());
     query.append("&outputMint=").append(outputMint().toBase58());
     query.append("&amount=").append(Long.toUnsignedString(amount()));
+    query.append("&maxSupportedTransactionVersion=").append(maxSupportedTransactionVersion());
     final var taker = taker();
     if (taker != null) {
       query.append("&taker=").append(taker.toBase58());
@@ -247,5 +261,10 @@ public interface JupiterSwapOrderRequest {
     /// @throws IllegalArgumentException for a null or blank label, one with leading or trailing whitespace or
     ///                                  no-break space, or one containing a comma
     Builder excludeDexes(final Collection<String> excludeDexes);
+
+    /// Sets [#maxSupportedTransactionVersion()].
+    ///
+    /// @throws IllegalArgumentException unless 0 or 1
+    Builder maxSupportedTransactionVersion(final int maxSupportedTransactionVersion);
   }
 }

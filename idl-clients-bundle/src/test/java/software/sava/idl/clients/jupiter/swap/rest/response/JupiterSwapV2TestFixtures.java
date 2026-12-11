@@ -7,7 +7,7 @@ import software.sava.core.accounts.PublicKey;
 /// from Jupiter's `swap.yaml` with real base58 keys.
 ///
 /// The bodies are hand-written, never captured from the network, and every expectation a test
-/// asserts against them is written out as a literal. `BUILD`, `BUILD_MINIMAL`,
+/// asserts against them is written out as a literal. `BUILD`, `BUILD_V1`, `BUILD_MINIMAL`,
 /// `BUILD_STRAY_COMPUTE_BUDGET`, `ORDER_METIS`, `ORDER_RFQ_BUILD_FAILED`, `ORDER_QUOTE_ONLY` and
 /// `EXECUTE_SUCCESS` are also the bodies of the `jupiterResponse` fuzz seeds.
 ///
@@ -70,8 +70,8 @@ public final class JupiterSwapV2TestFixtures {
   public static final PublicKey MEMO_KEY = PublicKey.fromBase58Encoded(MEMO);
   public static final PublicKey CB_KEY = PublicKey.fromBase58Encoded(CB);
 
-  /// A full `/build` response: every instruction slot filled except `otherInstructions`, which is
-  /// empty, a two-step route with fractional percentages, one lookup table, and the blockhash with
+  /// A full v0 `/build` response: every instruction slot filled except `otherInstructions`, which
+  /// is empty, a two-step route with fractional percentages, one lookup table, and the blockhash with
   /// its `fetchedAt`.
   public static final String BUILD = """
       {
@@ -135,7 +135,74 @@ public final class JupiterSwapV2TestFixtures {
           "D8cy77BBepLMngZx6ZukaTff5hCt1HrWyKk3Hnd9oitf"]},
         "blockhashWithMetadata": {"blockhash": [1,8,15,22,29,36,43,50,57,64,71,78,85,92,99,106,113,120,127,134,141,148,155,162,169,176,183,190,197,204,211,218],
           "lastValidBlockHeight": 279000150,
-          "fetchedAt": {"secs_since_epoch": 1759480000, "nanos_since_epoch": 123456789}}
+          "fetchedAt": {"secs_since_epoch": 1759480000, "nanos_since_epoch": 123456789}},
+        "transactionVersion": 0
+      }
+      """;
+
+  /// [#BUILD] as a v1 `/build` response, in the shape of a live one: the same quote and instructions, but no
+  /// compute budget instructions, `{}` for the lookup tables and the price as the top-level `computeUnitPrice` string.
+  public static final String BUILD_V1 = """
+      {
+        "inputMint": "So11111111111111111111111111111111111111112",
+        "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "inAmount": "100000000",
+        "outAmount": "461208958",
+        "otherAmountThreshold": "460024271",
+        "swapMode": "ExactIn",
+        "slippageBps": 50,
+        "priceImpactPct": "0.0001",
+        "routePlan": [
+          {"swapInfo": {"ammKey": "3EKkiwNLWqoUbzFkPrmKbtUB4EweE6f4STzevYUmezeL", "label": "Meteora DLMM",
+            "inputMint": "So11111111111111111111111111111111111111112", "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "inAmount": "66670000", "outAmount": "307498012"}, "percent": 66.67, "bps": 6667, "usdValue": 133.36},
+          {"swapInfo": {"ammKey": "675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8", "label": "Raydium",
+            "inputMint": "So11111111111111111111111111111111111111112", "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "inAmount": "33330000", "outAmount": "153710946"}, "percent": 33.33, "bps": 3333}
+        ],
+        "computeBudgetInstructions": [],
+        "setupInstructions": [
+          {"programId": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", "accounts": [
+            {"pubkey": "GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ", "isSigner": true, "isWritable": true},
+            {"pubkey": "HTvjzsfX3yU6BUodCjZ5vZkUrAxMDTrBs3CJaq43ashR", "isSigner": false, "isWritable": true},
+            {"pubkey": "GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ", "isSigner": false, "isWritable": false},
+            {"pubkey": "So11111111111111111111111111111111111111112", "isSigner": false, "isWritable": false},
+            {"pubkey": "11111111111111111111111111111111", "isSigner": false, "isWritable": false},
+            {"pubkey": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "isSigner": false, "isWritable": false}
+          ], "data": "AQ=="},
+          {"programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "accounts": [
+            {"pubkey": "HTvjzsfX3yU6BUodCjZ5vZkUrAxMDTrBs3CJaq43ashR", "isSigner": false, "isWritable": true}
+          ], "data": "EQ=="}
+        ],
+        "swapInstruction": {"programId": "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4", "accounts": [
+          {"pubkey": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "isSigner": false, "isWritable": false},
+          {"pubkey": "GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ", "isSigner": true, "isWritable": false},
+          {"pubkey": "HTvjzsfX3yU6BUodCjZ5vZkUrAxMDTrBs3CJaq43ashR", "isSigner": false, "isWritable": true},
+          {"pubkey": "CDg3bPoM21fSXEzrXWHWyJR33JHX6xaYboq5p7s4uo48", "isSigner": false, "isWritable": true},
+          {"pubkey": "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4", "isSigner": false, "isWritable": false},
+          {"pubkey": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "isSigner": false, "isWritable": false},
+          {"pubkey": "D8cy77BBepLMngZx6ZukaTff5hCt1HrWyKk3Hnd9oitf", "isSigner": false, "isWritable": false},
+          {"pubkey": "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4", "isSigner": false, "isWritable": false},
+          {"pubkey": "3EKkiwNLWqoUbzFkPrmKbtUB4EweE6f4STzevYUmezeL", "isSigner": false, "isWritable": true},
+          {"pubkey": "3JF3sEqM796hk5WFqA6EtmEwJQ9quALszsfJyvXNQKy3", "isSigner": false, "isWritable": true},
+          {"pubkey": "3NAM1YJMhSPvtAkmGTRABe1hYZN3aE2hZHKy3JZy9fHk", "isSigner": false, "isWritable": true}
+        ], "data": "u2T6zDHErxQA4fUFAAAAAH59fRsAAAAAMgAAAAAAAAAAAA=="},
+        "cleanupInstruction": {"programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "accounts": [
+          {"pubkey": "HTvjzsfX3yU6BUodCjZ5vZkUrAxMDTrBs3CJaq43ashR", "isSigner": false, "isWritable": true},
+          {"pubkey": "GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ", "isSigner": false, "isWritable": true},
+          {"pubkey": "GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ", "isSigner": true, "isWritable": false}
+        ], "data": "CQ=="},
+        "otherInstructions": [],
+        "tipInstruction": {"programId": "11111111111111111111111111111111", "accounts": [
+          {"pubkey": "GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ", "isSigner": true, "isWritable": true},
+          {"pubkey": "GGztQqQ6pCPaJQnNpXBgELr5cs3WwDakRbh1iEMzjgSJ", "isSigner": false, "isWritable": true}
+        ], "data": "AgAAAEBCDwAAAAAA"},
+        "addressesByLookupTableAddress": {},
+        "blockhashWithMetadata": {"blockhash": [1,8,15,22,29,36,43,50,57,64,71,78,85,92,99,106,113,120,127,134,141,148,155,162,169,176,183,190,197,204,211,218],
+          "lastValidBlockHeight": 279000150,
+          "fetchedAt": {"secs_since_epoch": 1759480000, "nanos_since_epoch": 123456789}},
+        "transactionVersion": 1,
+        "computeUnitPrice": "1666"
       }
       """;
 
@@ -194,7 +261,7 @@ public final class JupiterSwapV2TestFixtures {
        "rentFeeLamports": 0, "rentFeePayer": "GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ",
        "swapType": "aggregator", "router": "metis", "transaction": "AQID", "lastValidBlockHeight": "279000150",
        "gasless": false, "requestId": "019974a8-5fbb-7395-9355-9ebf8f844884", "totalTime": 359,
-       "taker": "GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ"}
+       "taker": "GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ", "transactionVersion": 0}
       """;
 
   /// An RFQ `/order` with a taker whose transaction could not be built: `transaction` is `""`, and

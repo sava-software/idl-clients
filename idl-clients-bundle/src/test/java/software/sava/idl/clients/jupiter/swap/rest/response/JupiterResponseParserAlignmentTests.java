@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
@@ -137,6 +138,32 @@ final class JupiterResponseParserAlignmentTests {
     assertEquals(BigInteger.valueOf(9_876_543_210L), price.blockId());
   }
 
+  /// A metric Jupiter leaves out is NaN, so a 0 is always one Jupiter sent; the last entry has the shape of a live one.
+  @Test
+  void priceMetricsJupiterDidNotSendAreNaN() {
+    final var jup = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN";
+    final String json = """
+        {"%s":{"usdPrice":147.5},
+         "%s":{"liquidity":0,"usdPrice":0,"priceChange24h":0},
+         "%s":{"createdAt":"2026-12-10T21:33:33Z","decimals":6}}""".formatted(WSOL, USDC, jup);
+
+    final var prices = JupiterPrice.parsePrices(JsonIterator.parse(json.getBytes(UTF_8)));
+    final var sol = prices.get(WSOL_KEY);
+    assertEquals(147.5, sol.usdPrice());
+    assertTrue(Double.isNaN(sol.liquidity()));
+    assertTrue(Double.isNaN(sol.priceChange24h()));
+    final var usdc = prices.get(USDC_KEY);
+    assertEquals(0.0, usdc.usdPrice());
+    assertEquals(0.0, usdc.liquidity());
+    assertEquals(0.0, usdc.priceChange24h());
+    final var jupiter = prices.get(PublicKey.fromBase58Encoded(jup));
+    assertTrue(Double.isNaN(jupiter.usdPrice()));
+    assertTrue(Double.isNaN(jupiter.liquidity()));
+    assertTrue(Double.isNaN(jupiter.priceChange24h()));
+    assertEquals(6, jupiter.decimals());
+  }
+
+
   @Test
   void ultraOrderParsesPastUnknownFields() {
     final String json = """
@@ -194,7 +221,7 @@ final class JupiterResponseParserAlignmentTests {
          "firstPool":{"unknownPool":1,"id":"pool1","createdAt":"2024-01-02T03:04:05Z","unknownPoolTail":[]},
          "audit":{"unknownAudit":{},"isSus":true,"mintAuthorityDisabled":true,
            "freezeAuthorityDisabled":true,"topHoldersPercentage":12.5,
-           "devBalancePercentage":3.5,"devMigrations":2,"unknownAuditTail":0},
+           "devBalancePercentage":3.5,"devMigrations":2,"devMints":4,"unknownAuditTail":0},
          "isVerified":true,"tags":["verified","strict"],
          "updatedAt":"2024-05-06T07:08:09Z",
          "unknownTrailing":"end"}""".formatted(WSOL);
@@ -229,12 +256,11 @@ final class JupiterResponseParserAlignmentTests {
     assertEquals(new TokenPool("pool1", Instant.parse("2024-01-02T03:04:05Z")), token.firstPool());
     // every audit field carries a non-default value, so a skipped field cannot
     // hide behind its default
-    assertEquals(new TokenAudit(true, true, true, 12.5d, 3.5d, 2), token.audit());
+    assertEquals(new TokenAudit(true, true, true, 12.5d, 3.5d, 2, 4), token.audit());
   }
 
-  /// The `/build` parser skips at seven levels: the body (where the live API already sends
-  /// `transactionVersion`), a route step, its `swapInfo`, an instruction, an account meta,
-  /// `blockhashWithMetadata` and its `fetchedAt`.
+  /// The `/build` parser skips unknown fields in the body, a route step, its `swapInfo`, an instruction, an account
+  /// meta, `blockhashWithMetadata` and its `fetchedAt`.
   @Test
   void swapBuildParsesPastUnknownFields() {
     final String json = """
@@ -270,6 +296,7 @@ final class JupiterResponseParserAlignmentTests {
 
     final var build = JupiterSwapBuild.parse(JsonIterator.parse(json.getBytes(UTF_8)));
 
+    assertEquals(OptionalInt.of(0), build.transactionVersion());
     assertEquals(WSOL_KEY, build.inputMint());
     assertEquals(USDC_KEY, build.outputMint());
     assertEquals(1_000L, build.inAmount());

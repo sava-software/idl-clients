@@ -18,6 +18,7 @@ import static java.time.temporal.ChronoUnit.MINUTES;
 import static software.sava.rpc.json.PublicKeyEncoding.parseBase58Encoded;
 import static systems.comodal.jsoniter.JsonIterator.fieldStartsWith;
 
+/// @param usdPrice NaN when Jupiter leaves it out, as in [JupiterPrice], never 0
 public record JupiterTokenV2(PublicKey address,
                              String name,
                              String symbol,
@@ -32,7 +33,7 @@ public record JupiterTokenV2(PublicKey address,
                              PublicKey tokenProgram,
                              String launchpad,
                              String partnerConfig,
-                             String graduatePool,
+                             String graduatedPool,
                              Instant graduatedAt,
                              long holderCount,
                              BigDecimal fdv,
@@ -56,7 +57,7 @@ public record JupiterTokenV2(PublicKey address,
 
   public static Map<PublicKey, JupiterTokenV2> parseTokens(final JsonIterator ji) {
     return ji.readMap(
-        HashMap.newHashMap(2_048),
+        LinkedHashMap.newLinkedHashMap(2_048),
         JupiterTokenV2::parseToken,
         JupiterTokenV2::address
     );
@@ -80,7 +81,7 @@ public record JupiterTokenV2(PublicKey address,
     private PublicKey tokenProgram;
     private String launchpad;
     private String partnerConfig;
-    private String graduatePool;
+    private String graduatedPool;
     private Instant graduatedAt;
     private long holderCount;
     private double organicScore;
@@ -90,7 +91,7 @@ public record JupiterTokenV2(PublicKey address,
     private Collection<String> tags;
     private BigDecimal fdv;
     private BigDecimal mcap;
-    private double usdPrice;
+    private double usdPrice = Double.NaN;
     private BigInteger priceBlockId;
     private BigDecimal liquidity;
     private List<JupiterTokenStats> tokenStats;
@@ -118,7 +119,7 @@ public record JupiterTokenV2(PublicKey address,
           tokenProgram,
           launchpad,
           partnerConfig,
-          graduatePool,
+          graduatedPool,
           graduatedAt,
           holderCount,
           Objects.requireNonNullElse(fdv, BigDecimal.ZERO),
@@ -155,7 +156,7 @@ public record JupiterTokenV2(PublicKey address,
         "tokenProgram",
         "launchpad",
         "partnerConfig",
-        "graduatePool",
+        "graduatedPool",
         "graduatedAt",
         "holderCount",
         "organicScore",
@@ -190,12 +191,12 @@ public record JupiterTokenV2(PublicKey address,
         case 11 -> this.tokenProgram = parseBase58Encoded(ji);
         case 12 -> this.launchpad = ji.readString();
         case 13 -> this.partnerConfig = ji.readString();
-        case 14 -> this.graduatePool = ji.readString();
+        case 14 -> this.graduatedPool = ji.readString();
         case 15 -> this.graduatedAt = ji.readDateTime();
         case 16 -> this.holderCount = ji.readLong();
         case 17 -> this.organicScore = ji.readDouble();
         case 18 -> this.organicScoreLabel = ji.readString();
-        case 19 -> this.verified = ji.readBoolean();
+        case 19 -> this.verified = ji.readBooleanOr(false);
         case 20 -> this.cexes = ji.readList(JsonIterator::readString);
         case 21 -> this.tags = ji.readList(JsonIterator::readString);
         case 22 -> this.fdv = ji.readBigDecimal();

@@ -11,13 +11,16 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
+import java.util.OptionalLong;
 
 import static software.sava.rpc.json.PublicKeyEncoding.PARSE_BASE58_PUBLIC_KEY;
 
 /// Readers shared by the Swap V2 parsers; each consumes the whole JSON value it reads.
 ///
-/// [#readU64], [#readIntegral] and [#readIntegralInt] read JSON null and `""` as 0, and
-/// [#readOptionalKey(JsonIterator)] reads them as null, exactly as if the field were absent;
+/// [#readU64], [#readIntegral] and [#readIntegralInt] read JSON null and `""` as 0, their
+/// `readOptional` forms read them as empty, and [#readOptionalKey(JsonIterator)] reads them as null,
+/// exactly as if the field were absent;
 /// [#readRequiredIntegral] and [#readRequiredIntegralInt] throw on both. An instruction's
 /// `programId`, each account `pubkey`, and every lookup-table key and address are decoded
 /// strictly even though Jupiter's spec types them as `string`: `""` there throws
@@ -37,6 +40,12 @@ final class SwapV2Json {
     return s == null || s.isEmpty() ? 0 : Long.parseUnsignedLong(s);
   }
 
+  /// [#readU64] for a value whose absence is not 0.
+  static OptionalLong readOptionalU64(final JsonIterator ji) {
+    final var s = ji.readNumberOrNumberString();
+    return s == null || s.isEmpty() ? OptionalLong.empty() : OptionalLong.of(Long.parseUnsignedLong(s));
+  }
+
   /// An integer in any integral spelling (`26`, `26.0`, `"26"`, `2.6e1`); JSON null and `""` read as 0; a fraction or a value outside long throws ArithmeticException, garbage throws NumberFormatException. Only for values integral by protocol.
   ///
   /// `BigDecimal#longValueExact()` rejects an exponent such as `1e999999999` or `1e-999999999`
@@ -49,6 +58,12 @@ final class SwapV2Json {
   /// [#readIntegral] narrowed exactly to int.
   static int readIntegralInt(final JsonIterator ji) {
     return Math.toIntExact(readIntegral(ji));
+  }
+
+  /// [#readIntegralInt] for a value whose absence is not 0.
+  static OptionalInt readOptionalIntegralInt(final JsonIterator ji) {
+    final var value = ji.readBigDecimal();
+    return value == null ? OptionalInt.empty() : OptionalInt.of(value.intValueExact());
   }
 
   /// An integer in any integral spelling (`-1000`, `-1000.0`, `"-1000"`, `-1e3`) that must be present: JSON null or `""` throws IllegalStateException naming `field`; a fraction or a value outside long throws ArithmeticException; garbage throws NumberFormatException. Consumes the whole token, so the next field still reads.

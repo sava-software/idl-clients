@@ -16,12 +16,20 @@ public interface JupiterTokenClient {
 
   URI endpoint();
 
-  CompletableFuture<Map<PublicKey, JupiterTokenV2>> search(final String query);
+  /// Tokens matching a symbol, name or mint, or a comma-separated list of mints. `encodedQuery` is sent as given, so
+  /// URL-encode it, such as `Wrapped%20SOL`.
+  CompletableFuture<Map<PublicKey, JupiterTokenV2>> search(final String encodedQuery);
 
-  CompletableFuture<Map<PublicKey, JupiterTokenV2>> search(final Collection<String> query);
+  /// [#search(String)] for the values joined with literal commas; URL-encode each value.
+  CompletableFuture<Map<PublicKey, JupiterTokenV2>> search(final Collection<String> encodedQueries);
 
-  CompletableFuture<Map<PublicKey, JupiterTokenV2>> forTag(final String tag);
+  /// The tokens tagged with `encodedTag`, which is sent as given, so URL-encode it.
+  CompletableFuture<Map<PublicKey, JupiterTokenV2>> forTag(final String encodedTag);
 
+  /// The top `limit` tokens of a category over an interval, such as `toptraded` over `24h`.
+  ///
+  /// @throws IllegalArgumentException if `category` or `interval` is not ASCII letters, digits, hyphens and
+  ///                                  underscores, since each is a path segment
   CompletableFuture<Map<PublicKey, JupiterTokenV2>> forCategory(final String category,
                                                                 final String interval,
                                                                 final int limit);

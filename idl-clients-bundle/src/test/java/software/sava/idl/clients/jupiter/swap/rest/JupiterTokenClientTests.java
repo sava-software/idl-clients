@@ -91,6 +91,20 @@ final class JupiterTokenClientTests extends JupiterRestTests {
     // the limit really is rendered as a decimal, not padded or reordered
     expectGet("/tokens/v2/toporganicscore/24h?limit=1", TOKENS);
     assertNotNull(client.forCategory("toporganicscore", "24h", 1).join());
+
+    expectGet("/tokens/v2/new-Cat_2/48h_roll-up?limit=5", "[]");
+    assertTrue(client.forCategory("new-Cat_2", "48h_roll-up", 5).join().isEmpty());
+  }
+
+  @Test
+  void forCategoryRejectsValuesThatAreNotPathIdentifiers() {
+    final var tokenClient = buildClient();
+    for (final var value : new String[]{null, "", "two parts", "two/parts", "dots.in.name", "percent%20", "label?value"}) {
+      final var category = assertThrows(IllegalArgumentException.class, () -> tokenClient.forCategory(value, "24h", 1));
+      final var interval = assertThrows(IllegalArgumentException.class, () -> tokenClient.forCategory("toptraded", value, 1));
+      assertTrue(category.getMessage().startsWith("category "), category::getMessage);
+      assertTrue(interval.getMessage().startsWith("interval "), interval::getMessage);
+    }
   }
 
   /// `recentTokens` hits its own fixed endpoint rather than resolving against
@@ -169,5 +183,20 @@ final class JupiterTokenClientTests extends JupiterRestTests {
       assertEquals(scenario.apiKey(), headers.allValues("x-api-key"), scenario.name());
       assertEquals(scenario.caller(), headers.allValues("x-caller"), scenario.name());
     }
+  }
+
+  /// Query values are the caller's URL-encoded components, sent as given; the collection overload adds literal
+  /// commas, so an encoded comma inside a value stays encoded.
+  @Test
+  void searchAndForTagSendEncodedValuesAsGiven() {
+    final var tokenClient = buildClient();
+    expectGet("/tokens/v2/search?query=Wrapped%20SOL%26%23%2B%25", "[]");
+    assertTrue(tokenClient.search("Wrapped%20SOL%26%23%2B%25").join().isEmpty());
+
+    expectGet("/tokens/v2/search?query=" + WSOL + ',' + USDC + ",a%2Cb", TOKENS);
+    assertEquals(2, tokenClient.search(List.of(WSOL, USDC, "a%2Cb")).join().size());
+
+    expectGet("/tokens/v2/tag?query=lst%20staked", "[]");
+    assertTrue(tokenClient.forTag("lst%20staked").join().isEmpty());
   }
 }

@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -29,35 +30,11 @@ import static software.sava.idl.clients.spl.compute_budget.gen.ComputeBudgetProg
 
 /// A `GET /swap/v2/build` response: an ExactIn Metis quote and the instructions to assemble it, which you sign and send yourself.
 ///
-/// For a v0 transaction, do not sign [#instructions()] as it stands: Jupiter sends the compute unit
-/// price, an uncapped estimate, but not the compute unit limit. Put your own SetComputeUnitLimit
-/// and a capped SetComputeUnitPrice in front of [#instructionsWithoutComputeBudget()] instead, and
-/// compile with the lookup tables in [#addressesByLookupTableAddress()]. A SIMD-0385 v1
-/// transaction has no lookup tables and carries its compute unit limit and priority fee as
-/// ConfigValues, ignoring ComputeBudget instructions (ravina rejects them), so what a v1 caller
-/// takes from this response is:
-///
-/// ```java
-/// final var build = client.buildSwap(JupiterSwapBuildRequest.buildRequest()
-///     .inputMint(in).outputMint(out).amount(amount).taker(feePayer).slippageBps(30).createRequest()).join();
-/// final var data = build.readSwapInstructionData();          // data.inAmount() == amount
-/// final var ixs = build.instructionsWithoutComputeBudget(mine);
-/// if (build.distinctAccountCount(feePayer, mine) > Transaction.MAX_ACCOUNTS) {
-///   // re-request with a lower maxAccounts, sized from the route as distinctAccountCount describes
-/// }
-/// final long price = Math.min(build.computeUnitPriceMicroLamports().orElse(estimate), cap);
-/// ```
-///
-/// For either version, size the compute unit limit by simulation, as Jupiter's guide does: simulate
-/// with 1,400,000, then set 1.2x the units consumed, capped at 1,400,000 (`swap/build/index.mdx`,
-/// "Simulate compute unit limit"). A v0 priority fee is charged on the limit requested, not on the
-/// units the swap consumes, so a limit left at 1,400,000 pays for 1,400,000 compute units. A v1
-/// priority fee is a fixed lamport amount that a later limit change does not move.
-/// [#computeUnitPriceMicroLamports()] shows how each version sets the capped `price` on that
-/// limit. A ravina caller hands `ixs` to `InstructionService#processInstructions` instead, which
-/// simulates at 1,400,000, sizes the limit itself and prices from its own estimate rather than from
-/// `price`. Pass it a `cuBudgetMultiplier` of 1.2 to keep Jupiter's buffer: its overloads without
-/// one use 1.0, exactly the units consumed, which Jupiter warns is too tight.
+/// A v1 build, which the request asks for unless told otherwise, has no compute budget instructions and no lookup
+/// tables. A v0 build has Jupiter's SetComputeUnitPrice but no SetComputeUnitLimit, and lookup tables to compile
+/// with. For either, size the compute unit limit by simulation as Jupiter's guide does: 1.2 times the units
+/// consumed, capped at 1,400,000 (`swap/build/index.mdx`, "Simulate compute unit limit"), and price it as
+/// [#computeUnitPriceMicroLamports()] describes.
 ///
 /// @param inputMint                     null when absent
 /// @param outputMint                    null when absent
@@ -68,7 +45,7 @@ import static software.sava.idl.clients.spl.compute_budget.gen.ComputeBudgetProg
 /// @param slippageBps                   the slippage in basis points, the `u16` the `route_v2` instruction carries (see [#readSwapInstructionData()]); 0 when absent
 /// @param priceImpactPct                price impact as a decimal ratio ("0.001" = 0.1%); null when absent
 /// @param routePlan                     the route steps; never null
-/// @param computeBudgetInstructions     documented to hold only a SetComputeUnitPrice; never null
+/// @param computeBudgetInstructions     a v0 build's SetComputeUnitPrice; empty on a v1 build; never null
 /// @param setupInstructions             pre-swap setup such as ATA creation; never null
 /// @param swapInstruction               the route instruction; never null
 /// @param cleanupInstruction            null when absent
@@ -76,6 +53,8 @@ import static software.sava.idl.clients.spl.compute_budget.gen.ComputeBudgetProg
 /// @param tipInstruction                present only when `tipAmount` was requested; null otherwise
 /// @param addressesByLookupTableAddress lookup table to its addresses, in response order, unmodifiable and copied on construction (address lists too); empty when Jupiter sends null; a v1 transaction uses none
 /// @param blockhashWithMetadata         null when absent
+/// @param transactionVersion            the version the instructions are for, 0 or 1 as sent; empty when absent
+/// @param computeUnitPrice              a v1 build's price in micro-lamports per compute unit, a u64 read unsigned; empty when absent, as on a v0 build
 public record JupiterSwapBuild(PublicKey inputMint,
                                PublicKey outputMint,
                                long inAmount,
@@ -92,12 +71,14 @@ public record JupiterSwapBuild(PublicKey inputMint,
                                List<Instruction> otherInstructions,
                                Instruction tipInstruction,
                                Map<PublicKey, List<PublicKey>> addressesByLookupTableAddress,
-                               BlockhashWithMetadata blockhashWithMetadata) {
+                               BlockhashWithMetadata blockhashWithMetadata,
+                               OptionalInt transactionVersion,
+                               OptionalLong computeUnitPrice) {
 
   private static final PublicKey COMPUTE_BUDGET_PROGRAM = SolanaAccounts.MAIN_NET.computeBudgetProgram();
 
-  /// Requires a swap instruction, turns absent lists and an absent lookup-table map into empty unmodifiable ones, and
-  /// copies every list and the map, so changing what was passed in never changes the record.
+  /// Requires a swap instruction, turns absent lists, an absent lookup-table map and absent optionals into empty
+  /// ones, and copies every list and the map, so changing what was passed in never changes the record.
   ///
   /// @throws NullPointerException if `swapInstruction` is null, a list or an address list holds a null, or the map has a null table address or a null address list
   public JupiterSwapBuild {
@@ -107,6 +88,8 @@ public record JupiterSwapBuild(PublicKey inputMint,
     setupInstructions = List.copyOf(requireNonNullElse(setupInstructions, List.of()));
     otherInstructions = List.copyOf(requireNonNullElse(otherInstructions, List.of()));
     addressesByLookupTableAddress = copyLookupTables(addressesByLookupTableAddress);
+    transactionVersion = requireNonNullElse(transactionVersion, OptionalInt.empty());
+    computeUnitPrice = requireNonNullElse(computeUnitPrice, OptionalLong.empty());
   }
 
   /// `Map.of()` for null; otherwise an unmodifiable `LinkedHashMap` in the given map's iteration order, each address
@@ -136,10 +119,11 @@ public record JupiterSwapBuild(PublicKey inputMint,
   /// @throws IllegalStateException    if an instruction has no `accounts` key (a JSON-null list reads as empty), or
   ///                                  a `blockhash` array has other than 32 elements or an element that is JSON
   ///                                  null, `""` or an int outside 0..255
-  /// @throws ArithmeticException      if `slippageBps` or a `blockhash` element is fractional or beyond an int, or
-  ///                                  another blockhash number is fractional or beyond a long
-  /// @throws NumberFormatException    if an amount has a minus sign, a decimal point or an exponent, exceeds 2^64-1 or
-  ///                                  is not a number, or another number is one `BigDecimal` cannot parse
+  /// @throws ArithmeticException      if `slippageBps`, `transactionVersion` or a `blockhash` element is fractional
+  ///                                  or beyond an int, or another blockhash number is fractional or beyond a long
+  /// @throws NumberFormatException    if an amount or `computeUnitPrice` has a minus sign, a decimal point or an
+  ///                                  exponent, exceeds 2^64-1 or is not a number, or another number is one
+  ///                                  `BigDecimal` cannot parse
   /// @throws IllegalArgumentException if a key is not a 32-byte base58 key (an empty mint reads as null), or an
   ///                                  instruction's `data` is not base64
   /// @throws systems.comodal.jsoniter.JsonException if a value has the wrong JSON type, such as a string
@@ -150,9 +134,7 @@ public record JupiterSwapBuild(PublicKey inputMint,
 
   /// Every instruction exactly as Jupiter sent it, in its assembly order: compute budget, setup, swap, cleanup when present, other, tip when present.
   ///
-  /// This is not a complete v0 instruction list: it carries Jupiter's SetComputeUnitPrice uncapped
-  /// and, as documented, no SetComputeUnitLimit (see the class documentation). Each call returns a
-  /// new unmodifiable list.
+  /// Each call returns a new unmodifiable list.
   public List<Instruction> instructions() {
     final var instructions = new ArrayList<Instruction>();
     instructions.addAll(computeBudgetInstructions);
@@ -234,41 +216,26 @@ public record JupiterSwapBuild(PublicKey inputMint,
     }
   }
 
-  /// The SetComputeUnitPrice price in micro-lamports per compute unit, never negative; empty when there is none. **Cap it before signing.**
+  /// Jupiter's compute unit price in micro-lamports per compute unit: a v1 build's [#computeUnitPrice()], or else
+  /// the price of the SetComputeUnitPrice a v0 build carries, wherever Jupiter put it; empty when there is neither.
   ///
-  /// Jupiter estimates this price from recent priority fees, and the estimate can spike far above
-  /// what lands a transaction (Jupiter: "Cap the compute unit price"; 82 billion micro-lamports has
-  /// been observed). A low `computeUnitPricePercentile` is not a cap. Take
-  /// `long price = Math.min(build.computeUnitPriceMicroLamports().orElse(myEstimate), myCap);` and
-  /// apply it to a compute unit limit sized by simulation, as the class documentation describes.
-  /// For a v1 transaction, call `TxBuilder#computeUnitLimit(int)` before
-  /// `TxBuilder#priorityFeeLamportsFromComputeUnitPrice(price)`: the price is converted once,
-  /// against the limit set at that moment (1,400,000 by default), so a price set first is charged
-  /// for 1,400,000 compute units whatever limit follows, `Transaction#setComputeUnitLimit(int)`
-  /// after simulation included. To tighten a transaction built with a non-zero priority fee,
-  /// `Transaction#setPriorityFeeLamportsFromComputeUnitPrice(price, limit)` sets both in place.
-  /// Jupiter does return a price of 0 (observed on 2026-10-04 for `ComputeUnitPriceLevel.medium`).
-  /// It converts to a fee of 0, for which `TxBuilder` writes no priority-fee ConfigValue, so that
-  /// overload then throws `IllegalStateException` and leaves the transaction unchanged. Tighten such
-  /// a transaction with `Transaction#setComputeUnitLimit(int)` alone, since a price of 0 bids 0 at
-  /// any limit, or rebuild it with `TxBuilder` to bid more. To keep the overload usable at any price,
-  /// reserve the slot as ravina does: build with `TxBuilder#priorityFeeLamports(long)` set to 1, then
-  /// call `Transaction#setPriorityFeeLamports(0)`.
-  /// For a v0 transaction, put
-  /// `ComputeBudgetProgram.setComputeUnitLimit(SolanaAccounts.MAIN_NET.invokedComputeBudgetProgram(), limit)`
-  /// and `ComputeBudgetProgram.setComputeUnitPrice(SolanaAccounts.MAIN_NET.invokedComputeBudgetProgram(), price)`
-  /// in front of [#instructionsWithoutComputeBudget()] instead of signing Jupiter's instruction.
-  /// Callers with their own fee estimate can ignore this value. Catch `IllegalStateException` to
-  /// fall back to your own estimate when Jupiter's instruction is malformed.
+  /// It is an uncapped estimate that has spiked far above what lands a transaction (Jupiter: "Cap the compute unit
+  /// price"; 82 billion micro-lamports has been observed), and a low `computeUnitPricePercentile` is not a cap, so
+  /// take the smaller of it and your own cap. A v1 priority fee is a lamport amount reckoned from the price and the
+  /// compute unit limit: set the limit before converting the price, and convert again whenever the limit changes.
+  /// A v0 transaction takes your capped price as its own SetComputeUnitPrice in front of
+  /// [#instructionsWithoutComputeBudget()], not Jupiter's instruction.
   ///
-  /// The price is read from the instruction that invokes the ComputeBudget program with
-  /// discriminator 3, wherever Jupiter put it. ComputeBudget instructions of another kind, such as
-  /// SetComputeUnitLimit, are not prices, and neither is discriminator 3 under another program.
-  /// Because the price is never negative, `Math.min(price, cap)` cannot select a negative bid,
-  /// which `TxBuilder` would read as the maximum fee.
+  /// A SetComputeUnitPrice is an instruction that invokes the ComputeBudget program with discriminator 3; other
+  /// ComputeBudget instructions, and discriminator 3 under another program, are not prices.
   ///
-  /// @throws IllegalStateException if a SetComputeUnitPrice is not 9 bytes, appears more than once, or carries a price at or above 2^63
+  /// @throws IllegalStateException if the price is 2^63 or more, which a long cannot hold as a positive bid, or, when
+  ///                               there is no top-level price, a SetComputeUnitPrice is not 9 bytes or appears
+  ///                               more than once
   public OptionalLong computeUnitPriceMicroLamports() {
+    if (computeUnitPrice.isPresent()) {
+      return OptionalLong.of(requireLongPrice(computeUnitPrice.getAsLong()));
+    }
     boolean found = false;
     long price = 0;
     for (final var ix : instructions()) {
@@ -280,15 +247,21 @@ public record JupiterSwapBuild(PublicKey inputMint,
           throw new IllegalStateException(
               "more than one SetComputeUnitPrice; the runtime rejects duplicate compute budget instructions");
         }
-        price = ByteUtil.getInt64LE(ix.data(), ix.offset() + SetComputeUnitPriceIxData.MICRO_LAMPORTS_OFFSET);
-        if (price < 0) {
-          throw new IllegalStateException(
-              "SetComputeUnitPrice above Long.MAX_VALUE micro-lamports: " + Long.toUnsignedString(price));
-        }
+        price = requireLongPrice(
+            ByteUtil.getInt64LE(ix.data(), ix.offset() + SetComputeUnitPriceIxData.MICRO_LAMPORTS_OFFSET)
+        );
         found = true;
       }
     }
     return found ? OptionalLong.of(price) : OptionalLong.empty();
+  }
+
+  private static long requireLongPrice(final long price) {
+    if (price < 0) {
+      throw new IllegalStateException(
+          "compute unit price above Long.MAX_VALUE micro-lamports: " + Long.toUnsignedString(price));
+    }
+    return price;
   }
 
   /// The distinct keys a v1 transaction of [#instructionsWithoutComputeBudget()] paid by `feePayer` declares: fee payer, every program id, every account.
@@ -384,7 +357,9 @@ public record JupiterSwapBuild(PublicKey inputMint,
         "otherInstructions",
         "tipInstruction",
         "addressesByLookupTableAddress",
-        "blockhashWithMetadata"
+        "blockhashWithMetadata",
+        "transactionVersion",
+        "computeUnitPrice"
     );
 
     private PublicKey inputMint;
@@ -404,6 +379,8 @@ public record JupiterSwapBuild(PublicKey inputMint,
     private Instruction tipInstruction;
     private Map<PublicKey, List<PublicKey>> addressesByLookupTableAddress;
     private BlockhashWithMetadata blockhashWithMetadata;
+    private OptionalInt transactionVersion;
+    private OptionalLong computeUnitPrice;
 
     private Parser() {
     }
@@ -413,7 +390,8 @@ public record JupiterSwapBuild(PublicKey inputMint,
       return new JupiterSwapBuild(
           inputMint, outputMint, inAmount, outAmount, otherAmountThreshold, swapMode, slippageBps, priceImpactPct,
           routePlan, computeBudgetInstructions, setupInstructions, swapInstruction, cleanupInstruction,
-          otherInstructions, tipInstruction, addressesByLookupTableAddress, blockhashWithMetadata
+          otherInstructions, tipInstruction, addressesByLookupTableAddress, blockhashWithMetadata,
+          transactionVersion, computeUnitPrice
       );
     }
 
@@ -437,6 +415,8 @@ public record JupiterSwapBuild(PublicKey inputMint,
         case 14 -> tipInstruction = SwapV2Json.readOptionalInstruction(ji);
         case 15 -> addressesByLookupTableAddress = SwapV2Json.readLookupTables(ji);
         case 16 -> blockhashWithMetadata = ji.readOrNull(ValueType.OBJECT, BlockhashWithMetadata::parse);
+        case 17 -> transactionVersion = SwapV2Json.readOptionalIntegralInt(ji);
+        case 18 -> computeUnitPrice = SwapV2Json.readOptionalU64(ji);
         default -> ji.skip();
       }
       return true;

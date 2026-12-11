@@ -6,6 +6,7 @@ import systems.comodal.jsoniter.JsonIterator;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.OptionalInt;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
@@ -18,6 +19,21 @@ final class JupiterSwapOrderTests {
 
   private static JupiterSwapOrder parse(final String json) {
     return JupiterSwapOrder.parse(JsonIterator.parse(json.getBytes(UTF_8)));
+  }
+
+  @Test
+  void orderReportsTheVersionReturnedByTheRouter() {
+    assertEquals(OptionalInt.empty(), parse("{}").transactionVersion());
+    assertEquals(OptionalInt.empty(), parse("{\"transactionVersion\":null}").transactionVersion());
+    assertEquals(OptionalInt.empty(), parse("{\"transactionVersion\":\"\"}").transactionVersion());
+    final var order = parse("{\"transaction\":\"AQID\",\"transactionVersion\":0}");
+    assertEquals(OptionalInt.of(0), order.transactionVersion());
+    assertArrayEquals(new byte[]{1, 2, 3}, order.transaction());
+    final var v1 = parse("{\"transaction\":\"gQEA\",\"transactionVersion\":1}");
+    assertTrue(v1.hasTransaction());
+    assertEquals(OptionalInt.of(1), v1.transactionVersion());
+    assertThrows(ArithmeticException.class, () -> parse("{\"transactionVersion\":0.5}"));
+    assertThrows(ArithmeticException.class, () -> parse("{\"transactionVersion\":4294967297}"));
   }
 
   /// `ORDER_METIS` with one fragment replaced, failing if the fragment is not in the fixture.
@@ -77,6 +93,7 @@ final class JupiterSwapOrderTests {
     assertEquals(TAKER_KEY, order.rentFeePayer());
     assertEquals("metis", order.router());
     assertArrayEquals(new byte[]{1, 2, 3}, order.transaction());
+    assertEquals(OptionalInt.of(0), order.transactionVersion());
     assertEquals(279_000_150L, order.lastValidBlockHeight());
     assertFalse(order.gasless());
     assertEquals("019974a8-5fbb-7395-9355-9ebf8f844884", order.requestId());

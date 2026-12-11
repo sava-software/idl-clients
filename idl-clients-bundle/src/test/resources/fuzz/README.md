@@ -59,15 +59,22 @@ reach from a scratch mutator.
 The Swap API V2 seeds were copied 2026-10-03, byte for byte, from the text
 block named in brackets in `JupiterSwapV2TestFixtures`, except `10-swap-build`,
 re-copied 2026-10-04 when `BUILD`'s tip instruction moved from a Jito tip
-account to one of Jupiter's tip receivers; the two `12-*` seeds and
+account to one of Jupiter's tip receivers and edited 2026-12-10 when `BUILD`
+gained `"transactionVersion": 0`, `11-swap-order`, edited the same day when
+`ORDER_METIS` gained it, and `10-swap-build-v1`, copied 2026-12-10;
+the two `12-*` seeds and
 `13-execute-escapes` have no fixture and were written by hand. Each is a
 bootstrap unless marked as a regression:
 
-- `10-swap-build` (`BUILD`) — every instruction slot filled except
+- `10-swap-build` (`BUILD`) — a v0 body: every instruction slot filled except
   `otherInstructions`, which is empty; a 1234567 micro-lamport price, a
   two-step route with fractional percentages, one lookup table and a blockhash
   with `fetchedAt`: the body the filter, price and account-count differentials
   all run on.
+- `10-swap-build-v1` (`BUILD_V1`) — `BUILD` as a v1 body, in the shape of a
+  live one: no compute budget instructions, `{}` for the lookup tables, and a
+  top-level `computeUnitPrice` string of 1666, which is the price the
+  differential reads.
 - `10-swap-build-minimal` (`BUILD_MINIMAL`) — the docs' TypeScript shape: no
   compute budget, and explicit nulls for cleanup, tip and the lookup tables.
 - `10-swap-build-stray-compute-budget` (`BUILD_STRAY_COMPUTE_BUDGET`) — a memo

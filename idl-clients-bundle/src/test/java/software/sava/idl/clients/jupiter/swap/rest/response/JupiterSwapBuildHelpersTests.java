@@ -63,7 +63,7 @@ final class JupiterSwapBuildHelpersTests {
     return new JupiterSwapBuild(
         WSOL_KEY, USDC_KEY, 1_000_000L, 4_612_089L, 4_589_028L, "ExactIn", 50, null, List.of(),
         computeBudgetInstructions, setupInstructions, swapInstruction, cleanupInstruction, otherInstructions,
-        tipInstruction, null, null
+        tipInstruction, null, null, null, null
     );
   }
 

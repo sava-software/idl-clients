@@ -9,6 +9,7 @@ import systems.comodal.jsoniter.ValueType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.function.Supplier;
 
 import static java.util.Objects.requireNonNullElse;
@@ -58,6 +59,7 @@ import static java.util.Objects.requireNonNullElse;
 /// @param expireAt                  the RFQ quote expiry exactly as sent (epoch seconds as a string in Jupiter's example); null when absent
 /// @param errorCode                 0 unless the build failed; match on `router` plus `errorCode`, never on `errorMessage`
 /// @param errorMessage              Jupiter's `errorMessage`, or its duplicate `error` field when `errorMessage` is absent, null or `""`; null when neither is present
+/// @param transactionVersion        the version of `transaction`, 0 or 1 as sent; empty when absent, as it is without a transaction
 public record JupiterSwapOrder(String mode,
                                PublicKey inputMint,
                                PublicKey outputMint,
@@ -92,23 +94,25 @@ public record JupiterSwapOrder(String mode,
                                PublicKey maker,
                                String expireAt,
                                int errorCode,
-                               String errorMessage) {
+                               String errorMessage,
+                               OptionalInt transactionVersion) {
 
-  /// Turns an absent route plan into an empty unmodifiable list.
+  /// Turns an absent route plan into an empty unmodifiable list and an absent version into an empty one.
   ///
   /// @throws NullPointerException if the route plan holds a null step
   public JupiterSwapOrder {
+    transactionVersion = requireNonNullElse(transactionVersion, OptionalInt.empty());
     routePlan = List.copyOf(requireNonNullElse(routePlan, List.of()));
   }
 
   /// Parses an `/order` body; unknown fields and the deprecated `swapType` and `priceImpactPct` are skipped, and `error` fills `errorMessage` only when `errorMessage` is absent, null or `""`.
   ///
   /// The amounts are u64 strings read unsigned, `""` and JSON null reading as 0, and `""` reads as
-  /// null for a key. `lastValidBlockHeight` and `errorCode` must be integral (`3.0` is accepted);
-  /// every other number is kept as sent.
+  /// null for a key. `lastValidBlockHeight`, `errorCode` and `transactionVersion` must be integral
+  /// (`3.0` is accepted); every other number is kept as sent.
   ///
-  /// @throws ArithmeticException      if `lastValidBlockHeight` is fractional or beyond a long, or `errorCode` is
-  ///                                  fractional or beyond an int
+  /// @throws ArithmeticException      if `lastValidBlockHeight` is fractional or beyond a long, or `errorCode` or
+  ///                                  `transactionVersion` is fractional or beyond an int
   /// @throws NumberFormatException    if an amount (top level, route step or `platformFee`) has a minus sign, a decimal
   ///                                  point or an exponent, exceeds 2^64-1 or is not a number, or any other number but
   ///                                  `expireAt`, which is kept as a string, is one `BigDecimal` cannot parse
@@ -182,7 +186,8 @@ public record JupiterSwapOrder(String mode,
         "expireAt",
         "errorCode",
         "errorMessage",
-        "error"
+        "error",
+        "transactionVersion"
     );
 
     private String mode;
@@ -221,6 +226,7 @@ public record JupiterSwapOrder(String mode,
     private int errorCode;
     private String errorMessage;
     private String error;
+    private OptionalInt transactionVersion;
 
     private Parser() {
     }
@@ -233,7 +239,8 @@ public record JupiterSwapOrder(String mode,
           signatureFeeLamports, signatureFeePayer, prioritizationFeeLamports, prioritizationFeePayer,
           rentFeeLamports, rentFeePayer, router, transaction, lastValidBlockHeight, gasless, requestId, totalTime,
           taker, quoteId, maker, expireAt, errorCode,
-          errorMessage == null || errorMessage.isEmpty() ? error : errorMessage
+          errorMessage == null || errorMessage.isEmpty() ? error : errorMessage,
+          transactionVersion
       );
     }
 
@@ -276,6 +283,7 @@ public record JupiterSwapOrder(String mode,
         case 33 -> errorCode = SwapV2Json.readIntegralInt(ji);
         case 34 -> errorMessage = ji.readString();
         case 35 -> error = ji.readString();
+        case 36 -> transactionVersion = SwapV2Json.readOptionalIntegralInt(ji);
         default -> ji.skip();
       }
       return true;

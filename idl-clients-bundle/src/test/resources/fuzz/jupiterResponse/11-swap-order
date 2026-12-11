@@ -18,4 +18,4 @@
  "rentFeeLamports": 0, "rentFeePayer": "GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ",
  "swapType": "aggregator", "router": "metis", "transaction": "AQID", "lastValidBlockHeight": "279000150",
  "gasless": false, "requestId": "019974a8-5fbb-7395-9355-9ebf8f844884", "totalTime": 359,
- "taker": "GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ"}
+ "taker": "GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ", "transactionVersion": 0}

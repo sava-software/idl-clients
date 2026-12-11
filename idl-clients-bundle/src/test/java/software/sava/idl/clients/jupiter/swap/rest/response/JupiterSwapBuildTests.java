@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
+import java.util.OptionalLong;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
@@ -42,6 +44,93 @@ final class JupiterSwapBuildTests {
 
   private static Instruction swapInstruction() {
     return Instruction.createInstruction(JUP_KEY, List.of(createReadOnlySigner(TAKER_KEY)), new byte[]{1, 2, 3});
+  }
+
+  @Test
+  void transactionVersionIsReadAsSent() {
+    final var field = "\"transactionVersion\":";
+    assertEquals(OptionalInt.empty(), parse("{" + SWAP_INSTRUCTION + "}").transactionVersion());
+    assertEquals(OptionalInt.empty(), parseWithSwap(field + "null").transactionVersion());
+    assertEquals(OptionalInt.empty(), parseWithSwap(field + "\"\"").transactionVersion());
+    assertEquals(OptionalInt.of(0), parseWithSwap(field + "0").transactionVersion());
+    assertEquals(OptionalInt.of(1), parseWithSwap(field + "1").transactionVersion());
+    assertEquals(OptionalInt.of(2), parseWithSwap(field + "\"2.0\"").transactionVersion());
+    assertThrows(ArithmeticException.class, () -> parseWithSwap(field + "1.1"));
+    assertThrows(ArithmeticException.class, () -> parseWithSwap(field + "4294967297"));
+  }
+
+  /// A v1 build carries its price in the top-level field and a v0 build in a SetComputeUnitPrice; when there is a
+  /// top-level price, the instructions are not read for one at all.
+  @Test
+  void aTopLevelPriceWinsOverASetComputeUnitPrice() {
+    final String budget = """
+        "computeBudgetInstructions": [{"programId": "ComputeBudget111111111111111111111111111111",
+          "accounts": [], "data": "A4fWEgAAAAAA"}]""";
+    final var both = parseWithSwap(budget + ", \"computeUnitPrice\": \"654321\"");
+    assertEquals(OptionalLong.of(654_321), both.computeUnitPrice());
+    assertEquals(OptionalLong.of(654_321), both.computeUnitPriceMicroLamports());
+
+    final var instructionOnly = parseWithSwap(budget);
+    assertEquals(OptionalLong.empty(), instructionOnly.computeUnitPrice());
+    assertEquals(OptionalLong.of(1_234_567), instructionOnly.computeUnitPriceMicroLamports());
+
+    final String twoPrices = """
+        "computeBudgetInstructions": [
+          {"programId": "ComputeBudget111111111111111111111111111111", "accounts": [], "data": "A4fWEgAAAAAA"},
+          {"programId": "ComputeBudget111111111111111111111111111111", "accounts": [], "data": "A0BCDwAAAAAA"}]""";
+    assertThrows(IllegalStateException.class, parseWithSwap(twoPrices)::computeUnitPriceMicroLamports);
+    assertEquals(OptionalLong.of(7), parseWithSwap(twoPrices + ", \"computeUnitPrice\": 7").computeUnitPriceMicroLamports());
+  }
+
+  /// The top-level price is a u64 read like the amounts; one a long cannot hold as a positive bid is kept as sent and
+  /// refused only by [JupiterSwapBuild#computeUnitPriceMicroLamports()].
+  @Test
+  void aTopLevelPriceIsAU64CheckedWhenUsed() {
+    final var field = "\"computeUnitPrice\": ";
+    for (final var absent : List.of("null", "\"\"")) {
+      final var build = parseWithSwap(field + absent);
+      assertEquals(OptionalLong.empty(), build.computeUnitPrice(), absent);
+      assertEquals(OptionalLong.empty(), build.computeUnitPriceMicroLamports(), absent);
+    }
+    for (final long price : new long[]{0, 1, Long.MAX_VALUE}) {
+      final var build = parseWithSwap(field + "\"" + price + "\"");
+      assertEquals(OptionalLong.of(price), build.computeUnitPrice());
+      assertEquals(OptionalLong.of(price), build.computeUnitPriceMicroLamports());
+    }
+    assertEquals(OptionalLong.of(1_666), parseWithSwap(field + "1666").computeUnitPriceMicroLamports());
+    for (final var price : List.of("9223372036854775808", "18446744073709551615")) {
+      final var build = parseWithSwap(field + "\"" + price + "\"");
+      assertEquals(price, Long.toUnsignedString(build.computeUnitPrice().orElseThrow()));
+      final var e = assertThrows(IllegalStateException.class, build::computeUnitPriceMicroLamports);
+      assertTrue(e.getMessage().contains(price), e.getMessage());
+    }
+    for (final var garbage : List.of("\"-1\"", "\"18446744073709551616\"", "\"1.5\"", "\"1e3\"", "\"abc\"")) {
+      assertThrows(NumberFormatException.class, () -> parseWithSwap(field + garbage), garbage);
+    }
+  }
+
+  /// [JupiterSwapV2TestFixtures#BUILD_V1] is `BUILD` in v1 form: the same quote and route data, read from the
+  /// top-level price rather than an instruction.
+  @Test
+  void parsesTheV1Fixture() {
+    final var build = parse(BUILD_V1);
+    assertEquals(OptionalInt.of(1), build.transactionVersion());
+    assertEquals(OptionalLong.of(1_666), build.computeUnitPrice());
+    assertEquals(OptionalLong.of(1_666), build.computeUnitPriceMicroLamports());
+    assertEquals(List.of(), build.computeBudgetInstructions());
+    assertEquals(Map.of(), build.addressesByLookupTableAddress());
+    assertEquals(5, build.instructions().size());
+    assertEquals(build.instructions(), build.instructionsWithoutComputeBudget());
+
+    final var v0 = parse(BUILD);
+    assertEquals(v0.inAmount(), build.inAmount());
+    assertEquals(v0.outAmount(), build.outAmount());
+    assertEquals(v0.otherAmountThreshold(), build.otherAmountThreshold());
+    assertEquals(v0.instructionsWithoutComputeBudget(), build.instructions());
+    final var data = build.readSwapInstructionData();
+    assertEquals(100_000_000L, data.inAmount());
+    assertEquals(461_208_958L, data.quotedOutAmount());
+    assertEquals(50, data.slippageBps());
   }
 
   @Test
@@ -153,6 +242,9 @@ final class JupiterSwapBuildTests {
     assertEquals("52Y2w7NXvFk4zUsVGXaq3ai8xBVNV8FX7aME2Vpz2tH", Base58.encode(blockhash.blockhash()));
     assertEquals(279_000_150L, blockhash.lastValidBlockHeight());
     assertEquals(Instant.ofEpochSecond(1_759_480_000L, 123_456_789L), blockhash.fetchedAt());
+
+    assertEquals(OptionalInt.of(0), build.transactionVersion());
+    assertEquals(OptionalLong.empty(), build.computeUnitPrice());
   }
 
   @Test
@@ -486,7 +578,7 @@ final class JupiterSwapBuildTests {
     final var swap = swapInstruction();
     final var build = new JupiterSwapBuild(
         null, null, 0, 0, 0, null, 0, null,
-        null, null, null, swap, null, null, null, null, null
+        null, null, null, swap, null, null, null, null, null, null, null
     );
     assertEquals(List.of(), build.routePlan());
     assertEquals(List.of(), build.computeBudgetInstructions());
@@ -498,6 +590,8 @@ final class JupiterSwapBuildTests {
     assertNull(build.tipInstruction());
     assertNull(build.blockhashWithMetadata());
     assertThrows(UnsupportedOperationException.class, () -> build.setupInstructions().add(swap));
+    assertEquals(OptionalInt.empty(), build.transactionVersion());
+    assertEquals(OptionalLong.empty(), build.computeUnitPrice());
     assertThrows(UnsupportedOperationException.class, () -> build.addressesByLookupTableAddress().put(ALT_KEY, List.of()));
 
     // lists passed in are copied: changing them afterwards never changes the record
@@ -509,7 +603,7 @@ final class JupiterSwapBuildTests {
     setup.add(memo);
     final var copied = new JupiterSwapBuild(
         null, null, 0, 0, 0, null, 0, null,
-        routePlan, computeBudget, setup, swap, null, other, null, null, null
+        routePlan, computeBudget, setup, swap, null, other, null, null, null, null, null
     );
     routePlan.add(new JupiterSwapRouteStep(null, null, null, null, 0, 0, null, null, null));
     computeBudget.add(memo);
@@ -536,7 +630,7 @@ final class JupiterSwapBuildTests {
 
     final var build = new JupiterSwapBuild(
         null, null, 0, 0, 0, null, 0, null,
-        null, null, null, swapInstruction(), null, null, null, tables, null
+        null, null, null, swapInstruction(), null, null, null, tables, null, null, null
     );
     final var copy = build.addressesByLookupTableAddress();
     assertEquals(List.of(ALT_KEY, AMM_A_KEY, AMM_B_KEY), List.copyOf(copy.keySet()));
@@ -560,7 +654,7 @@ final class JupiterSwapBuildTests {
     reversed.put(ALT_KEY, List.of(VAULT_A_KEY));
     final var reversedBuild = new JupiterSwapBuild(
         null, null, 0, 0, 0, null, 0, null,
-        null, null, null, swapInstruction(), null, null, null, reversed, null
+        null, null, null, swapInstruction(), null, null, null, reversed, null, null, null
     );
     assertEquals(List.of(AMM_B_KEY, AMM_A_KEY, ALT_KEY), List.copyOf(reversedBuild.addressesByLookupTableAddress().keySet()));
 
@@ -568,7 +662,7 @@ final class JupiterSwapBuildTests {
     nullList.put(ALT_KEY, null);
     assertThrows(NullPointerException.class, () -> new JupiterSwapBuild(
         null, null, 0, 0, 0, null, 0, null,
-        null, null, null, swapInstruction(), null, null, null, nullList, null
+        null, null, null, swapInstruction(), null, null, null, nullList, null, null, null
     ));
 
     // a null table address is rejected as Map.copyOf would, though a LinkedHashMap accepts it
@@ -576,7 +670,7 @@ final class JupiterSwapBuildTests {
     nullKey.put(null, List.of());
     final var e = assertThrows(NullPointerException.class, () -> new JupiterSwapBuild(
         null, null, 0, 0, 0, null, 0, null,
-        null, null, null, swapInstruction(), null, null, null, nullKey, null
+        null, null, null, swapInstruction(), null, null, null, nullKey, null, null, null
     ));
     assertEquals("lookup table address", e.getMessage());
   }

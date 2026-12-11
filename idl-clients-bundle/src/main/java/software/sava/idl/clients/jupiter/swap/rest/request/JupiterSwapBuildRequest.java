@@ -12,9 +12,11 @@ import java.util.List;
 /// The request models the parameters of Jupiter's public API reference (swap.yaml); Jupiter's enterprise-only
 /// `integratorFeeBps` and `positiveSlippageBps` (private integrator pages swap/fee-settlement and
 /// swap/positive-slippage) are not modelled. Without whitelisting, `/build` ignored both (observed 2026-10-04).
+/// Nor is `maxBytes`, which sizes a v0 transaction: Jupiter answers 400 to it with `transactionVersion=1` (observed
+/// 2026-12-10).
 public interface JupiterSwapBuildRequest {
 
-  /// An empty builder: every optional parameter unset and `wrapAndUnwrapSol` true.
+  /// An empty builder: every optional parameter unset, `wrapAndUnwrapSol` true and [#transactionVersion()] 1.
   static Builder buildRequest() {
     return new JupiterSwapBuildRequestRecord.BuilderImpl();
   }
@@ -32,7 +34,8 @@ public interface JupiterSwapBuildRequest {
   /// carries, must be null or ExactIn, ignoring case. Any other string throws IllegalArgumentException, because an
   /// ExactOut amount is the output amount and `/build` would sell it.
   ///
-  /// A JSON null unsets a parameter, except the ones 0 or a default unsets, which throw on it: the numbers `amount`,
+  /// A JSON null unsets a parameter, `transactionVersion` back to 1, except the ones 0 or a default unsets, which
+  /// throw on it: the numbers `amount`,
   /// `platformFeeBps`, `maxAccounts`, `blockhashSlotsToExpiry` and `tipAmount`, and the booleans `wrapAndUnwrapSol`
   /// and `forJitoBundle`.
   static JupiterSwapBuildRequest parseRequest(final JupiterSwapBuildRequest prototype, final JsonIterator ji) {
@@ -117,7 +120,11 @@ public interface JupiterSwapBuildRequest {
   /// Whether `forJitoBundle=true` is sent, excluding DEXes incompatible with Jito bundles.
   boolean forJitoBundle();
 
-  /// The query without its leading `?`, parameters in the API reference's order, optional ones only when set.
+  /// The version of the transaction the instructions are for, 0 or 1; always sent, since Jupiter's default is 0.
+  int transactionVersion();
+
+  /// The query without its leading `?`: the required parameters and [#transactionVersion()], then the optional ones
+  /// that are set, in the API reference's order.
   ///
   /// @throws IllegalStateException if a required parameter is missing or two parameters contradict each other
   default String serialize() {
@@ -127,6 +134,7 @@ public interface JupiterSwapBuildRequest {
     query.append("&outputMint=").append(outputMint().toBase58());
     query.append("&amount=").append(Long.toUnsignedString(amount()));
     query.append("&taker=").append(taker().toBase58());
+    query.append("&transactionVersion=").append(transactionVersion());
     final var slippageBps = slippageBps();
     if (slippageBps != null) {
       query.append("&slippageBps=").append(slippageBps);
@@ -268,5 +276,10 @@ public interface JupiterSwapBuildRequest {
 
     /// Sets [#forJitoBundle()].
     Builder forJitoBundle(final boolean forJitoBundle);
+
+    /// Sets [#transactionVersion()].
+    ///
+    /// @throws IllegalArgumentException unless 0 or 1
+    Builder transactionVersion(final int transactionVersion);
   }
 }

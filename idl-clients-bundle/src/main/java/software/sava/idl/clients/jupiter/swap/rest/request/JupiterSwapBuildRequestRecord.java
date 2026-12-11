@@ -29,7 +29,8 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
                                      int blockhashSlotsToExpiry,
                                      long tipAmount,
                                      String computeUnitPricePercentile,
-                                     boolean forJitoBundle) implements JupiterSwapBuildRequest {
+                                     boolean forJitoBundle,
+                                     int transactionVersion) implements JupiterSwapBuildRequest {
 
   /// Throws IllegalStateException when `dexes` and `excludeDexes` are both non-empty, when both
   /// `destinationTokenAccount` and `nativeDestinationAccount` are set, or when a positive `platformFeeBps` has no
@@ -69,9 +70,6 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
     return new IllegalStateException("/swap/v2/build requires " + parameter);
   }
 
-  /// FieldMatcher of the 19 API names in the order [JupiterSwapBuildRequest#serialize()] emits them, then
-  /// `swapMode`, which `/build` does not take and which is read only to refuse a string other than ExactIn; the
-  /// other values go through the builder's setters; unknown keys are skipped.
   record Parser(Builder builder) implements FieldIndexPredicate, Supplier<JupiterSwapBuildRequest> {
 
     static final FieldMatcher FIELDS = FieldMatcher.of(
@@ -94,6 +92,7 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
         "tipAmount",
         "computeUnitPricePercentile",
         "forJitoBundle",
+        "transactionVersion",
         "swapMode"
     );
 
@@ -125,7 +124,8 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
         case 16 -> builder.tipAmount(ji.readLong());
         case 17 -> readComputeUnitPricePercentile(ji.readNumberOrNumberString());
         case 18 -> builder.forJitoBundle(ji.readBoolean());
-        case 19 -> requireExactIn(ji.readString());
+        case 19 -> builder.transactionVersion(SwapV2Query.readTransactionVersion(ji));
+        case 20 -> requireExactIn(ji.readString());
         default -> ji.skip();
       }
       return true;
@@ -197,6 +197,7 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
     private long tipAmount;
     private String computeUnitPricePercentile;
     private boolean forJitoBundle;
+    private int transactionVersion = SwapV2Query.DEFAULT_TRANSACTION_VERSION;
 
     BuilderImpl() {
     }
@@ -221,6 +222,7 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
       this.tipAmount = prototype.tipAmount();
       this.computeUnitPricePercentile = prototype.computeUnitPricePercentile();
       this.forJitoBundle = prototype.forJitoBundle();
+      this.transactionVersion = prototype.transactionVersion();
     }
 
     @Override
@@ -245,7 +247,8 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
           blockhashSlotsToExpiry,
           tipAmount,
           computeUnitPricePercentile,
-          forJitoBundle
+          forJitoBundle,
+          transactionVersion
       );
     }
 
@@ -382,6 +385,12 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
     }
 
     @Override
+    public Builder transactionVersion(final int transactionVersion) {
+      this.transactionVersion = SwapV2Query.requireTransactionVersion("transactionVersion", transactionVersion);
+      return this;
+    }
+
+    @Override
     public PublicKey inputMint() {
       return inputMint;
     }
@@ -474,6 +483,11 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
     @Override
     public boolean forJitoBundle() {
       return forJitoBundle;
+    }
+
+    @Override
+    public int transactionVersion() {
+      return transactionVersion;
     }
   }
 }

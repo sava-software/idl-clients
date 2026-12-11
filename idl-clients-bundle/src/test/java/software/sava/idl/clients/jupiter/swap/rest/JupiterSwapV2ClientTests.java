@@ -18,6 +18,7 @@ import java.net.UnknownServiceException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -39,11 +40,11 @@ import static software.sava.idl.clients.jupiter.swap.rest.response.JupiterSwapV2
 final class JupiterSwapV2ClientTests extends JupiterRestTests {
 
   /// B1: the four required `/build` parameters.
-  private static final String MINIMAL_BUILD_QUERY = "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ";
+  private static final String MINIMAL_BUILD_QUERY = "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&transactionVersion=1";
   /// O1: every `/order` parameter.
-  private static final String FULL_ORDER_QUERY = "inputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&outputMint=So11111111111111111111111111111111111111112&amount=100000000&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&receiver=9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn&swapMode=ExactIn&slippageBps=0&referralAccount=3S5e9qmNHjhA2G1Ghkk5UWnTniaFFHiX7gzd6gcZtzcT&referralFee=50&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&priorityFeeLamports=0&jitoTipLamports=10000&broadcastFeeType=exactFee&excludeRouters=jupiterz%2Cdflow&excludeDexes=Orca+V2";
+  private static final String FULL_ORDER_QUERY = "inputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&outputMint=So11111111111111111111111111111111111111112&amount=100000000&maxSupportedTransactionVersion=0&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&receiver=9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn&swapMode=ExactIn&slippageBps=0&referralAccount=3S5e9qmNHjhA2G1Ghkk5UWnTniaFFHiX7gzd6gcZtzcT&referralFee=50&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&priorityFeeLamports=0&jitoTipLamports=10000&broadcastFeeType=exactFee&excludeRouters=jupiterz%2Cdflow&excludeDexes=Orca+V2";
   /// O2: a quote-only `/order`, without a taker.
-  private static final String QUOTE_ONLY_ORDER_QUERY = "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000";
+  private static final String QUOTE_ONLY_ORDER_QUERY = "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000&maxSupportedTransactionVersion=1";
 
   private static final String REQUEST_ID = "019974a8-5fbb-7395-9355-9ebf8f844884";
   /// E1: the `/execute` body of `create("AQID", REQUEST_ID)`.
@@ -68,6 +69,7 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
         .inputMint(USDC_KEY)
         .outputMint(WSOL_KEY)
         .amount(100_000_000)
+        .maxSupportedTransactionVersion(0)
         .taker(TAKER_KEY)
         .receiver(OTHER_KEY)
         .swapMode(SwapMode.ExactIn)
@@ -134,7 +136,7 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
     assertEquals(endpoint, client.endpoint());
 
     // buildURI = endpoint.resolve("/swap/v2/build")
-    expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, BUILD);
+    expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, BUILD_V1);
     lastRequestHeaders = null;
     assertEquals(100_000_000L, client.buildSwap(minimalBuild()).join().inAmount());
     assertEquals(List.of("test-api-key"), lastRequestHeaders.allValues("x-api-key"), "/build");
@@ -164,7 +166,7 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
   void buildSwapSendsTheSerializedQueryAndParsesTheResponse() {
     final var client = JupiterSwapV2Client.build().httpClient(HTTP_CLIENT).endpoint(endpoint).createClient();
 
-    expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, BUILD);
+    expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, BUILD_V1);
     final var build = client.buildSwap(minimalBuild().createRequest()).join();
 
     assertEquals(WSOL_KEY, build.inputMint());
@@ -177,15 +179,32 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
     assertEquals(new BigDecimal("0.0001"), build.priceImpactPct());
     assertEquals(2, build.routePlan().size());
     assertEquals(JUP_KEY, build.swapInstruction().programId().publicKey());
-    assertEquals(6, build.instructions().size());
+    assertEquals(OptionalInt.of(1), build.transactionVersion());
+    assertEquals(5, build.instructions().size());
     assertEquals(5, build.instructionsWithoutComputeBudget().size());
-    assertEquals(OptionalLong.of(1_234_567L), build.computeUnitPriceMicroLamports());
+    assertEquals(OptionalLong.of(1_666L), build.computeUnitPriceMicroLamports());
     assertEquals(14, build.distinctAccountCount(TAKER_KEY));
     assertEquals(279_000_150L, build.blockhashWithMetadata().lastValidBlockHeight());
 
     // a Builder handed straight to the client is a request too, serialized the same way
-    expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, BUILD);
+    expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, BUILD_V1);
     assertEquals(461_208_958L, client.buildSwap(minimalBuild()).join().outAmount());
+  }
+
+  /// A v1 build prices from its top-level field and a v0 build from its SetComputeUnitPrice.
+  @Test
+  void buildSwapRequestsAndReadsEitherTransactionVersion() {
+    final var client = JupiterSwapV2Client.build().httpClient(HTTP_CLIENT).endpoint(endpoint).createClient();
+
+    expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, BUILD_V1);
+    final var v1 = client.buildSwap(minimalBuild()).join();
+    assertEquals(OptionalInt.of(1), v1.transactionVersion());
+    assertEquals(OptionalLong.of(1_666L), v1.computeUnitPriceMicroLamports());
+
+    expectGet("/swap/v2/build?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&transactionVersion=0", BUILD);
+    final var v0 = client.buildSwap(minimalBuild().transactionVersion(0)).join();
+    assertEquals(OptionalInt.of(0), v0.transactionVersion());
+    assertEquals(OptionalLong.of(1_234_567L), v0.computeUnitPriceMicroLamports());
   }
 
   /// An invalid request throws `IllegalStateException` from `buildSwap` itself: `serialize()` runs before the
@@ -194,7 +213,7 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
   @Test
   void buildSwapRejectsAnInvalidRequestBeforeSending() {
     final var client = JupiterSwapV2Client.build().httpClient(HTTP_CLIENT).endpoint(endpoint).createClient();
-    expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, BUILD);
+    expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, BUILD_V1);
     lastRequestHeaders = null;
 
     final var contradictory = minimalBuild().dexes(List.of("Orca V2")).excludeDexes(List.of("SolFi"));
@@ -223,6 +242,7 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
 
     assertTrue(order.hasTransaction());
     assertArrayEquals(new byte[]{1, 2, 3}, order.transaction());
+    assertEquals(OptionalInt.of(0), order.transactionVersion());
     assertEquals("metis", order.router());
     assertEquals("019974a8-5fbb-7395-9355-9ebf8f844884", order.requestId());
     assertEquals(279_000_150L, order.lastValidBlockHeight());
@@ -449,7 +469,7 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
     }));
     final var client = rejecting.createClient();
 
-    expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, BUILD);
+    expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, BUILD_V1);
     assertNull(client.buildSwap(minimalBuild()).join());
     expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, 400, "{\"error\":\"No routes found\"}");
     assertNull(client.buildSwap(minimalBuild()).join());
@@ -470,7 +490,7 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
     assertNull(client.programIdToLabel().join());
 
     assertEquals(List.of(
-        "200 " + BUILD,
+        "200 " + BUILD_V1,
         "400 {\"error\":\"No routes found\"}",
         "200 " + ORDER_QUOTE_ONLY,
         "429 {\"error\":\"Too many requests\"}",

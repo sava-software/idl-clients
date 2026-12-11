@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 ///
 /// The query *is* the request. A dropped parameter silently reverts to a Jupiter default, a misspelled name is
 /// ignored rather than rejected, and a transposed key routes funds to the wrong account while staying well formed.
-/// So every expected query is written out by hand in the API reference's parameter order, the account parameters
+/// So every expected query is written out by hand in the order `serialize()` documents, the account parameters
 /// carry seven distinct keys, and parameters are compared by name and value after splitting on `&`, never by
 /// substring.
 final class JupiterSwapBuildRequestTests {
@@ -32,14 +32,14 @@ final class JupiterSwapBuildRequestTests {
   private static final PublicKey DEST = PublicKey.fromBase58Encoded("HTvjzsfX3yU6BUodCjZ5vZkUrAxMDTrBs3CJaq43ashR");
   private static final PublicKey OTHER = PublicKey.fromBase58Encoded("9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn");
 
-  /// B1: the four required parameters.
-  private static final String MINIMAL_QUERY = "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ";
+  /// B1: the four required parameters and the version.
+  private static final String MINIMAL_QUERY = "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&transactionVersion=1";
   /// B2: every parameter, on the `dexes` / `destinationTokenAccount` branch.
-  private static final String FULL_QUERY = "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&slippageBps=0&mode=fast&dexes=Meteora+DLMM%2COrca+V2&platformFeeBps=20&feeAccount=CDg3bPoM21fSXEzrXWHWyJR33JHX6xaYboq5p7s4uo48&maxAccounts=40&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&wrapAndUnwrapSol=false&destinationTokenAccount=HTvjzsfX3yU6BUodCjZ5vZkUrAxMDTrBs3CJaq43ashR&blockhashSlotsToExpiry=300&tipAmount=1000000&computeUnitPricePercentile=veryHigh&forJitoBundle=true";
+  private static final String FULL_QUERY = "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&transactionVersion=0&slippageBps=0&mode=fast&dexes=Meteora+DLMM%2COrca+V2&platformFeeBps=20&feeAccount=CDg3bPoM21fSXEzrXWHWyJR33JHX6xaYboq5p7s4uo48&maxAccounts=40&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&wrapAndUnwrapSol=false&destinationTokenAccount=HTvjzsfX3yU6BUodCjZ5vZkUrAxMDTrBs3CJaq43ashR&blockhashSlotsToExpiry=300&tipAmount=1000000&computeUnitPricePercentile=veryHigh&forJitoBundle=true";
   /// B2 with `maxAccounts=20` in place of `maxAccounts=40`.
-  private static final String FULL_QUERY_WITH_MAX_ACCOUNTS_20 = "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&slippageBps=0&mode=fast&dexes=Meteora+DLMM%2COrca+V2&platformFeeBps=20&feeAccount=CDg3bPoM21fSXEzrXWHWyJR33JHX6xaYboq5p7s4uo48&maxAccounts=20&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&wrapAndUnwrapSol=false&destinationTokenAccount=HTvjzsfX3yU6BUodCjZ5vZkUrAxMDTrBs3CJaq43ashR&blockhashSlotsToExpiry=300&tipAmount=1000000&computeUnitPricePercentile=veryHigh&forJitoBundle=true";
+  private static final String FULL_QUERY_WITH_MAX_ACCOUNTS_20 = "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&transactionVersion=0&slippageBps=0&mode=fast&dexes=Meteora+DLMM%2COrca+V2&platformFeeBps=20&feeAccount=CDg3bPoM21fSXEzrXWHWyJR33JHX6xaYboq5p7s4uo48&maxAccounts=20&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&wrapAndUnwrapSol=false&destinationTokenAccount=HTvjzsfX3yU6BUodCjZ5vZkUrAxMDTrBs3CJaq43ashR&blockhashSlotsToExpiry=300&tipAmount=1000000&computeUnitPricePercentile=veryHigh&forJitoBundle=true";
   /// B3: the alternative slots, `rtse`, `excludeDexes`, `nativeDestinationAccount` and a basis-point percentile.
-  private static final String ALTERNATIVE_QUERY = "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=18446744073709551615&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&slippageBps=rtse&excludeDexes=SolFi&nativeDestinationAccount=9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn&computeUnitPricePercentile=7500";
+  private static final String ALTERNATIVE_QUERY = "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=18446744073709551615&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&transactionVersion=1&slippageBps=rtse&excludeDexes=SolFi&nativeDestinationAccount=9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn&computeUnitPricePercentile=7500";
 
   private static JupiterSwapBuildRequest.Builder minimal() {
     return JupiterSwapBuildRequest.buildRequest()
@@ -64,7 +64,8 @@ final class JupiterSwapBuildRequestTests {
         .blockhashSlotsToExpiry(300)
         .tipAmount(1_000_000)
         .computeUnitPricePercentile(ComputeUnitPriceLevel.veryHigh)
-        .forJitoBundle(true);
+        .forJitoBundle(true)
+        .transactionVersion(0);
   }
 
   /// Every B3 parameter.
@@ -141,6 +142,7 @@ final class JupiterSwapBuildRequestTests {
     assertEquals(1_000_000L, request.tipAmount());
     assertEquals("veryHigh", request.computeUnitPricePercentile());
     assertTrue(request.forJitoBundle());
+    assertEquals(0, request.transactionVersion());
   }
 
   /// Asserts each accessor against the B3 values; everything B3 leaves unset reads as its default.
@@ -172,6 +174,7 @@ final class JupiterSwapBuildRequestTests {
     assertNull(request.outputMint());
     assertEquals(0L, request.amount());
     assertNull(request.taker());
+    assertEquals(1, request.transactionVersion());
     assertNull(request.slippageBps());
     assertFalse(request.fastMode());
     assertEquals(List.of(), request.dexes());
@@ -197,7 +200,66 @@ final class JupiterSwapBuildRequestTests {
   }
 
   @Test
-  void everyParameterIsEmittedUnderItsApiNameInSpecOrder() {
+  void transactionVersionDefaultsToOneAndCanBeOverridden() {
+    final var builder = minimal();
+    assertEquals(1, builder.transactionVersion());
+    assertEquals(1, builder.createRequest().transactionVersion());
+
+    assertSame(builder, builder.transactionVersion(0));
+    assertEquals(0, builder.transactionVersion());
+    assertEquals(List.of("0"), values(builder.serialize(), "transactionVersion"));
+
+    final var snapshot = builder.createRequest();
+    final var builderCopy = JupiterSwapBuildRequest.buildRequest(builder);
+    builder.transactionVersion(1);
+
+    assertEquals(MINIMAL_QUERY, builder.serialize());
+    assertEquals(0, snapshot.transactionVersion());
+    assertEquals(List.of("0"), values(snapshot.serialize(), "transactionVersion"));
+    assertEquals(0, builderCopy.transactionVersion());
+    assertEquals(0, JupiterSwapBuildRequest.buildRequest(snapshot).transactionVersion());
+  }
+
+  @Test
+  void transactionVersionOverlaysAcceptIntegersAndIntegerStrings() {
+    final var defaultRequest = minimal().createRequest();
+    final var numeric = parse(defaultRequest, "{\"transactionVersion\":0}");
+    final var string = parse(defaultRequest, "{\"transactionVersion\":\"0\"}");
+
+    assertEquals(0, numeric.transactionVersion());
+    assertEquals(List.of("0"), values(numeric.serialize(), "transactionVersion"));
+    assertEquals(0, string.transactionVersion());
+    assertEquals(numeric.serialize(), string.serialize());
+  }
+
+  @Test
+  void transactionVersionOverlayInheritsWhenOmittedAndResetsOnNull() {
+    final var prototype = minimal().transactionVersion(0).createRequest();
+    final var inherited = parse(prototype, "{}");
+    final var reset = parse(prototype, "{\"transactionVersion\":null}");
+
+    assertEquals(0, inherited.transactionVersion());
+    assertEquals(prototype.serialize(), inherited.serialize());
+    assertEquals(1, reset.transactionVersion());
+    assertEquals(MINIMAL_QUERY, reset.serialize());
+    assertEquals(0, prototype.transactionVersion());
+  }
+
+  /// Jupiter answers 400 to any other version (observed 2026-12-10).
+  @Test
+  void transactionVersionIsZeroOrOne() {
+    final var builder = minimal();
+    for (final int version : new int[]{-1, 2, Integer.MAX_VALUE}) {
+      final var e = assertThrows(IllegalArgumentException.class, () -> builder.transactionVersion(version));
+      assertEquals("transactionVersion must be 0 or 1: " + version, e.getMessage());
+    }
+    assertEquals(MINIMAL_QUERY, builder.serialize());
+    final var template = builder.createRequest();
+    assertThrows(IllegalArgumentException.class, () -> parse(template, "{\"transactionVersion\":2}"));
+  }
+
+  @Test
+  void everyParameterIsEmittedUnderItsApiNameInOrder() {
     final var builder = full();
     assertEquals(FULL_QUERY, builder.serialize());
     assertEquals(FULL_QUERY, builder.createRequest().serialize());
@@ -214,7 +276,7 @@ final class JupiterSwapBuildRequestTests {
   /// it unset.
   @Test
   void unsetOptionalsAreOmitted() {
-    assertEquals(List.of("inputMint", "outputMint", "amount", "taker"), names(minimal().createRequest().serialize()));
+    assertEquals(List.of("inputMint", "outputMint", "amount", "taker", "transactionVersion"), names(minimal().createRequest().serialize()));
 
     final var explicitDefaults = minimal()
         .defaultSlippage()
@@ -232,7 +294,7 @@ final class JupiterSwapBuildRequestTests {
         .tipAmount(0)
         .computeUnitPricePercentile(null)
         .forJitoBundle(false);
-    assertEquals(List.of("inputMint", "outputMint", "amount", "taker"), names(explicitDefaults.createRequest().serialize()));
+    assertEquals(List.of("inputMint", "outputMint", "amount", "taker", "transactionVersion"), names(explicitDefaults.createRequest().serialize()));
   }
 
   @Test
@@ -682,7 +744,7 @@ final class JupiterSwapBuildRequestTests {
 
   @Test
   void prototypeBuilderCarriesEveryFieldForward() {
-    // B2 and B3 together set all 19 parameters, the keys distinct and every value off its default
+    // B2 and B3 together set every parameter, the keys distinct and every value off its default
     final var full = full().createRequest();
     assertEquals(FULL_QUERY, full.serialize());
     assertEquals(FULL_QUERY, JupiterSwapBuildRequest.buildRequest(full).createRequest().serialize());
@@ -791,7 +853,7 @@ final class JupiterSwapBuildRequestTests {
     assertEquals("veryHigh", named.computeUnitPricePercentile());
     assertTrue(named.forJitoBundle());
     assertEquals(
-        "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=18446744073709551615&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&slippageBps=rtse&mode=fast&dexes=Meteora+DLMM%2COrca+V2&platformFeeBps=20&feeAccount=CDg3bPoM21fSXEzrXWHWyJR33JHX6xaYboq5p7s4uo48&maxAccounts=40&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&wrapAndUnwrapSol=false&destinationTokenAccount=HTvjzsfX3yU6BUodCjZ5vZkUrAxMDTrBs3CJaq43ashR&blockhashSlotsToExpiry=300&tipAmount=1000000&computeUnitPricePercentile=veryHigh&forJitoBundle=true",
+        "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=18446744073709551615&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&transactionVersion=1&slippageBps=rtse&mode=fast&dexes=Meteora+DLMM%2COrca+V2&platformFeeBps=20&feeAccount=CDg3bPoM21fSXEzrXWHWyJR33JHX6xaYboq5p7s4uo48&maxAccounts=40&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&wrapAndUnwrapSol=false&destinationTokenAccount=HTvjzsfX3yU6BUodCjZ5vZkUrAxMDTrBs3CJaq43ashR&blockhashSlotsToExpiry=300&tipAmount=1000000&computeUnitPricePercentile=veryHigh&forJitoBundle=true",
         named.serialize()
     );
 
@@ -821,7 +883,7 @@ final class JupiterSwapBuildRequestTests {
     assertTrue(numeric.wrapAndUnwrapSol());
     assertEquals("7500", numeric.computeUnitPricePercentile());
     assertEquals(
-        "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&slippageBps=30&excludeDexes=SolFi&nativeDestinationAccount=9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn&computeUnitPricePercentile=7500",
+        "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&transactionVersion=1&slippageBps=30&excludeDexes=SolFi&nativeDestinationAccount=9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn&computeUnitPricePercentile=7500",
         numeric.serialize()
     );
   }
@@ -999,7 +1061,8 @@ final class JupiterSwapBuildRequestTests {
           "blockhashSlotsToExpiry": 0,
           "tipAmount": 0,
           "computeUnitPricePercentile": null,
-          "forJitoBundle": false
+          "forJitoBundle": false,
+          "transactionVersion": null
         }""";
     final var full = full();
     assertEmpty(parse(full, unsetEverything));

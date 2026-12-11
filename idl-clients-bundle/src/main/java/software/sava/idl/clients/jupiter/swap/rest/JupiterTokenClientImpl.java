@@ -15,10 +15,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
+import java.util.regex.Pattern;
 
 final class JupiterTokenClientImpl extends JsonHttpClient implements JupiterTokenClient {
 
   private static final Function<HttpResponse<?>, Map<PublicKey, JupiterTokenV2>> TOKENS_V2 = applyGenericResponse(JupiterTokenV2::parseTokens);
+  private static final Pattern PATH_IDENTIFIER = Pattern.compile("[A-Za-z0-9_-]+");
 
   private final URI v2TokenPath;
   private final URI v2RecentTokenPath;
@@ -36,37 +38,45 @@ final class JupiterTokenClientImpl extends JsonHttpClient implements JupiterToke
   }
 
   private CompletableFuture<Map<PublicKey, JupiterTokenV2>> queryTokens(final String finalPathSegment,
-                                                                        final String query) {
-    final var url = v2TokenPath.resolve(finalPathSegment + "?query=" + query);
+                                                                        final String encodedQuery) {
+    final var url = v2TokenPath.resolve(finalPathSegment + "?query=" + encodedQuery);
     return sendGetRequest(url, TOKENS_V2);
   }
 
   private CompletableFuture<Map<PublicKey, JupiterTokenV2>> queryTokens(final String finalPathSegment,
-                                                                        final Collection<String> query) {
-    return queryTokens(finalPathSegment, String.join(",", query));
+                                                                        final Collection<String> encodedQueries) {
+    return queryTokens(finalPathSegment, String.join(",", encodedQueries));
   }
 
   @Override
-  public CompletableFuture<Map<PublicKey, JupiterTokenV2>> search(final String query) {
-    return queryTokens("search", query);
+  public CompletableFuture<Map<PublicKey, JupiterTokenV2>> search(final String encodedQuery) {
+    return queryTokens("search", encodedQuery);
   }
 
   @Override
-  public CompletableFuture<Map<PublicKey, JupiterTokenV2>> search(final Collection<String> query) {
-    return queryTokens("search", query);
+  public CompletableFuture<Map<PublicKey, JupiterTokenV2>> search(final Collection<String> encodedQueries) {
+    return queryTokens("search", encodedQueries);
   }
 
   @Override
-  public CompletableFuture<Map<PublicKey, JupiterTokenV2>> forTag(final String tag) {
-    return queryTokens("tag", tag);
+  public CompletableFuture<Map<PublicKey, JupiterTokenV2>> forTag(final String encodedTag) {
+    return queryTokens("tag", encodedTag);
   }
 
   @Override
   public CompletableFuture<Map<PublicKey, JupiterTokenV2>> forCategory(final String category,
                                                                        final String interval,
                                                                        final int limit) {
+    requirePathIdentifier("category", category);
+    requirePathIdentifier("interval", interval);
     final var url = v2TokenPath.resolve(String.format("%s/%s?limit=%d", category, interval, limit));
     return sendGetRequest(url, TOKENS_V2);
+  }
+
+  private static void requirePathIdentifier(final String parameter, final String value) {
+    if (value == null || !PATH_IDENTIFIER.matcher(value).matches()) {
+      throw new IllegalArgumentException(parameter + " must contain only ASCII letters, digits, hyphens or underscores");
+    }
   }
 
   @Override
