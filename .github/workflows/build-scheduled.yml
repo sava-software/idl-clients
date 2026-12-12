@@ -58,14 +58,45 @@ jobs:
       # While it is disabled the channel goes quiet, which otherwise means "the job did not run".
       # That reading is correct here: it did not. Keep the pause short enough that the two cannot
       # be confused, or the heartbeat stops being evidence of anything.
-      - name: Generate Source & Check
+      - name: Generate mainnet clients
+        id: mainnet
         run: |
-          ./idl-src-gen/genSrc.sh --config="../main_net_programs.json" --rpc="${{ secrets.RPC_URL }}"
-          ./gradlew --stacktrace -PjavaVersion=${{ steps.setup.outputs.java-version }} check
+          ./idl-src-gen/genSrc.sh --config="../main_net_programs.json" --rpc="$RPC_URL" --report=idl-change-report.txt
         env:
           ORG_GRADLE_PROJECT_savaGithubPackagesUsername: ${{ github.actor }}
           ORG_GRADLE_PROJECT_savaGithubPackagesPassword: ${{ secrets.READ_SAVA_PACKAGES }}
+          RPC_URL: ${{ secrets.RPC_URL }}
           IDL_SRC_GEN_WEBHOOK: ${{ secrets.IDL_MONITOR_SLACK_WEBHOOK }}
+
+      - name: Check mainnet clients
+        run: ./gradlew --stacktrace -PjavaVersion=${{ steps.setup.outputs.java-version }} check
+        env:
+          ORG_GRADLE_PROJECT_savaGithubPackagesUsername: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_savaGithubPackagesPassword: ${{ secrets.READ_SAVA_PACKAGES }}
+
+      - name: Compare Token and Associated Token with devnet
+        id: preview
+        if: ${{ !cancelled() && steps.srcgen.outcome == 'success' }}
+        run: |
+          node --test .github/token-devnet.test.mjs
+          node .github/token-devnet.mjs ./idl-src-gen/genSrc.sh
+        env:
+          MAINNET_GENERATED: ${{ steps.mainnet.outcome == 'success' }}
+          ORG_GRADLE_PROJECT_savaGithubPackagesUsername: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_savaGithubPackagesPassword: ${{ secrets.READ_SAVA_PACKAGES }}
+
+      - name: Report a changed or unavailable devnet preview
+        if: ${{ !cancelled() && (steps.preview.outcome == 'failure' || steps.preview.outputs.warning != '') }}
+        env:
+          WARNING: ${{ steps.preview.outputs.warning }}
+          WEBHOOK: ${{ secrets.IDL_MONITOR_SLACK_WEBHOOK }}
+        run: |
+          message=${WARNING:-"The Token and Associated Token devnet comparison failed."}
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          payload=$(jq -n --arg text "$message $run" '{text: $text}')
+          code=$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' \
+            -H 'Content-Type: application/json' --data-binary "$payload" "$WEBHOOK")
+          [[ "$code" == 2?? ]] || { echo "Devnet alert delivery failed with HTTP $code" >&2; exit 1; }
 
       # The vendored movement-evidence audit (.github/report-evidence.sh, hooks/pre-push) is a
       # byte-copy of idl-src-gen consumer/, which this job has already checked out. Diffed here
