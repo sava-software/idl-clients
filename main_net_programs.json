@@ -668,7 +668,11 @@
       "package": "spl.token",
       "program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
       "idlType": "codama",
-      "idlURL": "https://raw.githubusercontent.com/solana-program/token/refs/heads/main/idl.json",
+      "deployed": "metadata",
+      "metadataAuthority": "fndnu15PLXELbLsTqrfbiweBvsBj2o12RoVfkeCCbX2",
+      "vcs": {
+        "url": "https://raw.githubusercontent.com/solana-program/token/refs/heads/main/idl.json"
+      },
       "ignoreInstructions": [
         "Batch"
       ],
