@@ -36,6 +36,7 @@ pluginManager.withPlugin("com.autonomousapps.dependency-analysis") {
 // the reasoning and the moduleJarAudit task that checks both modules' jars.
 val unpublished = listOf(
   "**/next/gen/**",
+  "software/sava/idl/clients/spl/devnet/**",
 )
 tasks.jar {
   exclude(unpublished)

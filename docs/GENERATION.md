@@ -1,6 +1,6 @@
 # Generating clients and reading their records
 
-Read this before regenerating, before editing `main_net_programs.json`, and when a
+Read this before regenerating, before editing either cluster's config, and when a
 `sources.json` or a change report has to be interpreted. It holds what this repository decides. How
 the generator behaves is idl-src-gen's `idl-src-gen/docs/config-layer.md`, called config-layer.md
 below. Whether an IDL describes the deployed program is
@@ -8,18 +8,23 @@ below. Whether an IDL describes the deployed program is
 
 ## Run a generation
 
-From an idl-src-gen checkout:
+From an idl-src-gen checkout, run the command for the cluster you are updating. For a full
+regeneration run mainnet first, since it owns the shared Java classes. Always pass the devnet
+endpoint explicitly. Token has the same program and metadata addresses on both clusters.
 
 ```shell
-./genSrc.sh --config=<idl-clients>/main_net_programs.json \
-  --workDirectory=<idl-clients> --report=idl-change-report.txt
+./genSrc.sh --config=../idl-clients/main_net_programs.json --report=idl-change-report.txt
+./genSrc.sh --config=../idl-clients/dev_net_programs.json --rpc=https://api.devnet.solana.com \
+  --report=idl-change-report-devnet.txt
 ```
 
-One run writes two reports, and both are committed with what it generated:
+Commit each run's movement and gap reports with what it generated. Keep report paths separate
+so the second run cannot overwrite the first run's evidence. When adding a devnet package outside
+the existing pattern, update [the report mapping](../.github/report-evidence.reports).
 
-- `idl-change-report.txt` is the movement this run saw. An entry appears once, on the run that
-  first sees a change, because that run also rewrites the records the next one compares with.
-- `idl-change-report-gap.txt` is the standing state, recorded reviews included. It is rendered
+- The movement report named by `--report` records a change only on the first run that sees it.
+  That run also rewrites the records the next one compares with.
+- The corresponding `-gap.txt` file is the standing state, recorded reviews included. It is rendered
   whether or not anything moved, so it is no evidence of movement.
 
 `genSrc.sh` refuses to start (exit 6) while the movement report on disk has entries that HEAD
@@ -49,15 +54,15 @@ monitor fail when the copies differ.
 
 ## Answering a redeploy
 
-A redeploy line that says *review required* is answered in `main_net_programs.json`, not in a
-commit message: `"review": {"deploySlot": N, "verdict": "…"}` on the program. The gap report then
+Answer a redeploy line that says *review required* in the reporting cluster's config with
+`"review": {"deploySlot": N, "verdict": "…"}` on the program. The gap report then
 carries the verdict. After a later deploy it says that the review predates that deploy, until the
 program is reviewed again.
 
 ## Choosing the IDL a client is generated from
 
-The generator picks among a program's on-chain IDL accounts unless its row in
-`main_net_programs.json` says otherwise (`deployed`, `idlURL`, `idlFile`); config-layer.md says how.
+The generator picks among a program's on-chain IDL accounts unless its config row
+says otherwise (`deployed`, `idlURL`, `idlFile`). See config-layer.md for the selection rules.
 What it cannot decide:
 
 - **Which of two on-chain IDLs has the right accounts.** When they disagree on an account list, read
@@ -95,7 +100,7 @@ prove:
 - **Where a pinned repository copy generates the client, a `vcsHead.json` means the branch now serves a
   different document,** so the pin is due a review.
 - **A client can differ from its `idl.json` by configuration.** Only some of those settings are
-  recorded, so read the program's row in `main_net_programs.json` too.
+  recorded, so read the program's row in the corresponding config too.
 
 ## The staged (`next`) client
 
@@ -112,10 +117,10 @@ Before turning it on:
 ## Generated is not the same as published
 
 A client that duplicates a mainnet client, such as `kamino.staging.lend` or
-`phoenix.dev.perpetuals`, is generated for its channel record and left out of the library. That
-takes two entries: `"exportPackages": false` on the program, so that `module-info` does not export
-it, and its package under `unpublished` in the bundle's `build.gradle.kts`, so that the jars leave
-it out. An unexported package is still reachable on the class path, and an exported package missing
+`phoenix.dev.perpetuals`, is generated for its channel record and left out of the library.
+Set `"exportPackages": false` on the program or its config and include the package under
+`unpublished` in the module's `build.gradle.kts`. An unexported package is still reachable
+on the class path, and an exported package missing
 from the jar fails every module-path consumer. `ModuleJarAuditTests`, inside `check`, holds the two
 equal.
 

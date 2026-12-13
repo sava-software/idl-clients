@@ -20,6 +20,7 @@
 !/gradle.properties
 !/gradlew
 !/gradlew.bat
+!/dev_net_programs.json
 !/main_net_programs.json
 !/publish-central.sh
 !/release-please-config.json
@@ -62,6 +63,8 @@
 # the catch-all above would swallow a committed deliverable silently.
 !/idl-change-report.txt
 !/idl-change-report-gap.txt
+!/idl-change-report-devnet.txt
+!/idl-change-report-devnet-gap.txt
 
 # Modules: sources (hand-written and generated), build scripts, docs, the idl.json
 # each generated package was produced from, test fixtures and fuzz seed corpora,

@@ -67,7 +67,15 @@ jobs:
           RPC_URL: ${{ secrets.RPC_URL }}
           IDL_SRC_GEN_WEBHOOK: ${{ secrets.IDL_MONITOR_SLACK_WEBHOOK }}
 
-      - name: Check mainnet clients
+      - name: Generate devnet clients
+        run: |
+          ./idl-src-gen/genSrc.sh --config="../dev_net_programs.json" --rpc=https://api.devnet.solana.com --report=idl-change-report-devnet.txt
+        env:
+          ORG_GRADLE_PROJECT_savaGithubPackagesUsername: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_savaGithubPackagesPassword: ${{ secrets.READ_SAVA_PACKAGES }}
+          IDL_SRC_GEN_WEBHOOK: ${{ secrets.IDL_MONITOR_SLACK_WEBHOOK }}
+
+      - name: Check generated clients
         run: ./gradlew --stacktrace -PjavaVersion=${{ steps.setup.outputs.java-version }} check
         env:
           ORG_GRADLE_PROJECT_savaGithubPackagesUsername: ${{ github.actor }}

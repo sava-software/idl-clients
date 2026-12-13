@@ -14,7 +14,7 @@ Java clients for on-chain Solana programs: building instructions and reading acc
 
 - **Generated source**, under each program's `gen/` package: instruction builders, account and
   type (de)serialization, PDA helpers and error enums. The separate **idl-src-gen** project
-  generates it from each program's IDL, driven by `main_net_programs.json`.
+  generates it from each program's IDL using `main_net_programs.json` and `dev_net_programs.json`.
 - **Hand-written layers** on top, everywhere outside `gen/`: clients, accounts registries, PDA
   helpers and utilities, for what an IDL cannot say (below).
 
@@ -47,15 +47,22 @@ Decide it when a release has gathered enough breaks of this library's own API th
 should read the notes, not counting generated changes that follow the program. The first
 component is the Java version the library targets.
 
-**Release checklist.** Other people consume these releases, so a release pull request is merged
-only after idl-src-gen's `consumer/release-check.sh` passes, and no workflow runs it. From an
-idl-src-gen checkout, with a `certify-generator` run of the generator commit (one run serves
-every consumer): `prepare --generator-run=<that run> --pr=<release pull request>`; `certify`
-with an explicit fuzz budget, which also runs `.github/release-check.tasks`; `confirm`
-immediately before merging; `released` once the tag exists. Its header gives the usage, and each
-refusal says what to do next. Keep the run directory after the merge: its receipts are the
-release's evidence. Uploading a release to Maven Central is
-[docs/RELEASING.md](docs/RELEASING.md).
+**Release checklist.** Merge a release pull request only after idl-src-gen's
+`consumer/release-check.sh` passes. No workflow runs it. From the idl-src-gen checkout, use a
+`certify-generator` run of a revision that supports both configs. Set `generatorRun` to that
+run's absolute path, `runDir` to a new absolute path and `pr` to the release pull request number.
+
+```shell
+consumer/release-check.sh prepare --run-dir="$runDir" --consumer="$(cd ../idl-clients && pwd)" \
+  --generator-run="$generatorRun" --pr="$pr" \
+  --config=main_net_programs.json \
+  --config=dev_net_programs.json --rpc=https://api.devnet.solana.com
+```
+
+Run `certify` with an explicit fuzz budget, including the checks in `.github/release-check.tasks`,
+then `confirm` immediately before merging and `released` once the tag exists. See the script's
+header for usage. Keep the run directory after the merge for its receipts. For Maven Central,
+see [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Never hand-edit generated files
 
@@ -67,11 +74,12 @@ release's evidence. Uploading a release to Maven Central is
 - **`.github/report-evidence.sh` and `.github/hooks/pre-push`**: vendored from idl-src-gen
   ([docs/GENERATION.md](docs/GENERATION.md), "Movement evidence").
 
-Always generate with `--report=idl-change-report.txt`, and commit both reports one run writes
-with the records it moved. A change to a generated `sources.json` hash without a matching change
-to the movement report means the generation was run without retaining its channel-movement
+Always generate mainnet with `--report=idl-change-report.txt` and devnet with
+`--rpc=https://api.devnet.solana.com --report=idl-change-report-devnet.txt`. Commit both reports
+each run writes with the records it moved. A change to a generated `sources.json` hash without
+a matching change to the movement report means the generation was run without retaining its channel-movement
 evidence. Answer a redeploy line that says *review required* with a `"review"`
-verdict in `main_net_programs.json`. [docs/GENERATION.md](docs/GENERATION.md) has the command,
+verdict in the corresponding config. [docs/GENERATION.md](docs/GENERATION.md) has the commands,
 how to choose a client's IDL and read a `sources.json`, staged and unpublished clients,
 adding a Shank program, and return data, which the generator does not read.
 

@@ -1,0 +1,34 @@
+{
+  "basePackage": "software.sava.idl.clients",
+  "baseModuleName": "software.sava.idl.clients",
+  "commons": {
+    "external": true,
+    "module": "software.sava.idl.clients.spl",
+    "package": "software.sava.idl.clients.core.gen"
+  },
+  "genPackageName": "gen",
+  "exportPackages": false,
+  "tabLength": 2,
+  "programs": [
+    {
+      "name": "Token Devnet",
+      "source": "idl-clients-spl",
+      "module": "spl",
+      "package": "spl.devnet.token",
+      "program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "idlType": "codama",
+      "deployed": "metadata",
+      "metadataAuthority": "fndnu15PLXELbLsTqrfbiweBvsBj2o12RoVfkeCCbX2",
+      "ignoreInstructions": [
+        "Batch"
+      ],
+      "additionalPrograms": [
+        {
+          "name": "Associated Token Devnet",
+          "package": "spl.devnet.associated_token",
+          "program": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        }
+      ]
+    }
+  ]
+}

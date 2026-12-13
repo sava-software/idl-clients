@@ -95,8 +95,10 @@ Central only by dispatch.
    the last Central release. Its release pull request waited for the release
    check in `AGENTS.md` ("Release checklist"), and `released` found the tag's
    tree to be the one certified. If either was missed, run the check at the tag
-   before the upload, with `prepare --generator-run=<run> --tag=<tag>`, then
-   `certify` as for a pull request. A tag older than `.github/release-check.tasks`
+   before the upload. In the checklist's `prepare` command, replace `--pr` with
+   `--tag=<tag>`. Omit the devnet config and its `--rpc` for tags that predate
+   `dev_net_programs.json`. Run `certify` as for a pull request.
+   A tag older than `.github/release-check.tasks`
    does not name the module-directive scope check, so run it there too:
    `./gradlew --no-daemon -PdependencyAudit checkModuleDirectivesScope` in the
    run's `consumer` worktree. A refusal stops the upload, and its fix ships in a
