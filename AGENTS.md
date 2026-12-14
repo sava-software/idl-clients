@@ -289,8 +289,7 @@ Adding a fuzz target:
 - Garbage in means a `RuntimeException` out; any other throwable is a finding. On a successful
   parse, assert what must hold across methods: round trip, determinism, length against header.
 - Give it a `seedCorpus` under `src/test/resources/fuzz/<name>/`, with real account dumps where
-  a structured layout is out of a mutator's reach, and say what each seed pins in the
-  `README.md` beside the directory, never inside it. Replay tests are generated.
+  a structured layout is out of a mutator's reach. Replay tests are generated.
 
 ## Conventions
 

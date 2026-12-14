@@ -127,9 +127,8 @@ import java.util.Objects;
 ///    Found by this harness (`Mint`, 657 bytes, `defaultAccountState` state byte 0x31).
 ///
 /// Seeded with the 25-account mainnet corpus under `src/test/resources/token_2022/accounts`,
-/// one seed per account per applicable selector; the corpus README beside
-/// `src/test/resources/fuzz` says what each seed is, and the accounts' provenance lives
-/// beside the accounts themselves in `token_2022/accounts/manifest.json`.
+/// one seed per account per applicable selector; the accounts' provenance lives beside the
+/// accounts themselves in `token_2022/accounts/manifest.json`.
 ///
 /// Deliberately free of Jazzer imports so it compiles with the regular test sources.
 ///

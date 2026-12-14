@@ -44,8 +44,7 @@ import static software.sava.idl.clients.spl.token_2022.gen.Token2022Program.*;
 ///   would report every metadata or confidential-balance record unequal to itself;
 /// - `read(Instruction)` yields the same record as `read(payload, 0)` over those bytes.
 ///
-/// Seeded with the real devnet payloads the Token-2022 tests carry; the corpus README
-/// beside `src/test/resources/fuzz` says which instruction each seed is.
+/// Seeded with the real devnet payloads the Token-2022 tests carry.
 ///
 /// Deliberately free of Jazzer imports so it compiles with the regular test sources.
 ///
@@ -182,12 +181,22 @@ public final class Token2022IxDataFuzz {
   private static final AccountMeta INVOKED_PROGRAM = SolanaAccounts.MAIN_NET.invokedToken2022Program();
   private static final List<AccountMeta> NO_KEYS = List.of();
 
+  private static int selector(final byte[] data) {
+    return (data[0] & 0xFF) % READERS.length;
+  }
+
+  /// What an input decodes to, outside the catch that tolerates a rejection, so a test can hold
+  /// a seed to the instruction it is named for.
+  static SerDe decode(final byte[] data) {
+    return READERS[selector(data)].fromBytes().read(Arrays.copyOfRange(data, 1, data.length), 0);
+  }
+
   public static void fuzzerTestOneInput(final byte[] data) {
     if (data.length < 2) {
       // one selector byte and at least one payload byte; an empty payload reads as null
       return;
     }
-    final int selector = (data[0] & 0xFF) % READERS.length;
+    final int selector = selector(data);
     final var reader = READERS[selector];
     final byte[] payload = Arrays.copyOfRange(data, 1, data.length);
 

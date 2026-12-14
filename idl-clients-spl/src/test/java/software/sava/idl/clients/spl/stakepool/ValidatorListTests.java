@@ -4,6 +4,9 @@ import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.encoding.ByteUtil;
 
+import java.io.IOException;
+import java.util.Objects;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -155,5 +158,29 @@ final class ValidatorListTests {
 
     final var read = ValidatorList.read(data, 0);
     assertEquals(0, read.validators().length);
+  }
+
+  /// The `validatorList` fuzz seeds, each read for the list it is named for. The harness skips,
+  /// without reading it, a seed whose in-band count is past what its bytes back.
+  @Test
+  void fuzzSeedsHoldTheListsTheyAreNamedFor() throws IOException {
+    assertEquals(0, fuzzSeed("empty").validators().length);
+
+    final var head = fuzzSeed("jito-head-32");
+    assertEquals(10_000, head.maxValidators());
+    assertEquals(32, head.validators().length);
+
+    final var spread = fuzzSeed("status-spread").validators();
+    assertEquals(StakeStatus.values().length, spread.length);
+    for (final var status : StakeStatus.values()) {
+      assertEquals(status, spread[status.ordinal()].podStakeStatus());
+    }
+  }
+
+  private static ValidatorList fuzzSeed(final String name) throws IOException {
+    try (final var in = Objects.requireNonNull(
+        ValidatorListTests.class.getResourceAsStream("/fuzz/validatorList/" + name), name)) {
+      return ValidatorList.read(in.readAllBytes(), 0);
+    }
   }
 }

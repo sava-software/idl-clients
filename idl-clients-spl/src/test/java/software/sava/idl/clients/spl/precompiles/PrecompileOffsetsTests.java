@@ -2,7 +2,9 @@ package software.sava.idl.clients.spl.precompiles;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.util.List;
+import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static software.sava.core.encoding.ByteUtil.putInt16LE;
@@ -201,6 +203,22 @@ final class PrecompileOffsetsTests {
     final byte[] data = new byte[ED25519_DATA_HEADER_LEN + (255 * ED25519_OFFSETS_LEN)];
     data[0] = (byte) 0xFF;
     assertEquals(255, Ed25519Offsets.parseOffsets(data, 0).length);
+  }
+
+  /// The `count-255-truncated` fuzz seed: a count of 255 over data too short for any parser's
+  /// 255 records. Each parser refuses it rather than answer with the records that fit.
+  @Test
+  void aCountTheDataCannotHoldIsRejected() throws IOException {
+    final byte[] seed;
+    try (final var in = Objects.requireNonNull(
+        PrecompileOffsetsTests.class.getResourceAsStream("/fuzz/precompileOffsets/count-255-truncated"))) {
+      seed = in.readAllBytes();
+    }
+    assertEquals(255, seed[0] & 0xFF);
+    assertTrue(seed.length < SECP256K1_DATA_HEADER_LEN + (255 * SECP256K1_OFFSETS_LEN));
+    assertThrows(RuntimeException.class, () -> Ed25519Offsets.parseOffsets(seed, 0));
+    assertThrows(RuntimeException.class, () -> Secp256k1Offsets.parseOffsets(seed, 0));
+    assertThrows(RuntimeException.class, () -> Secp256r1Offsets.parseOffsets(seed, 0));
   }
 
   // ---------------------------------------------------------------------------

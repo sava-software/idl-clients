@@ -6,6 +6,7 @@ import software.sava.core.accounts.meta.AccountMeta;
 import software.sava.core.tx.Instruction;
 import software.sava.idl.clients.jupiter.swap.gen.JupiterProgram;
 import software.sava.idl.clients.jupiter.swap.gen.types.RoutePlanStepV2;
+import software.sava.idl.clients.jupiter.swap.gen.types.Swap;
 import software.sava.idl.clients.jupiter.swap.rest.response.JupiterQuote;
 import software.sava.idl.clients.jupiter.swap.rest.response.JupiterSwapIx;
 
@@ -164,6 +165,9 @@ final class RouteV2DataTests {
   @Test
   void fuzzHarnessRejectsAnInvalidDefiTunaOptionTag() throws IOException {
     final byte[] seed = routeV2FuzzSeed("invalid-defi-tuna-option-tag");
+    final var rejected = assertThrows(RuntimeException.class,
+        () -> RouteV2Data.readData(RouteV2DataFuzz.instructionData(seed), 0));
+    assertTrue(rejected.getMessage().startsWith("Invalid presence tag 223"), rejected.getMessage());
     assertDoesNotThrow(() -> RouteV2DataFuzz.fuzzerTestOneInput(seed));
   }
 
@@ -173,6 +177,8 @@ final class RouteV2DataTests {
   @Test
   void fuzzHarnessRejectsAnUnknownBisonFiPredictSide() throws IOException {
     final byte[] seed = routeV2FuzzSeed("unknown-bison-fi-predict-side");
+    final var route = RouteV2Data.readData(RouteV2DataFuzz.instructionData(seed), 0);
+    assertNull(((Swap.BisonFiPredict) route.routePlan()[0].swap()).side());
     assertDoesNotThrow(() -> RouteV2DataFuzz.fuzzerTestOneInput(seed));
   }
 
@@ -181,7 +187,42 @@ final class RouteV2DataTests {
   @Test
   void fuzzHarnessRejectsAnUnknownWhaleStreetV2Side() throws IOException {
     final byte[] seed = routeV2FuzzSeed("unknown-whale-street-v2-side");
+    final var route = RouteV2Data.readData(RouteV2DataFuzz.instructionData(seed), 0);
+    assertNull(((Swap.WhaleStreetV2) route.routePlan()[0].swap()).side());
     assertDoesNotThrow(() -> RouteV2DataFuzz.fuzzerTestOneInput(seed));
+  }
+
+  /// The fuzz seeds that carry a route plan. A `Swap` ordinal that moved would read them as
+  /// another venue or not at all, and the harness tolerates a rejection.
+  @Test
+  void seededRoutePlansDecodeAsTheirVenues() throws IOException {
+    assertSeedRoute("single-step-unit-swap", 497_500_000L, 60_013_870_962L, 1500, 0,
+        new RoutePlanStepV2(Swap.PumpSwapBuyV3.INSTANCE, 10_000, 0, 1));
+    assertSeedRoute("single-step-parameterized-swap", 228_018_821L, 16_918_515L, 500, 35,
+        new RoutePlanStepV2(new Swap.Riptide(true), 10_000, 0, 1));
+    assertSeedRoute("shared-accounts-route", 400_000_000L, 5_372_235_336L, 0, 0,
+        new RoutePlanStepV2(new Swap.GoonFiV3(true), 10_000, 0, 1));
+    assertSeedRoute("two-step-split-plan", 596_080_176_754L, 47_453_017L, 500, 50,
+        new RoutePlanStepV2(Swap.PumpSwapSellV3WithCashbackClaim.INSTANCE, 5_000, 0, 1),
+        new RoutePlanStepV2(Swap.PumpSwapBuyV3.INSTANCE, 5_000, 1, 2));
+
+    final byte[] shared = RouteV2DataFuzz.instructionData(routeV2FuzzSeed("shared-accounts-route"));
+    assertEquals(7, JupiterProgram.SharedAccountsRouteV2IxData.read(shared, 0).id());
+  }
+
+  private static void assertSeedRoute(final String name,
+                                      final long inAmount,
+                                      final long quotedOutAmount,
+                                      final int slippageBps,
+                                      final int platformFeeBps,
+                                      final RoutePlanStepV2... routePlan) throws IOException {
+    final var route = RouteV2Data.readData(RouteV2DataFuzz.instructionData(routeV2FuzzSeed(name)), 0);
+    assertEquals(inAmount, route.inAmount(), name);
+    assertEquals(quotedOutAmount, route.quotedOutAmount(), name);
+    assertEquals(slippageBps, route.slippageBps(), name);
+    assertEquals(platformFeeBps, route.platformFeeBps(), name);
+    assertEquals(0, route.positiveSlippageBps(), name);
+    assertArrayEquals(routePlan, route.routePlan(), name);
   }
 
   private static byte[] routeV2FuzzSeed(final String name) throws IOException {

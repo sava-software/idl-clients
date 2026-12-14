@@ -28,15 +28,26 @@ import static software.sava.idl.clients.jupiter.swap.gen.JupiterProgram.SHARED_A
 /// Run with `./gradlew :idl-clients-bundle:fuzzRouteV2 [-PmaxFuzzTime=<seconds>]`.
 public final class RouteV2DataFuzz {
 
+  private static boolean shared(final byte[] data) {
+    return (data[0] & 1) == 1;
+  }
+
+  /// The instruction data an input stands for: the discriminator its first byte selects, then
+  /// the rest of the input. Tests read a seed through it, outside the catch below.
+  static byte[] instructionData(final byte[] data) {
+    final var discriminator = shared(data) ? SHARED_ACCOUNTS_ROUTE_V_2_DISCRIMINATOR : ROUTE_V_2_DISCRIMINATOR;
+    final byte[] ix = new byte[discriminator.length() + data.length - 1];
+    discriminator.write(ix, 0);
+    System.arraycopy(data, 1, ix, discriminator.length(), data.length - 1);
+    return ix;
+  }
+
   public static void fuzzerTestOneInput(final byte[] data) {
     if (data.length == 0) {
       return;
     }
-    final boolean shared = (data[0] & 1) == 1;
-    final var discriminator = shared ? SHARED_ACCOUNTS_ROUTE_V_2_DISCRIMINATOR : ROUTE_V_2_DISCRIMINATOR;
-    final byte[] ix = new byte[discriminator.length() + data.length - 1];
-    discriminator.write(ix, 0);
-    System.arraycopy(data, 1, ix, discriminator.length(), data.length - 1);
+    final boolean shared = shared(data);
+    final byte[] ix = instructionData(data);
 
     final RouteV2Data route;
     try {
