@@ -47,15 +47,17 @@ final class JupiterResponseFuzzSeedTests {
     assertThrows(ArithmeticException.class, () -> JupiterSwapOrder.parse(JsonIterator.parse(body)));
   }
 
-  /// One request object for both request parsers: each reads its own endpoint's keys and
-  /// skips the ones only the other endpoint takes.
+  /// One request object for both request parsers: each reads its own endpoint's keys, skips
+  /// the ones only the other endpoint takes, and has every parameter its query requires.
   @Test
-  void theSharedRequestSeedIsAcceptedByBothRequestParsers() {
+  void theSharedRequestSeedSerializesForBothEndpoints() {
     final byte[] seed = seed("12-swap-requests");
     assertEquals(12, seed[0]);
     final byte[] body = Arrays.copyOfRange(seed, 1, seed.length);
-    assertEquals(40, JupiterSwapBuildRequest.parseRequest(JsonIterator.parse(body)).maxAccounts());
-    assertEquals(50, JupiterSwapOrderRequest.parseRequest(JsonIterator.parse(body)).referralFee());
+    final String build = JupiterSwapBuildRequest.parseRequest(JsonIterator.parse(body)).serialize();
+    assertTrue(build.contains("&maxAccounts=40"), build);
+    final String order = JupiterSwapOrderRequest.parseRequest(JsonIterator.parse(body)).serialize();
+    assertTrue(order.contains("&referralFee=50"), order);
   }
 
   private static void assertFixtureSeed(final String name, final int selector, final String fixture) {
