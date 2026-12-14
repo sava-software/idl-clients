@@ -156,9 +156,9 @@ IDL does carry the encoding, but can model it wrongly, so the rule holds for it 
 
 Resolving dependencies needs GitHub Packages credentials ([README.md](README.md), "Build").
 
-Every artifact Gradle resolves is verified against `gradle/verification-metadata.xml`. The rules
-and the update procedure are sava-build's README, "Verifying sava artifacts". What this
-repository adds:
+Every artifact Gradle resolves, a sources jar aside, is verified against
+`gradle/verification-metadata.xml`. The rules and the update procedure are sava-build's README,
+"Verifying sava artifacts". What this repository adds:
 
 - A dependency change or a policy edit owes two runs, both without the configuration cache,
   because a reused entry resolves nothing and so verifies nothing. Only the second resolves the
@@ -180,8 +180,7 @@ repository adds:
   which never gets a rule.
 - No IDE sync is owed after a policy change or a wrapper bump, and a session never asks for one.
   The end of the README's "Adopting and updating" says which changes a session reports because
-  only the IDE's sync exercises them; an unsigned module's pin that moves without its sources
-  jar's is one.
+  only the IDE's sync exercises them.
 
 `tools/` holds scripts that need something outside the repository, such as a program's checkout.
 A check that does not is a test. None is wired into Gradle or CI
