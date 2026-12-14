@@ -24,9 +24,9 @@ Modules:
 - `idl-clients-bundle/`: third-party programs, and REST clients for off-chain services such as
   Jupiter's swap, price and token APIs.
 
-User documentation is the hosted docs repository (`../docs`, sava.software:
-`libraries/idl-clients.mdx`). A change to public behaviour or API updates its page there in the
-same task, as a commit in that checkout.
+For changes to the public API or behaviour of core Solana functionality, update
+`libraries/idl-clients.mdx` in the hosted docs repository (`../docs`, sava.software) and commit
+there in the same task. Keep third-party program details off that page (Jim, 2026-12-14).
 
 ## Commit messages and releases
 
@@ -69,6 +69,10 @@ header for usage. Keep the run directory after the merge for its receipts. For M
 see [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Never hand-edit generated files
+
+Never patch an IDL or splice versions together, even with a script. When pinning a published
+IDL with `idlFile`, keep the entire document byte for byte. Defer unsupported changes until
+the program owner publishes a corrected IDL (Jim, 2026-12-14).
 
 - **`gen/`**: a wrong client is fixed in idl-src-gen, then regenerated.
 - **`idls/`**: the managed stores are idl-src-gen's to write. `idls/spl_stake_pool.json` is
