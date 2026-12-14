@@ -32,6 +32,9 @@ import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpsertEscrowReques
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.WithdrawFundsInstruction;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.WithdrawSpotParams;
 
+/// Ellipsis Labs publishes no source for the Phoenix programs this client calls:
+/// `Ellipsis-Labs/rise-public` is their SDK, and `Ellipsis-Labs/phoenix-v1` is the earlier spot
+/// order book, a different program and no reference for them.
 public interface PhoenixClient {
 
   static PhoenixClient createClient(final SolanaAccounts solanaAccounts, final PhoenixAccounts accounts) {

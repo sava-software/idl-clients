@@ -24,6 +24,10 @@ Modules:
 - `idl-clients-bundle/`: third-party programs, and REST clients for off-chain services such as
   Jupiter's swap, price and token APIs.
 
+User documentation is the hosted docs repository (`../docs`, sava.software:
+`libraries/idl-clients.mdx`). A change to public behaviour or API updates its page there in the
+same task, as a commit in that checkout.
+
 ## Commit messages and releases
 
 Conventional commits, written for **users of this library**: what changed for a caller and why,
