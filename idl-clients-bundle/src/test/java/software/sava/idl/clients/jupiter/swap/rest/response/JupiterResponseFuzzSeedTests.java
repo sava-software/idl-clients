@@ -8,6 +8,7 @@ import systems.comodal.jsoniter.JsonIterator;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -54,10 +55,10 @@ final class JupiterResponseFuzzSeedTests {
     final byte[] seed = seed("12-swap-requests");
     assertEquals(12, seed[0]);
     final byte[] body = Arrays.copyOfRange(seed, 1, seed.length);
-    final String build = JupiterSwapBuildRequest.parseRequest(JsonIterator.parse(body)).serialize();
-    assertTrue(build.contains("&maxAccounts=40"), build);
-    final String order = JupiterSwapOrderRequest.parseRequest(JsonIterator.parse(body)).serialize();
-    assertTrue(order.contains("&referralFee=50"), order);
+    final var build = List.of(JupiterSwapBuildRequest.parseRequest(JsonIterator.parse(body)).serialize().split("&"));
+    assertTrue(build.contains("maxAccounts=40"), build.toString());
+    final var order = List.of(JupiterSwapOrderRequest.parseRequest(JsonIterator.parse(body)).serialize().split("&"));
+    assertTrue(order.contains("referralFee=50"), order.toString());
   }
 
   private static void assertFixtureSeed(final String name, final int selector, final String fixture) {
