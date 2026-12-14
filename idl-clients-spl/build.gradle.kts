@@ -172,7 +172,7 @@ hardening {
     // a u8 count (max 255) with 11/14-byte records: 2 + 255*14 ~= 3.5KB covers every
     // record; the whole space is reachable from scratch, so the corpus is a place
     // for findings to land rather than a bootstrap
-    maxLen = 256
+    maxLen = 4096
     seedCorpus = layout.projectDirectory.dir("src/test/resources/fuzz/precompileOffsets")
   }
   fuzz.register("token2022IxData") {
