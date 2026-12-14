@@ -34,7 +34,7 @@ public sealed interface EternalError extends ProgramError permits
     EternalError.MarketInvalidAssetId,
     EternalError.MarketInvalidTraderPosition,
     EternalError.MarketInvalidPositionDirection,
-    EternalError.MarketNoPositionToSettle,
+    EternalError.MarketInvalidSettleAmount,
     EternalError.MarketFinalizedMarkPriceNotSet,
     EternalError.MarketTraderUnderwaterAfterSettlement,
     EternalError.MarketUnknownAssetSymbol,
@@ -88,6 +88,7 @@ public sealed interface EternalError extends ProgramError permits
     EternalError.TraderViewSourceConflict,
     EternalError.TraderActivityStateInconsistent,
     EternalError.TraderNotSelected,
+    EternalError.TraderNotReduceOnly,
     EternalError.MarginInsufficient,
     EternalError.MarginInvalidStateChange,
     EternalError.MarginInvalidPartialPositionSize,
@@ -170,6 +171,7 @@ public sealed interface EternalError extends ProgramError permits
     EternalError.LiquidationNoTransferFeeTier,
     EternalError.LiquidationDepositBelowMinimum,
     EternalError.LiquidationDepositAboveCeiling,
+    EternalError.LiquidationPartialTransferNotAllowed,
     EternalError.ClosePositionsAtLossTraderNotHighRisk,
     EternalError.ClosePositionsAtLossTraderUnderwater,
     EternalError.ClosePositionsInProfitTraderUnderwater,
@@ -278,7 +280,7 @@ public sealed interface EternalError extends ProgramError permits
       case 8450 -> MarketInvalidAssetId.INSTANCE;
       case 8451 -> MarketInvalidTraderPosition.INSTANCE;
       case 8452 -> MarketInvalidPositionDirection.INSTANCE;
-      case 8453 -> MarketNoPositionToSettle.INSTANCE;
+      case 8453 -> MarketInvalidSettleAmount.INSTANCE;
       case 8454 -> MarketFinalizedMarkPriceNotSet.INSTANCE;
       case 8456 -> MarketTraderUnderwaterAfterSettlement.INSTANCE;
       case 8457 -> MarketUnknownAssetSymbol.INSTANCE;
@@ -332,6 +334,7 @@ public sealed interface EternalError extends ProgramError permits
       case 16415 -> TraderViewSourceConflict.INSTANCE;
       case 16416 -> TraderActivityStateInconsistent.INSTANCE;
       case 16417 -> TraderNotSelected.INSTANCE;
+      case 16418 -> TraderNotReduceOnly.INSTANCE;
       case 20481 -> MarginInsufficient.INSTANCE;
       case 20482 -> MarginInvalidStateChange.INSTANCE;
       case 20483 -> MarginInvalidPartialPositionSize.INSTANCE;
@@ -414,6 +417,7 @@ public sealed interface EternalError extends ProgramError permits
       case 28940 -> LiquidationNoTransferFeeTier.INSTANCE;
       case 28941 -> LiquidationDepositBelowMinimum.INSTANCE;
       case 28942 -> LiquidationDepositAboveCeiling.INSTANCE;
+      case 28943 -> LiquidationPartialTransferNotAllowed.INSTANCE;
       case 29185 -> ClosePositionsAtLossTraderNotHighRisk.INSTANCE;
       case 29186 -> ClosePositionsAtLossTraderUnderwater.INSTANCE;
       case 29187 -> ClosePositionsInProfitTraderUnderwater.INSTANCE;
@@ -703,10 +707,10 @@ public sealed interface EternalError extends ProgramError permits
     );
   }
 
-  record MarketNoPositionToSettle(int code, String msg) implements EternalError {
+  record MarketInvalidSettleAmount(int code, String msg) implements EternalError {
 
-    public static final MarketNoPositionToSettle INSTANCE = new MarketNoPositionToSettle(
-        8453, "No position to settle"
+    public static final MarketInvalidSettleAmount INSTANCE = new MarketInvalidSettleAmount(
+        8453, "Settle amount is zero or exceeds the long or short position"
     );
   }
 
@@ -1078,6 +1082,13 @@ public sealed interface EternalError extends ProgramError permits
 
     public static final TraderNotSelected INSTANCE = new TraderNotSelected(
         16417, "Trader is not the selected trader account"
+    );
+  }
+
+  record TraderNotReduceOnly(int code, String msg) implements EternalError {
+
+    public static final TraderNotReduceOnly INSTANCE = new TraderNotReduceOnly(
+        16418, "Trader is not in reduce-only mode"
     );
   }
 
@@ -1652,6 +1663,13 @@ public sealed interface EternalError extends ProgramError permits
 
     public static final LiquidationDepositAboveCeiling INSTANCE = new LiquidationDepositAboveCeiling(
         28942, "Liquidator deposit exceeds the permitted liquidation ceiling"
+    );
+  }
+
+  record LiquidationPartialTransferNotAllowed(int code, String msg) implements EternalError {
+
+    public static final LiquidationPartialTransferNotAllowed INSTANCE = new LiquidationPartialTransferNotAllowed(
+        28943, "Only the backstop authority may transfer part of the position in market <asset_id>"
     );
   }
 

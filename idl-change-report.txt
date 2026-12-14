@@ -7,8 +7,22 @@ nobody took. The standing disagreements live beside this file, at its name with 
 before the extension. Ordered by program and channel, and carrying no timestamp, so
 consecutive runs are worth diffing against each other.
 
-== Movement (2) ==
+== Movement (4) ==
 
-Token: the metadata IDL at FgsH6dRAER4htJGQFvBDw6x6rBvx4yCsWBwwh3zhdpzL appeared since the last generation
+Phoenix Perpetuals: the metadata IDL at H6r3zQwpMdsuSgoCFm39WjP6F9sMNyxwe3F3F9PhbqkQ moved since the last generation, bf8a7986534f4ac2e78743002b2944fd139e21a7e7f0632dc7644a37ec3b4ec6 -> adc9b3141c5c2b929bd121ea41573e40dda4c82346111de5d35a8023e79536c5: instructions +2 ~1, types +1 ~1, errors +3 -1
+  instructions added (2): CancelExcessReduceOnly, ForceCancelReduceOnlyTrader
+  instructions changed (1): SettleClosedMarketPosition
+  types added (1): SettleClosedMarketPositionParams
+  types changed (1): OrderModificationReason
+  errors added (3): LiquidationPartialTransferNotAllowed, MarketInvalidSettleAmount, TraderNotReduceOnly
+  errors removed (1): MarketNoPositionToSettle
 
-Token: the vcs IDL at https://raw.githubusercontent.com/solana-program/token/refs/heads/main/idl.json moved since the last generation, ce401c7ffa66b424bc6568dff5cc49adfb20db1ac486c91f756b6327218bbf74 -> 3be3c968e79498af4567ba1ae9b2afd6454b8bc061bf55aad459c5747bad92ad: no member or metadata difference
+Phoenix Perpetuals: the program was redeployed at slot 481431678, up from 476706611; the stored program image changed: 3544896 payload bytes, was 3624048; already reviewed at this slot: The finalized image read at slot 481542341 (3,544,896 bytes, SHA-256 242c03a9f92198775db1a0a866e84f71ab1f85364faca57636a6a070ade24e89) has exactly the 131 instruction keys in the metadata published at slot 481489853. Only CancelExcessReduceOnly and ForceCancelReduceOnlyTrader were added since the hash-verified 476706611 image. In LiteSVM with finalized SOL accounts from slot 481542846 both calls built from the new metadata succeeded, the latter after the risk authority disabled risk increases with SetTraderCapability. Without that change it returned TraderNotReduceOnly (16418). The settlement amount in the published IDL did not limit settlement in the following replays. With SOL closed locally at 5655 ticks and opposite positions of 1517 and 10 or 17 lots, SettleClosedMarketPosition settled the full 10 or 17 lots on both images. Appending a u64 of 0, 1 or 4886718345 to the eight-byte call left post-state and compute use identical within each fixture on each image. The current image contains MarketNoPositionToSettle and 'No position to settle'. Of 243 published error names only MarketInvalidSettleAmount (8453) and LiquidationPartialTransferNotAllowed (28943) are absent, along with their messages. Neither error was triggered. Generate from the on-chain metadata as published. Do not rely on the amount to cap settlement or on the new name for 8453 at this deployment.
+
+Token 2022: the metadata IDL at CU6X9kAB4MZGUQA6zU4ip2bKPoWvXuVjY8RMmoZ5qzfb appeared since the last generation
+
+Token 2022: the vcs IDL at https://raw.githubusercontent.com/solana-program/token-2022/refs/heads/main/idl.json moved since the last generation, e4e31d9857926234e92bbc893e50fe4ba3c06ca3cea19ffbc258bf6f7a1d815c -> 0e8221c9bd5877002237b18f8d7d68dd79195580fd0e804ee48552181da9ddce: additionalPrograms ~1, additionalPrograms.associatedToken.instructions +1 ~1, additionalPrograms.associatedToken.types +1
+  additionalPrograms changed (1): associatedToken
+  additionalPrograms.associatedToken.instructions added (1): createAssociatedTokenWithArgs
+  additionalPrograms.associatedToken.instructions changed (1): recoverNestedAssociatedToken
+  additionalPrograms.associatedToken.types added (1): createMode

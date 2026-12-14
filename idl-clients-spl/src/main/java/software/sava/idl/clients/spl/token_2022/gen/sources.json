@@ -1,17 +1,24 @@
 {
   "program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
-  "deployed": "vcs",
+  "deployed": "metadata",
   "lastDeploySlot": 460497271,
   "programDataState": "upgradeable",
   "programDataStateSlot": 440077852,
   "programDataPayloadSha256": "15a2e615a42e20f31714bbaaee43002ae6f1cda2e8d7118243117ab3c1342e2d",
   "programDataPayloadLength": 1382016,
   "channels": {
-    "vcs": {
-      "origin": "https://raw.githubusercontent.com/solana-program/token-2022/refs/heads/main/idl.json",
+    "metadata": {
+      "origin": "CU6X9kAB4MZGUQA6zU4ip2bKPoWvXuVjY8RMmoZ5qzfb",
       "hash": "e4e31d9857926234e92bbc893e50fe4ba3c06ca3cea19ffbc258bf6f7a1d815c",
       "matchesDeployed": true,
       "verbatim": "idl.json"
+    },
+    "vcs": {
+      "origin": "https://raw.githubusercontent.com/solana-program/token-2022/refs/heads/main/idl.json",
+      "hash": "0e8221c9bd5877002237b18f8d7d68dd79195580fd0e804ee48552181da9ddce",
+      "matchesDeployed": false,
+      "file": "vcs.json",
+      "verbatim": "vcs.json"
     }
   }
 }

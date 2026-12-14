@@ -498,8 +498,8 @@
       "idlAccountProgramOwner": "ProgM6JCCvbYkfKqJYHePx4xxSUSqJp7rh8Lyv7nk7S",
       "idlType": "anchor",
       "review": {
-        "deploySlot": 476706611,
-        "verdict": "The finalized image at slot 476710049 (3,624,048 bytes, SHA-256 de072ffb995179fc20629f9eed1537ae43e02521edc0cba3d4c724d2409f4698) dispatches the same 129 keys as the image reviewed at slot 471017960: the metadata IDL's 125 instructions plus WithdrawSpotWithFee, UpdateGlobalLiquidationFee, UpdatePerpLiquidationFee and UpdatePerpLiquidationMarginTolerance, the table read at file offset 77304 between 'Instruction data missing Phoenix discriminator' and the next string. No IDL channel moved; the metadata IDL was last written at slot 467804633. Reviewed at the dispatch level only: the previous image was not rebuilt, so no binary diff was made, and no post-deploy traffic was sampled, so event, account-layout and behaviour changes are unverified. The LiquidationWithFee (MarketEvent tag 76) decoding gap recorded at slot 471017960 is still open in the client. Program source is unavailable."
+        "deploySlot": 481431678,
+        "verdict": "The finalized image read at slot 481542341 (3,544,896 bytes, SHA-256 242c03a9f92198775db1a0a866e84f71ab1f85364faca57636a6a070ade24e89) has exactly the 131 instruction keys in the metadata published at slot 481489853. Only CancelExcessReduceOnly and ForceCancelReduceOnlyTrader were added since the hash-verified 476706611 image. In LiteSVM with finalized SOL accounts from slot 481542846 both calls built from the new metadata succeeded, the latter after the risk authority disabled risk increases with SetTraderCapability. Without that change it returned TraderNotReduceOnly (16418). The settlement amount in the published IDL did not limit settlement in the following replays. With SOL closed locally at 5655 ticks and opposite positions of 1517 and 10 or 17 lots, SettleClosedMarketPosition settled the full 10 or 17 lots on both images. Appending a u64 of 0, 1 or 4886718345 to the eight-byte call left post-state and compute use identical within each fixture on each image. The current image contains MarketNoPositionToSettle and 'No position to settle'. Of 243 published error names only MarketInvalidSettleAmount (8453) and LiquidationPartialTransferNotAllowed (28943) are absent, along with their messages. Neither error was triggered. Generate from the on-chain metadata as published. Do not rely on the amount to cap settlement or on the new name for 8453 at this deployment."
       }
     },
     {
@@ -691,7 +691,11 @@
       "package": "spl.token_2022",
       "program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
       "idlType": "codama",
-      "idlURL": "https://raw.githubusercontent.com/solana-program/token-2022/refs/heads/main/idl.json",
+      "deployed": "metadata",
+      "metadataAuthority": "fndnu15PLXELbLsTqrfbiweBvsBj2o12RoVfkeCCbX2",
+      "vcs": {
+        "url": "https://raw.githubusercontent.com/solana-program/token-2022/refs/heads/main/idl.json"
+      },
       "ignoreInstructions": [
         "batch"
       ]

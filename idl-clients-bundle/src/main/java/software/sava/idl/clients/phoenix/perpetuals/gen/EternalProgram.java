@@ -56,6 +56,7 @@ import software.sava.idl.clients.phoenix.perpetuals.gen.types.RevokePermissionPa
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.SetPermissionInstruction;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.SetSpotAssetPriceInstruction;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.SetTraderCapOverrideInstruction;
+import software.sava.idl.clients.phoenix.perpetuals.gen.types.SettleClosedMarketPositionParams;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.SwapNativeInstruction;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.SwapSpotWithSolInstruction;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.SwapSpotWithSpotInstruction;
@@ -4449,6 +4450,89 @@ public final class EternalProgram {
     }
   }
 
+  public static final Discriminator CANCEL_EXCESS_REDUCE_ONLY_DISCRIMINATOR = toDiscriminator(197, 95, 51, 128, 152, 103, 227, 233);
+
+  /// Permissionless cancellation of reduce-only parents with attached conditionals, followed by reduction of aggregate reduce-only quantities to the current opposing position, least aggressive first.
+  ///
+  /// @param phoenixProgramKey Phoenix Eternal program id; logged to assert the correct executable is invoked.
+  /// @param phoenixLogAuthorityKey Phoenix log authority PDA used for emitting on-chain market events.
+  /// @param globalConfigurationKey Global configuration PDA that stores mutable exchange-wide configuration.
+  /// @param signerKey Any signer; the crank is permissionless.
+  /// @param traderAccountKey Trader account PDA that holds position and order state.
+  /// @param perpAssetMapKey Perp asset map account used for risk and market metadata validation.
+  /// @param globalTraderIndexKey Global trader index header account; trailing arena accounts may follow in the transaction.
+  /// @param activeTraderBufferKey Active trader buffer header account; trailing arena accounts may follow in the transaction.
+  /// @param orderbookKey Market orderbook account that stores resting liquidity.
+  /// @param splinesKey Spline collection account for this market.
+  public static List<AccountMeta> cancelExcessReduceOnlyKeys(final PublicKey phoenixProgramKey,
+                                                             final PublicKey phoenixLogAuthorityKey,
+                                                             final PublicKey globalConfigurationKey,
+                                                             final PublicKey signerKey,
+                                                             final PublicKey traderAccountKey,
+                                                             final PublicKey perpAssetMapKey,
+                                                             final PublicKey globalTraderIndexKey,
+                                                             final PublicKey activeTraderBufferKey,
+                                                             final PublicKey orderbookKey,
+                                                             final PublicKey splinesKey) {
+    return List.of(
+      createRead(phoenixProgramKey),
+      createRead(phoenixLogAuthorityKey),
+      createWrite(globalConfigurationKey),
+      createReadOnlySigner(signerKey),
+      createWrite(traderAccountKey),
+      createWrite(perpAssetMapKey),
+      createWrite(globalTraderIndexKey),
+      createWrite(activeTraderBufferKey),
+      createWrite(orderbookKey),
+      createWrite(splinesKey)
+    );
+  }
+
+  /// Permissionless cancellation of reduce-only parents with attached conditionals, followed by reduction of aggregate reduce-only quantities to the current opposing position, least aggressive first.
+  ///
+  /// @param phoenixProgramKey Phoenix Eternal program id; logged to assert the correct executable is invoked.
+  /// @param phoenixLogAuthorityKey Phoenix log authority PDA used for emitting on-chain market events.
+  /// @param globalConfigurationKey Global configuration PDA that stores mutable exchange-wide configuration.
+  /// @param signerKey Any signer; the crank is permissionless.
+  /// @param traderAccountKey Trader account PDA that holds position and order state.
+  /// @param perpAssetMapKey Perp asset map account used for risk and market metadata validation.
+  /// @param globalTraderIndexKey Global trader index header account; trailing arena accounts may follow in the transaction.
+  /// @param activeTraderBufferKey Active trader buffer header account; trailing arena accounts may follow in the transaction.
+  /// @param orderbookKey Market orderbook account that stores resting liquidity.
+  /// @param splinesKey Spline collection account for this market.
+  public static Instruction cancelExcessReduceOnly(final AccountMeta invokedEternalProgramMeta,
+                                                   final PublicKey phoenixProgramKey,
+                                                   final PublicKey phoenixLogAuthorityKey,
+                                                   final PublicKey globalConfigurationKey,
+                                                   final PublicKey signerKey,
+                                                   final PublicKey traderAccountKey,
+                                                   final PublicKey perpAssetMapKey,
+                                                   final PublicKey globalTraderIndexKey,
+                                                   final PublicKey activeTraderBufferKey,
+                                                   final PublicKey orderbookKey,
+                                                   final PublicKey splinesKey) {
+    final var keys = cancelExcessReduceOnlyKeys(
+      phoenixProgramKey,
+      phoenixLogAuthorityKey,
+      globalConfigurationKey,
+      signerKey,
+      traderAccountKey,
+      perpAssetMapKey,
+      globalTraderIndexKey,
+      activeTraderBufferKey,
+      orderbookKey,
+      splinesKey
+    );
+    return cancelExcessReduceOnly(invokedEternalProgramMeta, keys);
+  }
+
+  /// Permissionless cancellation of reduce-only parents with attached conditionals, followed by reduction of aggregate reduce-only quantities to the current opposing position, least aggressive first.
+  ///
+  public static Instruction cancelExcessReduceOnly(final AccountMeta invokedEternalProgramMeta,
+                                                   final List<AccountMeta> keys) {
+    return Instruction.createInstruction(invokedEternalProgramMeta, keys, CANCEL_EXCESS_REDUCE_ONLY_DISCRIMINATOR);
+  }
+
   public static final Discriminator CREATE_CONDITIONAL_ORDERS_ACCOUNT_DISCRIMINATOR = toDiscriminator(201, 6, 112, 61, 231, 15, 57, 248);
 
   /// Allocates the trader's conditional-orders PDA so further conditional-order placements can store entries.
@@ -5491,6 +5575,95 @@ public final class EternalProgram {
   public static Instruction marketClosedForceCancelAll(final AccountMeta invokedEternalProgramMeta,
                                                        final List<AccountMeta> keys) {
     return Instruction.createInstruction(invokedEternalProgramMeta, keys, MARKET_CLOSED_FORCE_CANCEL_ALL_DISCRIMINATOR);
+  }
+
+  public static final Discriminator FORCE_CANCEL_REDUCE_ONLY_TRADER_DISCRIMINATOR = toDiscriminator(168, 98, 164, 150, 153, 71, 105, 109);
+
+  /// Cancels every resting order of a trader in reduce-only mode on one market and voids its stop losses there. The trader must already be in reduce-only mode, so it can follow SetTraderCapability in the same transaction.
+  ///
+  /// @param phoenixProgramKey Phoenix Eternal program id; logged to assert the correct executable is invoked.
+  /// @param phoenixLogAuthorityKey Phoenix log authority PDA used for emitting on-chain market events.
+  /// @param globalConfigurationKey Global configuration PDA used to validate exchange-wide account relationships.
+  /// @param authorityKey Risk authority or trader-management delegate.
+  /// @param maybePermissionAccountKey Permission account used for delegated authority validation.
+  /// @param traderAccountKey Trader account PDA that holds position and order state.
+  /// @param perpAssetMapKey Perp asset map account used for risk and market metadata validation.
+  /// @param globalTraderIndexKey Global trader index header account; trailing arena accounts may follow in the transaction.
+  /// @param activeTraderBufferKey Active trader buffer header account; trailing arena accounts may follow in the transaction.
+  /// @param orderbookKey Market orderbook account that stores resting liquidity.
+  /// @param splinesKey Spline collection account for this market.
+  public static List<AccountMeta> forceCancelReduceOnlyTraderKeys(final PublicKey phoenixProgramKey,
+                                                                  final PublicKey phoenixLogAuthorityKey,
+                                                                  final PublicKey globalConfigurationKey,
+                                                                  final PublicKey authorityKey,
+                                                                  final PublicKey maybePermissionAccountKey,
+                                                                  final PublicKey traderAccountKey,
+                                                                  final PublicKey perpAssetMapKey,
+                                                                  final PublicKey globalTraderIndexKey,
+                                                                  final PublicKey activeTraderBufferKey,
+                                                                  final PublicKey orderbookKey,
+                                                                  final PublicKey splinesKey) {
+    return List.of(
+      createRead(phoenixProgramKey),
+      createRead(phoenixLogAuthorityKey),
+      createRead(globalConfigurationKey),
+      createReadOnlySigner(authorityKey),
+      createWrite(maybePermissionAccountKey),
+      createWrite(traderAccountKey),
+      createWrite(perpAssetMapKey),
+      createWrite(globalTraderIndexKey),
+      createWrite(activeTraderBufferKey),
+      createWrite(orderbookKey),
+      createWrite(splinesKey)
+    );
+  }
+
+  /// Cancels every resting order of a trader in reduce-only mode on one market and voids its stop losses there. The trader must already be in reduce-only mode, so it can follow SetTraderCapability in the same transaction.
+  ///
+  /// @param phoenixProgramKey Phoenix Eternal program id; logged to assert the correct executable is invoked.
+  /// @param phoenixLogAuthorityKey Phoenix log authority PDA used for emitting on-chain market events.
+  /// @param globalConfigurationKey Global configuration PDA used to validate exchange-wide account relationships.
+  /// @param authorityKey Risk authority or trader-management delegate.
+  /// @param maybePermissionAccountKey Permission account used for delegated authority validation.
+  /// @param traderAccountKey Trader account PDA that holds position and order state.
+  /// @param perpAssetMapKey Perp asset map account used for risk and market metadata validation.
+  /// @param globalTraderIndexKey Global trader index header account; trailing arena accounts may follow in the transaction.
+  /// @param activeTraderBufferKey Active trader buffer header account; trailing arena accounts may follow in the transaction.
+  /// @param orderbookKey Market orderbook account that stores resting liquidity.
+  /// @param splinesKey Spline collection account for this market.
+  public static Instruction forceCancelReduceOnlyTrader(final AccountMeta invokedEternalProgramMeta,
+                                                        final PublicKey phoenixProgramKey,
+                                                        final PublicKey phoenixLogAuthorityKey,
+                                                        final PublicKey globalConfigurationKey,
+                                                        final PublicKey authorityKey,
+                                                        final PublicKey maybePermissionAccountKey,
+                                                        final PublicKey traderAccountKey,
+                                                        final PublicKey perpAssetMapKey,
+                                                        final PublicKey globalTraderIndexKey,
+                                                        final PublicKey activeTraderBufferKey,
+                                                        final PublicKey orderbookKey,
+                                                        final PublicKey splinesKey) {
+    final var keys = forceCancelReduceOnlyTraderKeys(
+      phoenixProgramKey,
+      phoenixLogAuthorityKey,
+      globalConfigurationKey,
+      authorityKey,
+      maybePermissionAccountKey,
+      traderAccountKey,
+      perpAssetMapKey,
+      globalTraderIndexKey,
+      activeTraderBufferKey,
+      orderbookKey,
+      splinesKey
+    );
+    return forceCancelReduceOnlyTrader(invokedEternalProgramMeta, keys);
+  }
+
+  /// Cancels every resting order of a trader in reduce-only mode on one market and voids its stop losses there. The trader must already be in reduce-only mode, so it can follow SetTraderCapability in the same transaction.
+  ///
+  public static Instruction forceCancelReduceOnlyTrader(final AccountMeta invokedEternalProgramMeta,
+                                                        final List<AccountMeta> keys) {
+    return Instruction.createInstruction(invokedEternalProgramMeta, keys, FORCE_CANCEL_REDUCE_ONLY_TRADER_DISCRIMINATOR);
   }
 
   public static final Discriminator FORCE_CANCEL_AFTER_HOURS_DISCRIMINATOR = toDiscriminator(147, 13, 224, 61, 248, 234, 64, 164);
@@ -9670,7 +9843,8 @@ public final class EternalProgram {
                                                        final PublicKey globalTraderIndexKey,
                                                        final PublicKey activeTraderBufferKey,
                                                        final PublicKey longTraderKey,
-                                                       final PublicKey shortTraderKey) {
+                                                       final PublicKey shortTraderKey,
+                                                       final SettleClosedMarketPositionParams params) {
     final var keys = settleClosedMarketPositionKeys(
       phoenixProgramKey,
       phoenixLogAuthorityKey,
@@ -9684,14 +9858,52 @@ public final class EternalProgram {
       longTraderKey,
       shortTraderKey
     );
-    return settleClosedMarketPosition(invokedEternalProgramMeta, keys);
+    return settleClosedMarketPosition(invokedEternalProgramMeta, keys, params);
   }
 
   /// Settles matching long and short trader positions in a closed market.
   ///
   public static Instruction settleClosedMarketPosition(final AccountMeta invokedEternalProgramMeta,
-                                                       final List<AccountMeta> keys) {
-    return Instruction.createInstruction(invokedEternalProgramMeta, keys, SETTLE_CLOSED_MARKET_POSITION_DISCRIMINATOR);
+                                                       final List<AccountMeta> keys,
+                                                       final SettleClosedMarketPositionParams params) {
+    final byte[] _data = new byte[8 + params.l()];
+    int i = SETTLE_CLOSED_MARKET_POSITION_DISCRIMINATOR.write(_data, 0);
+    params.write(_data, i);
+
+    return Instruction.createInstruction(invokedEternalProgramMeta, keys, _data);
+  }
+
+  public record SettleClosedMarketPositionIxData(Discriminator discriminator, SettleClosedMarketPositionParams params) implements SerDe {
+
+    public static SettleClosedMarketPositionIxData read(final Instruction instruction) {
+      return read(instruction.copyData(), 0);
+    }
+
+    public static final int BYTES = 16;
+
+    public static final int PARAMS_OFFSET = 8;
+
+    public static SettleClosedMarketPositionIxData read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      final var discriminator = createAnchorDiscriminator(_data, _offset);
+      int i = _offset + discriminator.length();
+      final var params = SettleClosedMarketPositionParams.read(_data, i);
+      return new SettleClosedMarketPositionIxData(discriminator, params);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + discriminator.write(_data, _offset);
+      i += params.write(_data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return BYTES;
+    }
   }
 
   public static final Discriminator DELETE_TOMBSTONED_MARKET_DISCRIMINATOR = toDiscriminator(146, 17, 252, 116, 222, 113, 52, 102);
