@@ -29,6 +29,19 @@
           "program": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
         }
       ]
+    },
+    {
+      "name": "Token 2022 Devnet",
+      "source": "idl-clients-spl",
+      "module": "spl",
+      "package": "spl.devnet.token_2022",
+      "program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "idlType": "codama",
+      "deployed": "metadata",
+      "metadataAuthority": "fndnu15PLXELbLsTqrfbiweBvsBj2o12RoVfkeCCbX2",
+      "ignoreInstructions": [
+        "batch"
+      ]
     }
   ]
 }

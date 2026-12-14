@@ -1,0 +1,17 @@
+{
+  "program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+  "deployed": "metadata",
+  "lastDeploySlot": 503153936,
+  "programDataState": "upgradeable",
+  "programDataStateSlot": 533125237,
+  "programDataPayloadSha256": "b781b71d230a9910de4d3c103e72608f597fc73c83ee207242ac82b708382a6a",
+  "programDataPayloadLength": 711008,
+  "channels": {
+    "metadata": {
+      "origin": "CU6X9kAB4MZGUQA6zU4ip2bKPoWvXuVjY8RMmoZ5qzfb",
+      "hash": "e4e31d9857926234e92bbc893e50fe4ba3c06ca3cea19ffbc258bf6f7a1d815c",
+      "matchesDeployed": true,
+      "verbatim": "idl.json"
+    }
+  }
+}
