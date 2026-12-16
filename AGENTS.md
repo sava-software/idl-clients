@@ -43,8 +43,8 @@ library**, whatever it adds, removes or reshapes: following the program is what 
 code working. That holds when the program or its published IDL changed, and equally when a pin,
 a `fieldTypes` correction, the `deployed` channel or an `idlFile` bridge moves a client onto a
 document that describes the program. Mark it with neither `!` nor `BREAKING CHANGE:`, and say in
-the body what callers must update or recompile. A hand-written API change, or a generated change
-that idl-src-gen itself causes, is still marked.
+the body what callers must update or recompile. A hand-written API change that breaks a caller,
+or a generated change that idl-src-gen itself causes, is still marked.
 
 A minor bump is manual: a `chore: release <x.y.z>` commit with a `Release-As: <x.y.z>` footer.
 Decide it when a release has gathered enough breaks of this library's own API that consumers
