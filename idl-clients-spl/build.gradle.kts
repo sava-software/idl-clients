@@ -195,6 +195,13 @@ hardening {
     maxLen = 1024
     seedCorpus = layout.projectDirectory.dir("src/test/resources/fuzz/token2022Account")
   }
+  fuzz.register("executionMessage") {
+    targetClass = "software.sava.idl.clients.spl.programmatic_signer.ExecutionMessageFuzz"
+    // the messages devnet executed run from 177 to 523 bytes, all of them seeds: a mutator does
+    // not reach a message that names the program in its first instruction by itself
+    maxLen = 1024
+    seedCorpus = layout.projectDirectory.dir("src/test/resources/fuzz/executionMessage")
+  }
   fuzz.register("stakeAccount") {
     targetClass = "software.sava.idl.clients.spl.stake.StakeAccountFuzz"
     // the account is a fixed 200-byte layout; headroom lets the mutator probe

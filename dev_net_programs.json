@@ -42,6 +42,25 @@
       "ignoreInstructions": [
         "batch"
       ]
+    },
+    {
+      "name": "Ed25519 Programmatic Signer",
+      "source": "idl-clients-spl",
+      "module": "spl",
+      "package": "spl.programmatic_signer",
+      "exportPackages": true,
+      "program": "Ed255nx6SsXdu34c2k3tJV8qcitpg2CHbW1bmPNLpsDm",
+      "idlType": "codama",
+      "vcs": {
+        "repo": "solana-program/programmatic-signer",
+        "path": "idl.json",
+        "commit": "aabffedc708ea889d5df19e547b04fcce1d652ff",
+        "head": true
+      },
+      "deployed": "vcs",
+      "ignoreInstructions": [
+        "execute"
+      ]
     }
   ]
 }

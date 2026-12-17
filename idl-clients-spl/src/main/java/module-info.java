@@ -10,6 +10,9 @@ module software.sava.idl.clients.spl {
   exports software.sava.idl.clients.spl.lut.gen;
   exports software.sava.idl.clients.spl.memo;
   exports software.sava.idl.clients.spl.precompiles;
+  exports software.sava.idl.clients.spl.programmatic_signer.gen.types;
+  exports software.sava.idl.clients.spl.programmatic_signer.gen;
+  exports software.sava.idl.clients.spl.programmatic_signer;
   exports software.sava.idl.clients.spl.stake.gen.types;
   exports software.sava.idl.clients.spl.stake.gen;
   exports software.sava.idl.clients.spl.stake;

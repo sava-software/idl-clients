@@ -1,0 +1,23 @@
+{
+  "program": "Ed255nx6SsXdu34c2k3tJV8qcitpg2CHbW1bmPNLpsDm",
+  "deployed": "vcs",
+  "lastDeploySlot": 531637368,
+  "programDataState": "upgradeable",
+  "programDataStateSlot": 533202489,
+  "programDataPayloadSha256": "e563f1f77592cb2ca4db4ceb7e96ac9a677d65efc6f7c3204c73ae2cf3da0ebb",
+  "programDataPayloadLength": 92864,
+  "channels": {
+    "vcs": {
+      "origin": "github:solana-program/programmatic-signer@main#aabffedc708ea889d5df19e547b04fcce1d652ff/idl.json",
+      "hash": "42658d76e56dfdb6aa5793dfe5d197fd0ec67ebea0ee36ba1daa404b917f46e0",
+      "matchesDeployed": true,
+      "verbatim": "idl.json"
+    },
+    "vcsHead": {
+      "origin": "github:solana-program/programmatic-signer@main/idl.json",
+      "hash": "42658d76e56dfdb6aa5793dfe5d197fd0ec67ebea0ee36ba1daa404b917f46e0",
+      "matchesDeployed": true,
+      "verbatim": "idl.json"
+    }
+  }
+}

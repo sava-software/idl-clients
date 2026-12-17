@@ -70,6 +70,7 @@ from, so they can see a list that *moved* and never one that moved *wrongly*.
 | `token2022-vectors.mjs` | Do our Token 2022 encoder **and account lists** agree with upstream's generated JS client? | seconds, needs their checkout |
 | `token2022-account-vectors.mjs` | Does our generated Token 2022 **account** decoding agree with upstream's JS client, on real accounts and on malformed buffers? | seconds, needs their checkout |
 | `stake-pool-idl/` | What is the Stake Pool IDL, going by the program's own instruction builders? It **writes** `idls/spl_stake_pool.json`. | a cargo build, needs crates.io |
+| `programmatic-signer-devnet.mjs` | Which messages did the deployed Programmatic Signer verify, which nonce followed each, and which messages does it refuse? It **writes** the fixtures under `idl-clients-spl/src/test/resources/programmatic_signer/devnet/`. | two minutes of devnet reads |
 
 
 ## `GroundTruth.java`
@@ -413,6 +414,21 @@ hand-written `StakePoolProgram` is where the checked version of each belongs:
   system account.
 - Error 20 says the list size "does match" where it means does not, and error 25
   describes the withdraw check in the words of the deposit one.
+
+## `programmatic-signer-devnet.mjs`
+
+```shell
+# capture what the program has executed, and the fuzz seeds
+node tools/programmatic-signer-devnet.mjs --seeds idl-clients-spl/src/test/resources/fuzz/executionMessage
+# list and fetch again, and fail unless every committed record is reproduced
+node tools/programmatic-signer-devnet.mjs --check
+```
+
+Needs devnet and Node 20 or later, and installs and sends nothing. The script's header says what
+a record is evidence of and why it refuses any build but the one it names. After a redeploy, read
+the new build against its source before moving the deploy slot and payload hash in the script,
+and capture into a fresh directory: a capture never mixes two builds. The tests pin how many
+records of each kind they read, so a capture that grows moves those numbers with it.
 
 ## Adding to these
 
