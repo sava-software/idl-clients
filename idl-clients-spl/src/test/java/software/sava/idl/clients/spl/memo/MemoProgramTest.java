@@ -3,6 +3,7 @@ package software.sava.idl.clients.spl.memo;
 import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.accounts.SolanaAccounts;
+import software.sava.core.accounts.SolanaAccountsBuilder;
 import software.sava.core.accounts.meta.AccountMeta;
 import software.sava.core.encoding.Base58;
 import software.sava.core.tx.Transaction;
@@ -17,13 +18,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class MemoProgramTest {
 
+  private static final PublicKey MEMO_V4 = PublicKey.fromBase58Encoded("Memo4c2pN8afCj432Lb7RMVKi9PbQnnW7ewFFaV3oAH");
+
   @Test
   void testMemoV2() {
     final var recentBlockHash = "6FE9y44TsLodyVbN243QXATAWhgcj6xVfSLzEEzDbaPS";
     final var feePayer = PublicKey.fromBase58Encoded("savaKKJmmwDsHHhxV6G293hrRM4f1p6jv6qUF441QD3");
 
     final var solanaAccounts = SolanaAccounts.MAIN_NET;
-    final var memoIx = MemoProgram.createMemo(solanaAccounts, List.of(feePayer), "Sava".getBytes());
+    final var memoIx = MemoProgram.createMemo(solanaAccounts.invokedMemoProgramV2(), List.of(feePayer), "Sava".getBytes());
     assertEquals(solanaAccounts.invokedMemoProgramV2(), memoIx.programId());
     final var accounts = memoIx.accounts();
     assertEquals(1, accounts.size());
@@ -70,10 +73,28 @@ final class MemoProgramTest {
     assertFalse(ix.accounts().stream().anyMatch(AccountMeta::write), "a memo mutates nothing");
     assertArrayEquals(memo, ix.data());
 
-    // the SolanaAccounts overload resolves to the same v2 program
+    final var latest = MemoProgram.createMemo(solanaAccounts, List.of(first, second), memo);
+    assertEquals(AccountMeta.createInvoked(MEMO_V4), latest.programId());
+    assertEquals(ix.accounts(), latest.accounts());
+    assertArrayEquals(memo, latest.data());
+  }
+
+  /// The overloads that take [SolanaAccounts] invoke the Memo v4 program those accounts name.
+  @Test
+  void theAccountsOverloadsInvokeTheMemoV4ProgramOfTheAccountsGiven() {
+    final var program = PublicKey.fromBase58Encoded("3ntfH5pyhTGePb2cv2gqhyBmZHVW3EggCnbq1ND7YmgX");
+    final var solanaAccounts = SolanaAccountsBuilder.builder().memoProgramV4(program).create();
+    final var signer = PublicKey.fromBase58Encoded("savaKKJmmwDsHHhxV6G293hrRM4f1p6jv6qUF441QD3");
+    final byte[] memo = "another cluster".getBytes();
+
     assertEquals(
-        ix.programId(),
-        MemoProgram.createMemo(solanaAccounts, List.of(first, second), memo).programId());
+        AccountMeta.createInvoked(program),
+        MemoProgram.createMemo(solanaAccounts, List.of(signer), memo).programId()
+    );
+    assertEquals(
+        AccountMeta.createInvoked(program),
+        MemoProgram.createMemoFromAccounts(solanaAccounts, List.of(AccountMeta.createReadOnlySigner(signer)), memo).programId()
+    );
   }
 
   /// The account-taking builder is the escape hatch: it passes metas through verbatim, so a
@@ -92,10 +113,10 @@ final class MemoProgramTest {
     assertEquals(metas, ix.accounts());
     assertArrayEquals(memo, ix.data());
 
-    // the SolanaAccounts overload selects the v2 program rather than defaulting elsewhere
     final var viaAccounts = MemoProgram.createMemoFromAccounts(solanaAccounts, metas, memo);
-    assertEquals(solanaAccounts.invokedMemoProgramV2(), viaAccounts.programId());
+    assertEquals(AccountMeta.createInvoked(MEMO_V4), viaAccounts.programId());
     assertEquals(metas, viaAccounts.accounts());
+    assertArrayEquals(memo, viaAccounts.data());
 
     // an empty memo with no signers is still a well-formed instruction
     final var empty = MemoProgram.createMemoFromAccounts(solanaAccounts, List.of(), new byte[0]);

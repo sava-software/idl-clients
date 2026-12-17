@@ -18,7 +18,7 @@ public final class MemoProgram {
   public static Instruction createMemoFromAccounts(final SolanaAccounts solanaAccounts,
                                                    final List<AccountMeta> signers,
                                                    final byte[] memo) {
-    return createMemoFromAccounts(solanaAccounts.invokedMemoProgramV2(), signers, memo);
+    return createMemoFromAccounts(solanaAccounts.invokedMemoProgramV4(), signers, memo);
   }
 
   public static Instruction createMemo(final AccountMeta invokedMemoProgram,
@@ -34,7 +34,7 @@ public final class MemoProgram {
   public static Instruction createMemo(final SolanaAccounts solanaAccounts,
                                        final List<PublicKey> signers,
                                        final byte[] memo) {
-    return createMemo(solanaAccounts.invokedMemoProgramV2(), signers, memo);
+    return createMemo(solanaAccounts.invokedMemoProgramV4(), signers, memo);
   }
 
   private MemoProgram() {
