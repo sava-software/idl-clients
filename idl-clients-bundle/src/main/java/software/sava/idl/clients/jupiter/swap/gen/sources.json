@@ -1,11 +1,11 @@
 {
   "program": "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
   "deployed": "anchor",
-  "lastDeploySlot": 479821452,
+  "lastDeploySlot": 482328545,
   "programDataState": "upgradeable",
   "programDataStateSlot": 440077852,
-  "programDataPayloadSha256": "10f8a4d13a906512455662f54536125e777b963d60e59c0bd5921e58e4b8336a",
-  "programDataPayloadLength": 2892224,
+  "programDataPayloadSha256": "14d176c310177b738b92d5671059a7c15da4f2ffec56c16d4644fb4a62759de5",
+  "programDataPayloadLength": 2173776,
   "channels": {
     "anchor": {
       "origin": "C88XWfp26heEmDkmfSzeXP7Fd7GQJ2j9dDTUsyiZbUTa",

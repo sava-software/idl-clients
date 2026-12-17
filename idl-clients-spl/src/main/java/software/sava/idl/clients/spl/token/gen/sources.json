@@ -15,7 +15,7 @@
     },
     "vcs": {
       "origin": "https://raw.githubusercontent.com/solana-program/token/refs/heads/main/idl.json",
-      "hash": "3be3c968e79498af4567ba1ae9b2afd6454b8bc061bf55aad459c5747bad92ad",
+      "hash": "71fa9f74f2e821055b93edfe534b12197c8f012112e5fd50a9a7a593389d31cc",
       "matchesDeployed": false,
       "file": "vcs.json",
       "verbatim": "vcs.json"

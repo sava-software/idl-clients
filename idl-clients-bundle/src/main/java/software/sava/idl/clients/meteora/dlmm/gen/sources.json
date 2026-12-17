@@ -16,7 +16,7 @@
     },
     "vcs": {
       "origin": "github:MeteoraAg/dlmm-sdk@main/idls/dlmm.json",
-      "hash": "31d4bb697a33b81a270438682a606e846ba69c7639d0f448200710858242ac81",
+      "hash": "ba67a264119c670e65ee4312c34fe679d9cc03e56ddca5c506c00aeb4020a3a8",
       "matchesDeployed": false,
       "file": "vcs.json",
       "verbatim": "vcs.json"
