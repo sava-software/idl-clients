@@ -11,6 +11,7 @@ import software.sava.core.tx.TransactionSkeleton;
 import software.sava.idl.clients.spl.programmatic_signer.gen.types.AuthoritySignature;
 
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -223,7 +224,12 @@ final class ExecutionMessageImpl implements ExecutionMessage {
       executeAccounts[index] = AccountMeta.createMeta(key, executeWritable[index], signer);
     }
     if (signed != signatures.size() || relayed != relaySigners.size()) {
-      throw new IllegalArgumentException("A signer is not an account of the message.");
+      final var outside = new HashSet<>(signatures.keySet());
+      outside.addAll(relaySigners);
+      for (final var meta : metas) {
+        outside.remove(meta.publicKey());
+      }
+      throw new IllegalArgumentException("Signers that are not accounts of the message: " + outside + '.');
     }
     System.arraycopy(executeMessage, 0, data, i, executeMessage.length);
     return Instruction.createInstruction(accounts.invokedProgram(), Arrays.asList(executeAccounts), data);

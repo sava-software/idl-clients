@@ -131,9 +131,13 @@ final class ExecuteTests {
   @Test
   void aSignerOutsideTheMessageIsRefused() {
     final var message = coldTransfer();
-    assertThrows(IllegalArgumentException.class, () -> message.execute(Map.of(COLD_KEY, signature(1), COSIGNER, signature(2)), Set.of()));
-    assertThrows(IllegalArgumentException.class, () -> message.execute(Map.of(COLD_KEY, signature(1)), Set.of(COSIGNER)));
-    assertThrows(IllegalArgumentException.class, () -> message.execute(Map.of(COSIGNER, signature(2)), Set.of(COLD_KEY)));
+    final var refusal = "Signers that are not accounts of the message: [" + COSIGNER.toBase58() + "].";
+    final var besideASignature = assertThrows(IllegalArgumentException.class, () -> message.execute(Map.of(COLD_KEY, signature(1), COSIGNER, signature(2)), Set.of()));
+    assertEquals(refusal, besideASignature.getMessage());
+    final var asARelaySigner = assertThrows(IllegalArgumentException.class, () -> message.execute(Map.of(COLD_KEY, signature(1)), Set.of(COSIGNER)));
+    assertEquals(refusal, asARelaySigner.getMessage());
+    final var asTheOnlySignature = assertThrows(IllegalArgumentException.class, () -> message.execute(Map.of(COSIGNER, signature(2)), Set.of(COLD_KEY)));
+    assertEquals(refusal, asTheOnlySignature.getMessage());
   }
 
   @Test
