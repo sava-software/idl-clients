@@ -4,15 +4,11 @@ import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.accounts.SolanaAccounts;
 import software.sava.core.accounts.meta.AccountMeta;
+import software.sava.core.encoding.Jex;
 import software.sava.core.tx.Instruction;
 import software.sava.idl.clients.core.gen.SerDe;
 import software.sava.idl.clients.phoenix.hawkeye.gen.HawkeyeProgram;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewAssetReturn;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewBboReturn;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewFundingReturn;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewLiquidationPriceReturn;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewMarginReturn;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewOrderQuoteReturn;
+import software.sava.idl.clients.phoenix.hawkeye.gen.types.*;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.BaseLots;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.OrderFlags;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.OrderPacket;
@@ -25,7 +21,6 @@ import software.sava.idl.clients.phoenix.perpetuals.gen.types.Ticks;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.function.BiFunction;
@@ -47,8 +42,6 @@ import static software.sava.idl.clients.phoenix.HawkeyeViewTests.*;
 /// them equal to what Hawkeye's own generated types write.
 final class PhoenixHawkeyeClientTests {
 
-  private static final HexFormat HEX = HexFormat.of();
-
   /// The fee payer Phoenix's SDKs simulate with, which paid for the scratch accounts below.
   private static final PublicKey FEE_PAYER = PublicKey.fromBase58Encoded("9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM");
   /// The scratch account of the quote at slot 468101473.
@@ -58,7 +51,7 @@ final class PhoenixHawkeyeClientTests {
   private static final PublicKey POST_ONLY_SLIDING_SCRATCH = PublicKey.fromBase58Encoded("8p3xUZfmGryN9z9dt28Xmu5nPLUs6K6KK2FVHPGnb4RF");
   private static final PublicKey LIMIT_SCRATCH = PublicKey.fromBase58Encoded("HCADXmUB39ZRxgnYQVYAyvB6cBvhRTvR7J9KWy9hEJv6");
 
-  private static final byte[] CLIENT_ORDER_ID = HEX.parseHex("0102030405060708090a0b0c0d0e0f10");
+  private static final byte[] CLIENT_ORDER_ID = Jex.decodeChecked("0102030405060708090a0b0c0d0e0f10");
 
   private static final String VIEW_ORDER_QUOTE = "c8af9751feabf82c";
 
@@ -127,7 +120,7 @@ final class PhoenixHawkeyeClientTests {
   }
 
   private static String data(final Instruction ix) {
-    return HEX.formatHex(ix.data(), ix.offset(), ix.offset() + ix.len());
+    return Jex.encode(ix.data(), ix.offset(), ix.len());
   }
 
   private static List<PublicKey> keys(final Instruction ix) {
@@ -152,7 +145,8 @@ final class PhoenixHawkeyeClientTests {
     assertTrue(ix.programId().invoked());
     assertEquals(
         List.of(ETERNAL, GLOBAL_CONFIGURATION, GLOBAL_TRADER_INDEX, ACTIVE_TRADER_BUFFER, PERP_ASSET_MAP,
-            SOL_ORDERBOOK, SOL_SPLINE_COLLECTION, TRADER, scratch),
+            SOL_ORDERBOOK, SOL_SPLINE_COLLECTION, TRADER, scratch
+        ),
         keys(ix)
     );
     for (final var account : ix.accounts()) {
@@ -244,7 +238,8 @@ final class PhoenixHawkeyeClientTests {
     assertEquals(otherHawkeye, bbo.programId().publicKey());
     assertEquals(
         List.of(shared.get(0), shared.get(1), shared.get(2), shared.get(3), PERP_ASSET_MAP,
-            SOL_ORDERBOOK, SOL_SPLINE_COLLECTION),
+            SOL_ORDERBOOK, SOL_SPLINE_COLLECTION
+        ),
         keys(bbo)
     );
 
@@ -255,18 +250,19 @@ final class PhoenixHawkeyeClientTests {
     assertTrue(quote.programId().invoked());
     assertEquals(
         List.of(shared.get(0), shared.get(1), shared.get(2), shared.get(3), PERP_ASSET_MAP,
-            SOL_ORDERBOOK, SOL_SPLINE_COLLECTION, TRADER, SCRATCH),
+            SOL_ORDERBOOK, SOL_SPLINE_COLLECTION, TRADER, SCRATCH
+        ),
         keys(quote)
     );
 
     // the scratch account is owned by that Hawkeye, and only its return data is read
     final var scratch = client.createOrderQuoteScratchAccount(FEE_PAYER, QUOTE_SCRATCH, 8);
-    assertEquals(HEX.formatHex(otherHawkeye.toByteArray()), data(scratch).substring(40));
+    assertEquals(Jex.encode(otherHawkeye.toByteArray()), data(scratch).substring(40));
     assertEquals(
         "viewBbo expects return data from " + otherHawkeye.toBase58() + ", not " + HAWKEYE.toBase58() + ".",
-        assertThrows(IllegalStateException.class, () -> client.readViewBbo(HAWKEYE, HEX.parseHex(BBO_RETURN))).getMessage()
+        assertThrows(IllegalStateException.class, () -> client.readViewBbo(HAWKEYE, Jex.decodeChecked(BBO_RETURN))).getMessage()
     );
-    assertEquals(8_385L, client.readViewBbo(otherHawkeye, HEX.parseHex(BBO_RETURN)).bestAskTicks());
+    assertEquals(8_385L, client.readViewBbo(otherHawkeye, Jex.decodeChecked(BBO_RETURN)).bestAskTicks());
   }
 
   @Test
@@ -330,7 +326,7 @@ final class PhoenixHawkeyeClientTests {
             + "0654cc5994bedf9c513e939ae5d52444af85002e011e9cf04c15c50b481cb214",
         data(scratch)
     );
-    assertEquals(HEX.formatHex(HAWKEYE.toByteArray()), data(scratch).substring(40));
+    assertEquals(Jex.encode(HAWKEYE.toByteArray()), data(scratch).substring(40));
     assertEquals(List.of(FEE_PAYER, QUOTE_SCRATCH), keys(scratch));
     for (final var account : scratch.accounts()) {
       assertTrue(account.write(), account.publicKey().toBase58());
@@ -356,14 +352,17 @@ final class PhoenixHawkeyeClientTests {
   void everyKindOfPacketIsQuotedAsMainnetAcceptedIt() {
     final var client = client();
     assertQuote(POST_ONLY_SCRATCH, VIEW_ORDER_QUOTE + "0000000000000000" + POST_ONLY_BORSH, client.viewOrderQuote(
-        TRADER, PERP_ASSET_MAP, SOL_ORDERBOOK, SOL_SPLINE_COLLECTION, POST_ONLY_SCRATCH, 0, POST_ONLY
-    ));
+            TRADER, PERP_ASSET_MAP, SOL_ORDERBOOK, SOL_SPLINE_COLLECTION, POST_ONLY_SCRATCH, 0, POST_ONLY
+        )
+    );
     assertQuote(POST_ONLY_SLIDING_SCRATCH, VIEW_ORDER_QUOTE + "0000000000000000" + POST_ONLY_SLIDING_BORSH, client.viewOrderQuote(
-        TRADER, PERP_ASSET_MAP, SOL_ORDERBOOK, SOL_SPLINE_COLLECTION, POST_ONLY_SLIDING_SCRATCH, 0, POST_ONLY_SLIDING
-    ));
+            TRADER, PERP_ASSET_MAP, SOL_ORDERBOOK, SOL_SPLINE_COLLECTION, POST_ONLY_SLIDING_SCRATCH, 0, POST_ONLY_SLIDING
+        )
+    );
     assertQuote(LIMIT_SCRATCH, VIEW_ORDER_QUOTE + "b620000000000000" + LIMIT_BORSH, client.viewOrderQuote(
-        TRADER, PERP_ASSET_MAP, SOL_ORDERBOOK, SOL_SPLINE_COLLECTION, LIMIT_SCRATCH, 8_374, LIMIT
-    ));
+            TRADER, PERP_ASSET_MAP, SOL_ORDERBOOK, SOL_SPLINE_COLLECTION, LIMIT_SCRATCH, 8_374, LIMIT
+        )
+    );
   }
 
   /// A reference price using all eight bytes sits between the discriminator and the packet.
@@ -434,29 +433,29 @@ final class PhoenixHawkeyeClientTests {
   void eachReaderReadsWhatMainnetReturned() {
     final var client = client();
 
-    final var margin = client.readViewMargin(HAWKEYE, HEX.parseHex(MARGIN_RETURN));
-    assertEquals(MARGIN_RETURN, HEX.formatHex(written(margin)));
+    final var margin = client.readViewMargin(HAWKEYE, Jex.decodeChecked(MARGIN_RETURN));
+    assertEquals(MARGIN_RETURN, Jex.encode(written(margin)));
     assertEquals(69, margin.positionCount());
     assertEquals(363_821_343_014L, margin.collateralQuoteLots());
 
-    final var asset = client.readViewMarginForAsset(HAWKEYE, HEX.parseHex(ASSET_RETURN));
-    assertEquals(ASSET_RETURN, HEX.formatHex(written(asset)));
+    final var asset = client.readViewMarginForAsset(HAWKEYE, Jex.decodeChecked(ASSET_RETURN));
+    assertEquals(ASSET_RETURN, Jex.encode(written(asset)));
     assertEquals(-6_426L, asset.baseLots());
 
-    final var liquidation = client.readViewLiquidationPrice(HAWKEYE, HEX.parseHex(LIQUIDATION_PRICE_RETURN));
-    assertEquals(LIQUIDATION_PRICE_RETURN, HEX.formatHex(written(liquidation)));
+    final var liquidation = client.readViewLiquidationPrice(HAWKEYE, Jex.decodeChecked(LIQUIDATION_PRICE_RETURN));
+    assertEquals(LIQUIDATION_PRICE_RETURN, Jex.encode(written(liquidation)));
     assertEquals(238_427L, liquidation.liquidationPriceTicks());
 
-    final var funding = client.readViewFunding(HAWKEYE, HEX.parseHex(FUNDING_RETURN));
-    assertEquals(FUNDING_RETURN, HEX.formatHex(written(funding)));
+    final var funding = client.readViewFunding(HAWKEYE, Jex.decodeChecked(FUNDING_RETURN));
+    assertEquals(FUNDING_RETURN, Jex.encode(written(funding)));
     assertEquals(505_651_544L, funding.totalAccumulatedFundingQuoteLots());
 
-    final var bbo = client.readViewBbo(HAWKEYE, HEX.parseHex(BBO_RETURN));
-    assertEquals(BBO_RETURN, HEX.formatHex(written(bbo)));
+    final var bbo = client.readViewBbo(HAWKEYE, Jex.decodeChecked(BBO_RETURN));
+    assertEquals(BBO_RETURN, Jex.encode(written(bbo)));
     assertEquals(8_384L, bbo.bestBidTicks());
 
-    final var quote = client.readViewOrderQuote(HAWKEYE, HEX.parseHex(ORDER_QUOTE_RETURN));
-    assertEquals(ORDER_QUOTE_RETURN, HEX.formatHex(written(quote)));
+    final var quote = client.readViewOrderQuote(HAWKEYE, Jex.decodeChecked(ORDER_QUOTE_RETURN));
+    assertEquals(ORDER_QUOTE_RETURN, Jex.encode(written(quote)));
     assertEquals(83_800_000L, quote.filledQuoteLots());
   }
 
@@ -468,7 +467,7 @@ final class PhoenixHawkeyeClientTests {
                         BiFunction<PublicKey, byte[], ? extends SerDe> read) {
 
     byte[] data() {
-      return HEX.parseHex(returned);
+      return Jex.decodeChecked(returned);
     }
 
     String refusal(final PublicKey returnProgramKey, final byte[] returnData) {
@@ -553,7 +552,7 @@ final class PhoenixHawkeyeClientTests {
   /// view's 48 bytes opening with the BBO view's magic.
   @Test
   void anotherViewsMagicIsRefused() {
-    final byte[] data = HEX.parseHex(FUNDING_RETURN);
+    final byte[] data = Jex.decodeChecked(FUNDING_RETURN);
     System.arraycopy(magic("bbo"), 0, data, 0, 8);
     final var client = client();
     final var thrown = assertThrows(IllegalStateException.class, () -> client.readViewFunding(HAWKEYE, data));

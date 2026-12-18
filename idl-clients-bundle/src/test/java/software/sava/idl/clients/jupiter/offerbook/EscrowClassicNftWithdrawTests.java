@@ -3,9 +3,9 @@ package software.sava.idl.clients.jupiter.offerbook;
 import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.accounts.meta.AccountMeta;
+import software.sava.core.encoding.Jex;
 import software.sava.idl.clients.jupiter.offerbook.gen.OfferbookProgram;
 
-import java.util.HexFormat;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -24,7 +24,7 @@ final class EscrowClassicNftWithdrawTests {
   /// `DDFCrJ8mKirgrQVMymmdpJs8jyRaYb3d3TNuCP7YmuERJdgedTEYJoNQLbfNqrNofSJqjxbrGwxKacmkqczkmmq`
   /// (slot 463833043, on the program deployed at slot 456774686): its data, the bare
   /// discriminator, its 8 accounts in order, and the flags the runtime handed the program.
-  private static final byte[] LIVE_DATA = HexFormat.of().parseHex("3a664f10d0b6d923");
+  private static final byte[] LIVE_DATA = Jex.decodeChecked("3a664f10d0b6d923");
   private static final List<String> LIVE_ACCOUNTS = List.of(
       "GBHjPxtyiTz94Kta1QnA8B7HkP99S8ywAf2Si4D5demN",
       "CUuDJgpJLqfKsrSHhrDk6s2uPUgUCYxH6k6nyfmChytW",
@@ -53,7 +53,8 @@ final class EscrowClassicNftWithdrawTests {
     );
 
     assertEquals(LIVE_ACCOUNTS, ix.accounts().stream().map(meta -> meta.publicKey().toBase58()).toList(),
-        "the accounts are the ones the program accepted");
+        "the accounts are the ones the program accepted"
+    );
     assertArrayEquals(LIVE_DATA, ix.data(), "the discriminator alone");
 
     final var flags = ix.accounts().stream()

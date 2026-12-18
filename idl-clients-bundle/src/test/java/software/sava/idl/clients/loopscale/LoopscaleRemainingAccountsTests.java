@@ -4,12 +4,12 @@ import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.accounts.SolanaAccounts;
 import software.sava.core.accounts.meta.AccountMeta;
+import software.sava.core.encoding.Jex;
 import software.sava.idl.clients.loopscale.gen.types.BorrowPrincipalParams;
 import software.sava.idl.clients.loopscale.gen.types.DepositCollateralParams;
 import software.sava.idl.clients.loopscale.gen.types.ExpectedLoanValues;
 import software.sava.idl.clients.spl.SPLAccountClient;
 
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -84,7 +84,7 @@ final class LoopscaleRemainingAccountsTests {
   /// The live call's instruction data: the `deposit_collateral` discriminator, `amount` (u64 LE),
   /// `asset_type` 0, `asset_identifier` (wSOL), then `asset_index_guidance` as a u32 length and
   /// its bytes.
-  private static final byte[] LIVE_DATA = HexFormat.of().parseHex(
+  private static final byte[] LIVE_DATA = Jex.decodeChecked(
       "9c838e7492f7a278"
           + "00c2eb0b00000000"
           + "00"
@@ -225,7 +225,7 @@ final class LoopscaleRemainingAccountsTests {
   /// That borrow's instruction data: the `borrow_principal` discriminator, `amount` (u64 LE),
   /// `asset_index_guidance` `[52, 0, 52]` behind its u32 length, `duration` 2, `expected_apy`
   /// 160000, five zero `expected_lqt` (u32 each) and `skip_sol_unwrap` false.
-  private static final byte[] BORROW_DATA = HexFormat.of().parseHex(
+  private static final byte[] BORROW_DATA = Jex.decodeChecked(
       "6a0a26cc8bbc7c32"
           + "00e8764817000000"
           + "03000000" + "340034"

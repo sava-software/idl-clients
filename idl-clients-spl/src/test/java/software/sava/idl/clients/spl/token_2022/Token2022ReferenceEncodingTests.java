@@ -4,39 +4,22 @@ import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.accounts.SolanaAccounts;
 import software.sava.core.accounts.meta.AccountMeta;
+import software.sava.core.encoding.Jex;
 import software.sava.core.programs.Discriminator;
 import software.sava.core.tx.Instruction;
 import software.sava.idl.clients.spl.token_2022.gen.Token2022Program;
-import software.sava.idl.clients.spl.token_2022.gen.types.AccountState;
-import software.sava.idl.clients.spl.token_2022.gen.types.AuthorityType;
-import software.sava.idl.clients.spl.token_2022.gen.types.DecryptableBalance;
-import software.sava.idl.clients.spl.token_2022.gen.types.EncryptedBalance;
-import software.sava.idl.clients.spl.token_2022.gen.types.ExtensionType;
-import software.sava.idl.clients.spl.token_2022.gen.types.TokenMetadataField;
+import software.sava.idl.clients.spl.token_2022.gen.types.*;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Base64;
-import java.util.Collections;
-import java.util.HexFormat;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.OptionalLong;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /// Differential coverage for the Token 2022 program's instruction data and account lists, against
 /// an encoder this repository did not write.
@@ -187,13 +170,14 @@ final class Token2022ReferenceEncodingTests {
       final byte[] actual = data(build(name));
       if (!Arrays.equals(vector.data(), actual)) {
         failures.add(name
-            + "\n  upstream " + HexFormat.of().formatHex(vector.data())
-            + "\n  ours     " + HexFormat.of().formatHex(actual));
+            + "\n  upstream " + Jex.encode(vector.data())
+            + "\n  ours     " + Jex.encode(actual));
       }
     });
     assertTrue(failures.isEmpty(),
         () -> failures.size() + " of " + VECTORS.size()
-            + " vectors disagree with solana-program/token-2022's client:\n" + String.join("\n", failures));
+            + " vectors disagree with solana-program/token-2022's client:\n" + String.join("\n", failures)
+    );
   }
 
   /// Every vector's account list — address, writable, signer, in order — against the one upstream's
@@ -223,15 +207,18 @@ final class Token2022ReferenceEncodingTests {
     assertTrue(failures.isEmpty(),
         () -> failures.size() + " of " + VECTORS.size()
             + " account lists disagree with solana-program/token-2022's client, and are not in"
-            + " EXPECTED_ACCOUNT_DIFFERENCES:\n" + String.join("\n", failures));
+            + " EXPECTED_ACCOUNT_DIFFERENCES:\n" + String.join("\n", failures)
+    );
     assertTrue(staleExceptions.isEmpty(),
         () -> "EXPECTED_ACCOUNT_DIFFERENCES has entries that no longer describe a difference:\n"
-            + String.join("\n", staleExceptions));
+            + String.join("\n", staleExceptions)
+    );
 
     final var unknown = new TreeSet<>(EXPECTED_ACCOUNT_DIFFERENCES.keySet());
     unknown.removeAll(VECTORS.keySet());
     assertTrue(unknown.isEmpty(),
-        () -> "EXPECTED_ACCOUNT_DIFFERENCES names vectors that do not exist: " + unknown);
+        () -> "EXPECTED_ACCOUNT_DIFFERENCES names vectors that do not exist: " + unknown
+    );
   }
 
   /// The matching `*IxData.read` decodes upstream's bytes and writes them back unchanged.
@@ -254,14 +241,15 @@ final class Token2022ReferenceEncodingTests {
       final byte[] reserialized = reserialize(instruction, vector.data());
       if (!Arrays.equals(vector.data(), reserialized)) {
         failures.add(name
-            + "\n  read     " + HexFormat.of().formatHex(vector.data())
-            + "\n  rewrote  " + HexFormat.of().formatHex(reserialized));
+            + "\n  read     " + Jex.encode(vector.data())
+            + "\n  rewrote  " + Jex.encode(reserialized));
       }
     });
     assertTrue(failures.isEmpty(),
         () -> failures.size() + " of " + VECTORS.size()
             + " vectors do not survive a read/write round trip through their IxData:\n"
-            + String.join("\n", failures));
+            + String.join("\n", failures)
+    );
   }
 
   /// A new instruction upstream has to arrive with a vector, or this fails until it does.
@@ -279,7 +267,8 @@ final class Token2022ReferenceEncodingTests {
     assertEquals(99, declared.size(), "Token2022Program declares 99 instructions");
     assertEquals(declared, covered,
         "every instruction Token2022Program declares needs at least one vector, and every vector "
-            + "needs to name an instruction that exists");
+            + "needs to name an instruction that exists"
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -298,7 +287,8 @@ final class Token2022ReferenceEncodingTests {
     // zeroableOption: two pubkeys either side of nothing, so both cases are the same length.
     assertEquals(2 + 32 + 32, VECTORS.get("initializeMetadataPointer.both").data().length);
     assertEquals(2 + 32 + 32, VECTORS.get("initializeMetadataPointer.none").data().length,
-        "an absent zeroable option still occupies its 32 bytes");
+        "an absent zeroable option still occupies its 32 bytes"
+    );
     final byte[] none = VECTORS.get("initializeMetadataPointer.none").data();
     for (int i = 2; i < none.length; ++i) {
       assertEquals(0, none[i], "byte " + i + " of two absent zeroable-option pubkeys");
@@ -314,7 +304,8 @@ final class Token2022ReferenceEncodingTests {
 
     // Prefixed option: one byte absent, 33 present.
     assertEquals(1 + 1 + 32 + 1, VECTORS.get("initializeMint.no-freeze-authority").data().length,
-        "discriminator, decimals, mintAuthority, one zero byte for the absent freeze authority");
+        "discriminator, decimals, mintAuthority, one zero byte for the absent freeze authority"
+    );
     assertEquals(1 + 1 + 32 + 33, VECTORS.get("initializeMint.with-freeze-authority").data().length);
 
     // Two prefixed options back to back, all four presence combinations, because the second one's
@@ -324,9 +315,11 @@ final class Token2022ReferenceEncodingTests {
     assertEquals(2 + 1 + 33 + 2 + 8, VECTORS.get("initializeTransferFeeConfig.withdraw-authority-only").data().length);
     assertEquals(2 + 33 + 33 + 2 + 8, VECTORS.get("initializeTransferFeeConfig.both-authorities").data().length);
     assertEquals(1, VECTORS.get("initializeTransferFeeConfig.withdraw-authority-only").data()[3],
-        "the second option is present one byte after an absent first one");
+        "the second option is present one byte after an absent first one"
+    );
     assertEquals(1, VECTORS.get("initializeTransferFeeConfig.both-authorities").data()[35],
-        "and 33 bytes after a present one");
+        "and 33 bytes after a present one"
+    );
 
     // An absent option over u64 is one zero byte, not eight — "all of it" rather than "zero of it".
     assertEquals(1 + 1, VECTORS.get("unwrapLamports.none").data().length);
@@ -343,25 +336,30 @@ final class Token2022ReferenceEncodingTests {
   void metadataStringsAreLengthPrefixedInUtf8Bytes() {
     final int header = 8; // the eight-byte token-metadata interface discriminator
     assertEquals(header + 4 + 4 + 4, VECTORS.get("initializeTokenMetadata.empty").data().length,
-        "three empty strings are three zero prefixes, not three skipped fields");
+        "three empty strings are three zero prefixes, not three skipped fields"
+    );
     assertEquals(header + (4 + 10) + (4 + 4) + (4 + 32), VECTORS.get("initializeTokenMetadata.basic").data().length);
     assertEquals(header + (4 + 14) + (4 + 4) + (4 + 32), VECTORS.get("initializeTokenMetadata.multibyte").data().length,
-        "the name is 14 UTF-8 bytes, not its 9 chars");
+        "the name is 14 UTF-8 bytes, not its 9 chars"
+    );
     assertEquals(9, MULTIBYTE.length(), "and String.length() would say 9");
 
     // The data enum variant that carries its own prefixed string, so the value's offset depends on
     // both the variant ordinal and that string's length.
     assertEquals(header + 1 + (4 + 32), VECTORS.get("updateTokenMetadataField.uri").data().length,
-        "a unit variant is one ordinal byte");
+        "a unit variant is one ordinal byte"
+    );
     assertEquals(header + 1 + (4 + 7) + (4 + 32), VECTORS.get("updateTokenMetadataField.key").data().length,
-        "the Key variant carries a prefixed string of its own");
+        "the Key variant carries a prefixed string of its own"
+    );
     assertEquals(header + 1 + (4 + 14) + (4 + 14), VECTORS.get("updateTokenMetadataField.multibyte-key").data().length);
 
     // uiAmount is the one bare string: no prefix at all, it runs to the end of the data.
     assertEquals(1 + 6, VECTORS.get("uiAmountToAmount.decimal").data().length);
     assertEquals(1 + 14, VECTORS.get("uiAmountToAmount.multibyte").data().length);
     assertEquals(1, VECTORS.get("uiAmountToAmount.empty").data().length,
-        "an empty bare string is no bytes, not a zero prefix");
+        "an empty bare string is no bytes, not a zero prefix"
+    );
   }
 
   /// The narrow numeric fields, which are all `int` on this side and none of which is an `int` on
@@ -421,7 +419,8 @@ final class Token2022ReferenceEncodingTests {
 
     final byte[] transfer = VECTORS.get("confidentialTransfer.no-records").data();
     assertEquals(2 + 36 + 64 + 64 + 1 + 1 + 1, transfer.length,
-        "two discriminator bytes, a decryptable balance, two ciphertexts and three i8 offsets");
+        "two discriminator bytes, a decryptable balance, two ciphertexts and three i8 offsets"
+    );
     assertArrayEquals(AVAILABLE_BALANCE.val(), Arrays.copyOfRange(transfer, 2, 38));
     assertArrayEquals(AUDITOR_LO.val(), Arrays.copyOfRange(transfer, 38, 102));
     assertArrayEquals(AUDITOR_HI.val(), Arrays.copyOfRange(transfer, 102, 166));
@@ -447,7 +446,8 @@ final class Token2022ReferenceEncodingTests {
 
     assertEquals(10, VECTORS.get("confidentialTransferWithFee.all-records").accounts().size());
     assertEquals(4, VECTORS.get("confidentialTransferWithFee.no-records").accounts().size(),
-        "six optional proof-record accounts drop out of the middle of a ten-account list");
+        "six optional proof-record accounts drop out of the middle of a ten-account list"
+    );
 
     assertEquals(5, VECTORS.get("configureConfidentialTransferAccountWithRegistry.with-payer").accounts().size());
     assertEquals(3, VECTORS.get("configureConfidentialTransferAccountWithRegistry.no-payer").accounts().size());
@@ -455,9 +455,11 @@ final class Token2022ReferenceEncodingTests {
     // Neither case changes a byte of instruction data — which is exactly why the data comparison
     // alone cannot see an account-list defect.
     assertArrayEquals(VECTORS.get("confidentialWithdraw.all-records").data(),
-        VECTORS.get("confidentialWithdraw.no-records").data());
+        VECTORS.get("confidentialWithdraw.no-records").data()
+    );
     assertArrayEquals(VECTORS.get("confidentialTransferWithFee.all-records").data(),
-        VECTORS.get("confidentialTransferWithFee.no-records").data());
+        VECTORS.get("confidentialTransferWithFee.no-records").data()
+    );
   }
 
   /// The sysvars a caller never names, and which therefore only ever appear because a builder put
@@ -469,10 +471,12 @@ final class Token2022ReferenceEncodingTests {
     assertEquals(rentFlag(), VECTORS.get("initializeMultisig.m3").accounts().getLast());
     assertEquals(rentFlag(), VECTORS.get("syncNative.bare").accounts().getLast());
     assertEquals(2, VECTORS.get("syncNative.bare").accounts().size(),
-        "syncNative's rent sysvar is optional upstream and defaulted, not omitted");
+        "syncNative's rent sysvar is optional upstream and defaulted, not omitted"
+    );
 
     assertEquals(readOnly(ACCOUNTS.instructionsSysVar()),
-        VECTORS.get("configureConfidentialTransferAccount.basic").accounts().get(2));
+        VECTORS.get("configureConfidentialTransferAccount.basic").accounts().get(2)
+    );
     assertEquals(readOnly(ACCOUNTS.systemProgram()), VECTORS.get("createNativeMint.bare").accounts().getLast());
     assertEquals(readOnly(ACCOUNTS.systemProgram()), VECTORS.get("reallocate.two-extensions").accounts().get(2));
   }
@@ -586,7 +590,8 @@ final class Token2022ReferenceEncodingTests {
 
       case "configureConfidentialTransferAccount.basic" -> Token2022Program.configureConfidentialTransferAccount(
           PROGRAM, ACCOUNTS, TOKEN, MINT, AUTHORITY, AUTHORITY_SIGNS,
-          AVAILABLE_BALANCE, MAX_PENDING_CREDITS, PROOF_OFFSET);
+          AVAILABLE_BALANCE, MAX_PENDING_CREDITS, PROOF_OFFSET
+      );
       case "approveConfidentialTransferAccount.bare" -> Token2022Program.approveConfidentialTransferAccount(
           PROGRAM, TOKEN, MINT, AUTHORITY);
       case "emptyConfidentialTransferAccount.offset" -> Token2022Program.emptyConfidentialTransferAccount(
@@ -600,20 +605,24 @@ final class Token2022ReferenceEncodingTests {
       case "confidentialWithdraw.all-records" -> Token2022Program.confidentialWithdraw(
           PROGRAM, TOKEN, MINT, ACCOUNTS.instructionsSysVar(), EQUALITY_RECORD, RANGE_RECORD,
           AUTHORITY, AUTHORITY_SIGNS,
-          AMOUNT, DECIMALS, AVAILABLE_BALANCE, NEGATIVE_PROOF_OFFSET, PROOF_OFFSET);
+          AMOUNT, DECIMALS, AVAILABLE_BALANCE, NEGATIVE_PROOF_OFFSET, PROOF_OFFSET
+      );
       case "confidentialWithdraw.no-records" -> Token2022Program.confidentialWithdraw(
           PROGRAM, TOKEN, MINT, null, null, null, AUTHORITY, AUTHORITY_SIGNS,
-          AMOUNT, DECIMALS, AVAILABLE_BALANCE, NEGATIVE_PROOF_OFFSET, PROOF_OFFSET);
+          AMOUNT, DECIMALS, AVAILABLE_BALANCE, NEGATIVE_PROOF_OFFSET, PROOF_OFFSET
+      );
 
       case "confidentialTransfer.all-records" -> Token2022Program.confidentialTransfer(
           PROGRAM, SOURCE, MINT, DESTINATION, ACCOUNTS.instructionsSysVar(),
           EQUALITY_RECORD, VALIDITY_RECORD, RANGE_RECORD, AUTHORITY, AUTHORITY_SIGNS,
           AVAILABLE_BALANCE, AUDITOR_LO, AUDITOR_HI,
-          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET);
+          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET
+      );
       case "confidentialTransfer.no-records" -> Token2022Program.confidentialTransfer(
           PROGRAM, SOURCE, MINT, DESTINATION, null, null, null, null, AUTHORITY, AUTHORITY_SIGNS,
           AVAILABLE_BALANCE, AUDITOR_LO, AUDITOR_HI,
-          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET);
+          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET
+      );
 
       case "applyConfidentialPendingBalance.counter" -> Token2022Program.applyConfidentialPendingBalance(
           PROGRAM, TOKEN, AUTHORITY, AUTHORITY_SIGNS, CREDIT_COUNTER, AVAILABLE_BALANCE);
@@ -631,11 +640,13 @@ final class Token2022ReferenceEncodingTests {
           PROGRAM, SOURCE, MINT, DESTINATION, ACCOUNTS.instructionsSysVar(), EQUALITY_RECORD, VALIDITY_RECORD,
           FEE_SIGMA_RECORD, FEE_VALIDITY_RECORD, RANGE_RECORD, AUTHORITY, AUTHORITY_SIGNS,
           AVAILABLE_BALANCE, AUDITOR_LO, AUDITOR_HI,
-          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET);
+          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET
+      );
       case "confidentialTransferWithFee.no-records" -> Token2022Program.confidentialTransferWithFee(
           PROGRAM, SOURCE, MINT, DESTINATION, null, null, null, null, null, null, AUTHORITY, AUTHORITY_SIGNS,
           AVAILABLE_BALANCE, AUDITOR_LO, AUDITOR_HI,
-          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET);
+          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET
+      );
 
       case "configureConfidentialTransferAccountWithRegistry.with-payer" ->
           Token2022Program.configureConfidentialTransferAccountWithRegistry(
@@ -654,13 +665,16 @@ final class Token2022ReferenceEncodingTests {
 
       case "reallocate.two-extensions" -> Token2022Program.reallocate(
           PROGRAM, ACCOUNTS, TOKEN, PAYER, AUTHORITY, AUTHORITY_SIGNS,
-          new ExtensionType[]{ExtensionType.memoTransfer, ExtensionType.cpiGuard});
+          new ExtensionType[]{ExtensionType.memoTransfer, ExtensionType.cpiGuard}
+      );
       case "reallocate.empty" -> Token2022Program.reallocate(
           PROGRAM, ACCOUNTS, TOKEN, PAYER, AUTHORITY, AUTHORITY_SIGNS,
-          new ExtensionType[0]);
+          new ExtensionType[0]
+      );
       case "reallocate.high-ordinal" -> Token2022Program.reallocate(
           PROGRAM, ACCOUNTS, TOKEN, PAYER, AUTHORITY, AUTHORITY_SIGNS,
-          new ExtensionType[]{ExtensionType.permissionedBurn});
+          new ExtensionType[]{ExtensionType.permissionedBurn}
+      );
 
       case "enableMemoTransfers.bare" -> Token2022Program.enableMemoTransfers(
           PROGRAM, TOKEN, AUTHORITY, AUTHORITY_SIGNS);
@@ -702,11 +716,13 @@ final class Token2022ReferenceEncodingTests {
       case "withdrawWithheldTokensFromMintForConfidentialTransferFee.offset" ->
           Token2022Program.withdrawWithheldTokensFromMintForConfidentialTransferFee(
               PROGRAM, MINT, DESTINATION, ACCOUNTS.instructionsSysVar(), AUTHORITY, AUTHORITY_SIGNS,
-              NEGATIVE_PROOF_OFFSET, AVAILABLE_BALANCE);
+              NEGATIVE_PROOF_OFFSET, AVAILABLE_BALANCE
+          );
       case "withdrawWithheldTokensFromAccountsForConfidentialTransferFee.offset" ->
           Token2022Program.withdrawWithheldTokensFromAccountsForConfidentialTransferFee(
               PROGRAM, MINT, DESTINATION, ACCOUNTS.instructionsSysVar(), AUTHORITY, AUTHORITY_SIGNS,
-              NUM_TOKEN_ACCOUNTS, NEGATIVE_PROOF_OFFSET, AVAILABLE_BALANCE);
+              NUM_TOKEN_ACCOUNTS, NEGATIVE_PROOF_OFFSET, AVAILABLE_BALANCE
+          );
       case "harvestWithheldTokensToMintForConfidentialTransferFee.bare" ->
           Token2022Program.harvestWithheldTokensToMintForConfidentialTransferFee(PROGRAM, MINT);
 
@@ -757,19 +773,23 @@ final class Token2022ReferenceEncodingTests {
       case "confidentialMint.all-records" -> Token2022Program.confidentialMint(
           PROGRAM, TOKEN, MINT, ACCOUNTS.instructionsSysVar(), EQUALITY_RECORD, VALIDITY_RECORD, RANGE_RECORD,
           AUTHORITY, AUTHORITY_SIGNS, SUPPLY_BALANCE, AUDITOR_LO, AUDITOR_HI,
-          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET);
+          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET
+      );
       case "confidentialMint.no-records" -> Token2022Program.confidentialMint(
           PROGRAM, TOKEN, MINT, null, null, null, null,
           AUTHORITY, AUTHORITY_SIGNS, SUPPLY_BALANCE, AUDITOR_LO, AUDITOR_HI,
-          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET);
+          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET
+      );
       case "confidentialBurn.all-records" -> Token2022Program.confidentialBurn(
           PROGRAM, TOKEN, MINT, ACCOUNTS.instructionsSysVar(), EQUALITY_RECORD, VALIDITY_RECORD, RANGE_RECORD,
           AUTHORITY, AUTHORITY_SIGNS, AVAILABLE_BALANCE, AUDITOR_LO, AUDITOR_HI,
-          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET);
+          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET
+      );
       case "confidentialBurn.no-records" -> Token2022Program.confidentialBurn(
           PROGRAM, TOKEN, MINT, null, null, null, null,
           AUTHORITY, AUTHORITY_SIGNS, AVAILABLE_BALANCE, AUDITOR_LO, AUDITOR_HI,
-          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET);
+          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET
+      );
       case "applyConfidentialPendingBurn.bare" -> Token2022Program.applyConfidentialPendingBurn(
           PROGRAM, MINT, AUTHORITY, AUTHORITY_SIGNS);
 
@@ -858,11 +878,13 @@ final class Token2022ReferenceEncodingTests {
       case "permissionedConfidentialBurn.all-records" -> Token2022Program.permissionedConfidentialBurn(
           PROGRAM, TOKEN, MINT, ACCOUNTS.instructionsSysVar(), EQUALITY_RECORD, VALIDITY_RECORD, RANGE_RECORD,
           SECOND_AUTHORITY, AUTHORITY, AUTHORITY_SIGNS, AVAILABLE_BALANCE, AUDITOR_LO, AUDITOR_HI,
-          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET);
+          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET
+      );
       case "permissionedConfidentialBurn.no-records" -> Token2022Program.permissionedConfidentialBurn(
           PROGRAM, TOKEN, MINT, null, null, null, null,
           SECOND_AUTHORITY, AUTHORITY, AUTHORITY_SIGNS, AVAILABLE_BALANCE, AUDITOR_LO, AUDITOR_HI,
-          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET);
+          NEGATIVE_PROOF_OFFSET, PROOF_OFFSET, NEGATIVE_PROOF_OFFSET
+      );
 
       default -> throw new IllegalStateException(
           vector + " has no builder call — add one, or drop the vector from tools/token2022-vectors.mjs");

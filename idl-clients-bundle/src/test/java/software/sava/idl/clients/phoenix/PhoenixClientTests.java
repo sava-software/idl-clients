@@ -4,19 +4,15 @@ import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.accounts.SolanaAccounts;
 import software.sava.core.accounts.meta.AccountMeta;
+import software.sava.core.encoding.Jex;
 import software.sava.core.tx.Instruction;
 import software.sava.idl.clients.phoenix.ember.gen.EmberPDAs;
 import software.sava.idl.clients.phoenix.ember.gen.types.DepositParams;
 import software.sava.idl.clients.phoenix.perpetuals.gen.EternalPDAs;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.DepositFundsInstruction;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.RegisterTraderParams;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.WithdrawCollateralAction;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.WithdrawFundsInstruction;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.WithdrawSpotParams;
+import software.sava.idl.clients.phoenix.perpetuals.gen.types.*;
 import software.sava.idl.clients.spl.associated_token.gen.AssociatedTokenPDAs;
 
 import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -75,17 +71,20 @@ final class PhoenixClientTests {
     assertNotNull(usdcVault);
     assertEquals(usdcVault, ACCOUNTS.globalVaultPDA(ACCOUNTS.usdcMint()).publicKey(), "deterministic");
     assertNotEquals(ACCOUNTS.eternalGlobalConfig(), usdcVault,
-        "the vault and the global configuration are different accounts");
+        "the vault and the global configuration are different accounts"
+    );
 
     // per-mint: a different mint derives a different vault
     assertNotEquals(usdcVault, ACCOUNTS.globalVaultPDA(key(0x21)).publicKey());
     // and it is bound to the Eternal program
     assertEquals(
         PhoenixAccounts.globalVaultPDA(ACCOUNTS.usdcMint(), ACCOUNTS.invokedEternalProgram().publicKey()).publicKey(),
-        usdcVault);
+        usdcVault
+    );
     assertNotEquals(
         PhoenixAccounts.globalVaultPDA(ACCOUNTS.usdcMint(), ACCOUNTS.invokedEmberProgram().publicKey()).publicKey(),
-        usdcVault);
+        usdcVault
+    );
   }
 
   /// Regression: `depositFunds` passed the global *configuration* into the
@@ -114,7 +113,8 @@ final class PhoenixClientTests {
 
     // the vault slot must not repeat the configuration
     assertNotEquals(accounts.get(2), accounts.get(6),
-        "the global config must not stand in for the vault");
+        "the global config must not stand in for the vault"
+    );
     // the trader signs
     assertTrue(ix.accounts().stream().anyMatch(m -> m.publicKey().equals(OWNER) && m.signer()));
     // the trader index accounts follow
@@ -130,7 +130,8 @@ final class PhoenixClientTests {
 
     final var ix = CLIENT.withdrawFunds(
         OWNER, TRADER_ACCOUNT, PERP_ASSET_MAP, vault, DESTINATION,
-        SOLANA_ACCOUNTS.tokenProgram(), WITHDRAW_QUEUE, new WithdrawFundsInstruction(1_000L));
+        SOLANA_ACCOUNTS.tokenProgram(), WITHDRAW_QUEUE, new WithdrawFundsInstruction(1_000L)
+    );
     final var accounts = keys(ix);
 
     assertEquals(ACCOUNTS.invokedEternalProgram().publicKey(), accounts.get(0), "[0] phoenix program");
@@ -148,8 +149,10 @@ final class PhoenixClientTests {
     // deposit and withdraw are distinct instructions
     assertNotEquals(
         CLIENT.depositFunds(OWNER, TRADER_TOKEN_ACCOUNT, TRADER_ACCOUNT, vault,
-            SOLANA_ACCOUNTS.tokenProgram(), new DepositFundsInstruction(1_000L)).data()[0],
-        ix.data()[0]);
+            SOLANA_ACCOUNTS.tokenProgram(), new DepositFundsInstruction(1_000L)
+        ).data()[0],
+        ix.data()[0]
+    );
   }
 
   /// Regression: the Eternal IDL declares `SyncParentToChild`'s `traderWallet`
@@ -200,15 +203,16 @@ final class PhoenixClientTests {
   /// pinned here with distinct values.
   @Test
   void registerTraderEncodesWhatAMainnetRegistrationSent() {
-    final byte[] mainnet = HexFormat.of().parseHex("4bf3e0a7010533200100000001000000004a");
+    final byte[] mainnet = Jex.decodeChecked("4bf3e0a7010533200100000001000000004a");
 
     final var ix = CLIENT.registerTrader(key(0x12), OWNER, TRADER_ACCOUNT, new RegisterTraderParams(1L, 1L, 0, 74));
     assertArrayEquals(mainnet, ix.data());
 
     assertArrayEquals(
-        HexFormat.of().parseHex("4bf3e0a7010533200300000002000000004a"),
+        Jex.decodeChecked("4bf3e0a7010533200300000002000000004a"),
         CLIENT.registerTrader(key(0x12), OWNER, TRADER_ACCOUNT, new RegisterTraderParams(3L, 2L, 0, 74)).data(),
-        "max positions, then preference bits");
+        "max positions, then preference bits"
+    );
 
     final var params = RegisterTraderParams.read(mainnet, 8);
     assertEquals(1L, params.maxPositions());
@@ -237,10 +241,11 @@ final class PhoenixClientTests {
     final var ix = CLIENT.withdrawSpotWithFee(
         signer, trader, perpAssetMap, cbBtc, wallet, custody, destination,
         SOLANA_ACCOUNTS.tokenProgram(), withdrawQueue,
-        new WithdrawSpotParams(new WithdrawCollateralAction.WithoutExcess(16_816L)));
+        new WithdrawSpotParams(new WithdrawCollateralAction.WithoutExcess(16_816L))
+    );
 
     assertEquals(ETERNAL_PROGRAM, ix.programId().publicKey());
-    assertArrayEquals(HexFormat.of().parseHex("8751d829fd49bfe002b041000000000000"), ix.data());
+    assertArrayEquals(Jex.decodeChecked("8751d829fd49bfe002b041000000000000"), ix.data());
     assertEquals(
         List.of(
             AccountMeta.createRead(ETERNAL_PROGRAM),
@@ -258,7 +263,8 @@ final class PhoenixClientTests {
             AccountMeta.createWrite(GLOBAL_TRADER_INDEX_HEADER),
             AccountMeta.createWrite(ACTIVE_TRADER_BUFFER_HEADER)
         ),
-        ix.accounts());
+        ix.accounts()
+    );
 
     final var second = CLIENT.withdrawSpotWithFee(
         PublicKey.fromBase58Encoded("DHGD2WhpnB5pNATv5uLTyXZph5EhNcViTi9yZLAhZDie"),
@@ -268,8 +274,9 @@ final class PhoenixClientTests {
         PublicKey.fromBase58Encoded("Ht7iNxZCUcguQMrr88zLNwchjdcfDZRb92ReRt13rePo"),
         PublicKey.fromBase58Encoded("2LbbJjDUr8fFdHm6h7D68Yjby1HYaaLDi9XP7mcG7q89"),
         SOLANA_ACCOUNTS.tokenProgram(), withdrawQueue,
-        new WithdrawSpotParams(new WithdrawCollateralAction.WithoutExcess(881L)));
-    assertArrayEquals(HexFormat.of().parseHex("8751d829fd49bfe0027103000000000000"), second.data());
+        new WithdrawSpotParams(new WithdrawCollateralAction.WithoutExcess(881L))
+    );
+    assertArrayEquals(Jex.decodeChecked("8751d829fd49bfe0027103000000000000"), second.data());
     assertEquals(
         List.of(
             "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
@@ -287,7 +294,8 @@ final class PhoenixClientTests {
             "HCrPXLByGqRh2szQi3gj7oRdRVBNi1gccAyn4CQCT3HK",
             "2U32rSzzrQS3eVmGHsnbw5kcqKF3wQXpHGd3hMq5YJok"
         ),
-        keys(second).stream().map(PublicKey::toBase58).toList());
+        keys(second).stream().map(PublicKey::toBase58).toList()
+    );
   }
 
   /// The trader wallet is `["wallet", traderAccount]` under the Eternal program, and a spot
@@ -304,7 +312,8 @@ final class PhoenixClientTests {
         PublicKey.fromBase58Encoded("55ZZ1g9b4tSQhmSJ1xghgUehyC3fVy9fwR5FjUaj6avt"),
         AssociatedTokenPDAs.associatedTokenPDA(
             SOLANA_ACCOUNTS.associatedTokenAccountProgram(), wallet, SOLANA_ACCOUNTS.tokenProgram(), cbBtc
-        ).publicKey());
+        ).publicKey()
+    );
 
     final var secondWallet = PhoenixAccounts.traderWalletPDA(
         PublicKey.fromBase58Encoded("JEG9siu6eEWcM53KEj55z8YLqnUwGvTtm5sLkbju2kFS"), ETERNAL_PROGRAM).publicKey();
@@ -313,14 +322,17 @@ final class PhoenixClientTests {
         PublicKey.fromBase58Encoded("Ht7iNxZCUcguQMrr88zLNwchjdcfDZRb92ReRt13rePo"),
         AssociatedTokenPDAs.associatedTokenPDA(
             SOLANA_ACCOUNTS.associatedTokenAccountProgram(), secondWallet, SOLANA_ACCOUNTS.tokenProgram(), cbBtc
-        ).publicKey());
+        ).publicKey()
+    );
 
     // seeded on the program it is given, not on mainnet's
     assertNotEquals(
         secondWallet,
         PhoenixAccounts.traderWalletPDA(
             PublicKey.fromBase58Encoded("JEG9siu6eEWcM53KEj55z8YLqnUwGvTtm5sLkbju2kFS"),
-            PublicKey.fromBase58Encoded("phDEVv4w6BcfkLrLNeXr8HhhgQxnxziVGXpGPcaadMf")).publicKey());
+            PublicKey.fromBase58Encoded("phDEVv4w6BcfkLrLNeXr8HhhgQxnxziVGXpGPcaadMf")
+        ).publicKey()
+    );
   }
 
   @Test
@@ -341,7 +353,8 @@ final class PhoenixClientTests {
         PublicKey.fromBase58Encoded("EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy"),
         PublicKey.fromBase58Encoded("PhUsd11YkbjSaWjFncfAAmatntsjx3MgDR9B6g1ks3A"),
         ETERNAL_PROGRAM,
-        PublicKey.fromBase58Encoded("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"));
+        PublicKey.fromBase58Encoded("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v")
+    );
 
     assertEquals(ACTIVE_TRADER_BUFFER_HEADER, accounts.activeTraderBuffer());
     assertEquals(GLOBAL_TRADER_INDEX_HEADER, accounts.globalTraderIndex());
@@ -350,9 +363,11 @@ final class PhoenixClientTests {
   @Test
   void accountConstantsAreWiredAndDistinct() {
     assertEquals("EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
-        ACCOUNTS.invokedEternalProgram().publicKey().toBase58());
+        ACCOUNTS.invokedEternalProgram().publicKey().toBase58()
+    );
     assertEquals("EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy",
-        ACCOUNTS.invokedEmberProgram().publicKey().toBase58());
+        ACCOUNTS.invokedEmberProgram().publicKey().toBase58()
+    );
     assertEquals("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", ACCOUNTS.usdcMint().toBase58());
 
     // the derived Eternal accounts come from the Eternal program
@@ -364,17 +379,20 @@ final class PhoenixClientTests {
 
     // the four Eternal-derived accounts are four distinct addresses
     assertEquals(4, java.util.Set.of(
-        ACCOUNTS.eternalGlobalConfig(),
-        ACCOUNTS.eternalLogAuthority(),
-        ACCOUNTS.globalTraderIndex(),
-        ACCOUNTS.activeTraderBuffer()).size());
+            ACCOUNTS.eternalGlobalConfig(),
+            ACCOUNTS.eternalLogAuthority(),
+            ACCOUNTS.globalTraderIndex(),
+            ACCOUNTS.activeTraderBuffer()
+        ).size()
+    );
 
     // the base58 factory agrees with the key factory
     final var fromKeys = PhoenixAccounts.createAccounts(
         ACCOUNTS.invokedEmberProgram().publicKey(),
         ACCOUNTS.emberUSDCMint(),
         eternal,
-        ACCOUNTS.usdcMint());
+        ACCOUNTS.usdcMint()
+    );
     assertEquals(ACCOUNTS.eternalGlobalConfig(), fromKeys.eternalGlobalConfig());
     assertEquals(ACCOUNTS.emberStateProgram(), fromKeys.emberStateProgram());
     assertEquals(ACCOUNTS.emberVaultProgram(), fromKeys.emberVaultProgram());
@@ -388,16 +406,20 @@ final class PhoenixClientTests {
   @Test
   void emberPdasSeedOnThePhoenixProgram() {
     assertEquals("6ur7v6AXNpnHeEb6xuk7PyezvZ1i5GrgYyWZkNCpzbRz",
-        ACCOUNTS.emberStateProgram().toBase58());
+        ACCOUNTS.emberStateProgram().toBase58()
+    );
     assertEquals("FKcEb4TdPDTRuMnQDpSEPQBcrm15S73xiUD6Qf8ZLUkq",
-        ACCOUNTS.emberVaultProgram().toBase58());
+        ACCOUNTS.emberVaultProgram().toBase58()
+    );
 
     final var ember = ACCOUNTS.invokedEmberProgram().publicKey();
     final var phoenix = ACCOUNTS.invokedEternalProgram().publicKey();
     assertEquals(ACCOUNTS.emberStateProgram(),
-        PhoenixAccounts.emberStatePDA(phoenix, ember).publicKey());
+        PhoenixAccounts.emberStatePDA(phoenix, ember).publicKey()
+    );
     assertEquals(ACCOUNTS.emberVaultProgram(),
-        PhoenixAccounts.emberVaultPDA(phoenix, ember).publicKey());
+        PhoenixAccounts.emberVaultPDA(phoenix, ember).publicKey()
+    );
 
     // The generated PDA helpers now take the Phoenix program seed and derive the live addresses.
     assertEquals(ACCOUNTS.emberStateProgram(), EmberPDAs.statePDA(ember, phoenix).publicKey());
@@ -424,7 +446,8 @@ final class PhoenixClientTests {
         TRADER_TOKEN_ACCOUNT,
         DESTINATION,
         SOLANA_ACCOUNTS.tokenProgram(),
-        new DepositParams(1_000L));
+        new DepositParams(1_000L)
+    );
     final var accounts = keys(ix);
 
     assertEquals(OWNER, accounts.get(0), "[0] owner");
@@ -454,7 +477,8 @@ final class PhoenixClientTests {
         "EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy",
         "PhUsd11YkbjSaWjFncfAAmatntsjx3MgDR9B6g1ks3A",
         "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
-        "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
+        "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+    );
     assertEquals(ACCOUNTS.invokedEmberProgram().publicKey(), fromStrings.invokedEmberProgram().publicKey());
     assertEquals(ACCOUNTS.emberUSDCMint(), fromStrings.emberUSDCMint());
     assertEquals(ACCOUNTS.eternalGlobalConfig(), fromStrings.eternalGlobalConfig());

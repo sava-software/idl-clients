@@ -3,28 +3,15 @@ package software.sava.idl.clients.jupiter.perpetuals;
 import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.accounts.meta.AccountMeta;
+import software.sava.core.encoding.Jex;
 import software.sava.core.tx.Instruction;
 import software.sava.idl.clients.jupiter.perpetuals.gen.PerpetualsProgram;
-import software.sava.idl.clients.jupiter.perpetuals.gen.types.AddLiquidity2Params;
-import software.sava.idl.clients.jupiter.perpetuals.gen.types.BorrowFromCustodyParams;
-import software.sava.idl.clients.jupiter.perpetuals.gen.types.Custody;
-import software.sava.idl.clients.jupiter.perpetuals.gen.types.Pool;
-import software.sava.idl.clients.jupiter.perpetuals.gen.types.RefreshAssetsUnderManagementParams;
-import software.sava.idl.clients.jupiter.perpetuals.gen.types.RemoveLiquidity2Params;
+import software.sava.idl.clients.jupiter.perpetuals.gen.types.*;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.HexFormat;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.OptionalLong;
-import java.util.TreeMap;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -280,7 +267,7 @@ final class JupiterPerpetualsRemainingAccountsTests {
     assertEquals(PROGRAM, rebuilt.programId().publicKey());
     final var accounts = rebuilt.accounts();
     assertEquals(live, keysOf(accounts));
-    assertEquals(liveData, HexFormat.of().formatHex(rebuilt.copyData()));
+    assertEquals(liveData, Jex.encode(rebuilt.copyData()));
     assertEquals(declared + LIVE_TAIL.size(), accounts.size());
     for (int i = declared; i < accounts.size(); ++i) {
       assertFalse(accounts.get(i).write(), "tail account " + i + " is read-only");
@@ -378,8 +365,10 @@ final class JupiterPerpetualsRemainingAccountsTests {
             TOKEN_PROGRAM,
             EVENT_AUTHORITY,
             PROGRAM,
-            new AddLiquidity2Params(340, 0, OptionalLong.empty())),
-        pool(), custodies);
+            new AddLiquidity2Params(340, 0, OptionalLong.empty())
+        ),
+        pool(), custodies
+    );
 
     assertLiveCall(LIVE_ADD, LIVE_ADD_DATA, 14, instruction);
 
@@ -413,8 +402,10 @@ final class JupiterPerpetualsRemainingAccountsTests {
             TOKEN_PROGRAM,
             EVENT_AUTHORITY,
             PROGRAM,
-            new RemoveLiquidity2Params(54_231_678L, 0)),
-        pool(), custodies);
+            new RemoveLiquidity2Params(54_231_678L, 0)
+        ),
+        pool(), custodies
+    );
 
     assertLiveCall(LIVE_REMOVE, LIVE_REMOVE_DATA, 14, instruction);
   }
@@ -439,8 +430,10 @@ final class JupiterPerpetualsRemainingAccountsTests {
             TOKEN_PROGRAM,
             EVENT_AUTHORITY,
             PROGRAM,
-            new BorrowFromCustodyParams(7_797_000_000L)),
-        pool(), custodies);
+            new BorrowFromCustodyParams(7_797_000_000L)
+        ),
+        pool(), custodies
+    );
 
     assertLiveCall(LIVE_BORROW, LIVE_BORROW_DATA, 12, instruction);
   }
@@ -483,7 +476,8 @@ final class JupiterPerpetualsRemainingAccountsTests {
     custodies.remove(wbtc);
 
     final var thrown = assertThrows(IllegalArgumentException.class,
-        () -> JupiterPerpetualsRemainingAccounts.appendPoolPricingAccounts(refreshWithoutTail(), pool(), custodies));
+        () -> JupiterPerpetualsRemainingAccounts.appendPoolPricingAccounts(refreshWithoutTail(), pool(), custodies)
+    );
     assertTrue(thrown.getMessage().contains(wbtc.toBase58()), thrown.getMessage());
   }
 
@@ -501,7 +495,8 @@ final class JupiterPerpetualsRemainingAccountsTests {
     assertEquals(otherPool, custodies.get(usdc).pool());
 
     final var thrown = assertThrows(IllegalArgumentException.class,
-        () -> JupiterPerpetualsRemainingAccounts.poolPricingAccounts(pool(), custodies));
+        () -> JupiterPerpetualsRemainingAccounts.poolPricingAccounts(pool(), custodies)
+    );
     assertTrue(thrown.getMessage().contains(usdc.toBase58()), thrown.getMessage());
     assertTrue(thrown.getMessage().contains(otherPool.toBase58()), thrown.getMessage());
   }
@@ -518,7 +513,8 @@ final class JupiterPerpetualsRemainingAccountsTests {
     assertEquals(usdc, custodies.get(sol)._address());
 
     final var thrown = assertThrows(IllegalArgumentException.class,
-        () -> JupiterPerpetualsRemainingAccounts.poolPricingAccounts(pool(), custodies));
+        () -> JupiterPerpetualsRemainingAccounts.poolPricingAccounts(pool(), custodies)
+    );
     assertTrue(thrown.getMessage().contains(sol.toBase58()), thrown.getMessage());
     assertTrue(thrown.getMessage().contains(usdc.toBase58()), thrown.getMessage());
   }
@@ -544,7 +540,8 @@ final class JupiterPerpetualsRemainingAccountsTests {
     assertNull(pool._address());
 
     assertThrows(IllegalArgumentException.class,
-        () -> JupiterPerpetualsRemainingAccounts.poolPricingAccounts(pool, custodies()));
+        () -> JupiterPerpetualsRemainingAccounts.poolPricingAccounts(pool, custodies())
+    );
   }
 
   /// The positional overload builds the same tail from the keys alone.
@@ -575,8 +572,10 @@ final class JupiterPerpetualsRemainingAccountsTests {
     final var oracles = LIVE_TAIL.subList(CUSTODIES.size(), LIVE_TAIL.size());
 
     assertThrows(IllegalArgumentException.class, () -> JupiterPerpetualsRemainingAccounts
-        .appendPoolPricingAccounts(refreshWithoutTail(), CUSTODIES, oracles.subList(0, oracles.size() - 1)));
+        .appendPoolPricingAccounts(refreshWithoutTail(), CUSTODIES, oracles.subList(0, oracles.size() - 1))
+    );
     assertThrows(IllegalArgumentException.class, () -> JupiterPerpetualsRemainingAccounts
-        .appendPoolPricingAccounts(refreshWithoutTail(), CUSTODIES.subList(1, CUSTODIES.size()), oracles));
+        .appendPoolPricingAccounts(refreshWithoutTail(), CUSTODIES.subList(1, CUSTODIES.size()), oracles)
+    );
   }
 }

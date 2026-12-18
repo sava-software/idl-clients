@@ -4,31 +4,18 @@ import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.accounts.SolanaAccounts;
 import software.sava.core.accounts.meta.AccountMeta;
+import software.sava.core.encoding.Jex;
 import software.sava.core.programs.Discriminator;
 import software.sava.core.tx.Instruction;
 import software.sava.idl.clients.spl.stake.gen.StakeProgram;
-import software.sava.idl.clients.spl.stake.gen.types.Authorized;
-import software.sava.idl.clients.spl.stake.gen.types.Epoch;
-import software.sava.idl.clients.spl.stake.gen.types.Lockup;
-import software.sava.idl.clients.spl.stake.gen.types.StakeAuthorize;
-import software.sava.idl.clients.spl.stake.gen.types.UnixTimestamp;
+import software.sava.idl.clients.spl.stake.gen.types.*;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Base64;
-import java.util.Collections;
-import java.util.HexFormat;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -101,13 +88,14 @@ final class StakeReferenceEncodingTests {
       final byte[] actual = data(build(name));
       if (!Arrays.equals(expected, actual)) {
         failures.add(name
-            + "\n  upstream " + HexFormat.of().formatHex(expected)
-            + "\n  ours     " + HexFormat.of().formatHex(actual));
+            + "\n  upstream " + Jex.encode(expected)
+            + "\n  ours     " + Jex.encode(actual));
       }
     });
     assertTrue(failures.isEmpty(),
         () -> failures.size() + " of " + VECTORS.size()
-            + " vectors disagree with solana-program/stake's client:\n" + String.join("\n", failures));
+            + " vectors disagree with solana-program/stake's client:\n" + String.join("\n", failures)
+    );
   }
 
   /// A new instruction upstream has to arrive with a vector, or this fails until it does.
@@ -124,7 +112,8 @@ final class StakeReferenceEncodingTests {
     assertEquals(17, declared.size(), "solana-program/stake declares 17 instructions");
     assertEquals(declared, covered,
         "every instruction StakeProgram declares needs at least one vector, and every vector "
-            + "needs to name an instruction that exists");
+            + "needs to name an instruction that exists"
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -143,7 +132,8 @@ final class StakeReferenceEncodingTests {
   void theSeedLengthPrefixIsEightBytes() {
     final byte[] empty = VECTORS.get("authorizeWithSeed.empty-seed");
     assertEquals(4 + 32 + 4 + 8 + 32, empty.length,
-        "u32 discriminator, newAuthorizedPubkey, u32 StakeAuthorize, u64 seed length, authorityOwner");
+        "u32 discriminator, newAuthorizedPubkey, u32 StakeAuthorize, u64 seed length, authorityOwner"
+    );
     for (int i = 40; i < 48; ++i) {
       assertEquals(0, empty[i], "byte " + i + " of an empty seed's length prefix");
     }
@@ -153,13 +143,16 @@ final class StakeReferenceEncodingTests {
     assertEquals(empty.length + 7, VECTORS.get("authorizeWithSeed.withdrawer").length, "\"stake:9\"");
     assertEquals(empty.length + 32, VECTORS.get("authorizeWithSeed.max-length-seed").length, MAX_LENGTH_SEED);
     assertEquals(empty.length + 14, VECTORS.get("authorizeWithSeed.multibyte-seed").length,
-        "the seed is 14 UTF-8 bytes, not its 8 chars");
+        "the seed is 14 UTF-8 bytes, not its 8 chars"
+    );
 
     final byte[] checkedEmpty = VECTORS.get("authorizeCheckedWithSeed.empty-seed");
     assertEquals(4 + 4 + 8 + 32, checkedEmpty.length,
-        "the checked variant drops newAuthorizedPubkey, so the seed starts at offset 8");
+        "the checked variant drops newAuthorizedPubkey, so the seed starts at offset 8"
+    );
     assertEquals(checkedEmpty.length + 12, VECTORS.get("authorizeCheckedWithSeed.withdrawer").length,
-        "\"checked-seed\"");
+        "\"checked-seed\""
+    );
     assertEquals(checkedEmpty.length + 14, VECTORS.get("authorizeCheckedWithSeed.multibyte-seed").length);
     assertEquals(checkedEmpty.length + 32, VECTORS.get("authorizeCheckedWithSeed.max-length-seed").length);
   }
@@ -176,7 +169,8 @@ final class StakeReferenceEncodingTests {
         "authorizeWithSeed.withdrawer",
         "authorizeWithSeed.empty-seed",
         "authorizeWithSeed.multibyte-seed",
-        "authorizeWithSeed.max-length-seed")) {
+        "authorizeWithSeed.max-length-seed"
+    )) {
       final byte[] data = VECTORS.get(name);
       assertEquals(data.length, StakeProgram.AuthorizeWithSeedIxData.read(data, 0).l(), name);
     }
@@ -184,7 +178,8 @@ final class StakeReferenceEncodingTests {
         "authorizeCheckedWithSeed.withdrawer",
         "authorizeCheckedWithSeed.empty-seed",
         "authorizeCheckedWithSeed.multibyte-seed",
-        "authorizeCheckedWithSeed.max-length-seed")) {
+        "authorizeCheckedWithSeed.max-length-seed"
+    )) {
       final byte[] data = VECTORS.get(name);
       assertEquals(data.length, StakeProgram.AuthorizeCheckedWithSeedIxData.read(data, 0).l(), name);
     }
@@ -218,7 +213,8 @@ final class StakeReferenceEncodingTests {
     assertEquals(0, VECTORS.get("setLockup.epoch-and-custodian")[4], "unixTimestamp absent");
 
     assertEquals(4 + 1 + 1, VECTORS.get("setLockupChecked.none").length,
-        "the checked variant takes the custodian as an account, leaving two options");
+        "the checked variant takes the custodian as an account, leaving two options"
+    );
     assertEquals(4 + 9 + 1, VECTORS.get("setLockupChecked.timestamp-only").length);
     assertEquals(4 + 1 + 9, VECTORS.get("setLockupChecked.epoch-only").length);
     assertEquals(4 + 9 + 9, VECTORS.get("setLockupChecked.both").length);
@@ -258,10 +254,12 @@ final class StakeReferenceEncodingTests {
     return switch (vector) {
       case "initialize.basic" -> StakeProgram.initialize(PROGRAM, NO_KEYS,
           new Authorized(STAKER, WITHDRAWER),
-          new Lockup(new UnixTimestamp(LOCKUP_TIMESTAMP), new Epoch(LOCKUP_EPOCH), CUSTODIAN));
+          new Lockup(new UnixTimestamp(LOCKUP_TIMESTAMP), new Epoch(LOCKUP_EPOCH), CUSTODIAN)
+      );
       case "initialize.negative-timestamp" -> StakeProgram.initialize(PROGRAM, NO_KEYS,
           new Authorized(STAKER, WITHDRAWER),
-          new Lockup(new UnixTimestamp(-1L), new Epoch(0L), CUSTODIAN));
+          new Lockup(new UnixTimestamp(-1L), new Epoch(0L), CUSTODIAN)
+      );
 
       case "authorize.staker" -> StakeProgram.authorize(PROGRAM, NO_KEYS, NEW_AUTHORITY, StakeAuthorize.staker);
       case "authorize.withdrawer" -> StakeProgram.authorize(PROGRAM, NO_KEYS, NEW_AUTHORITY, StakeAuthorize.withdrawer);
@@ -277,32 +275,43 @@ final class StakeReferenceEncodingTests {
       case "deactivate.bare" -> StakeProgram.deactivate(PROGRAM, NO_KEYS);
 
       case "setLockup.all" -> StakeProgram.setLockup(PROGRAM, NO_KEYS,
-          new UnixTimestamp(LOCKUP_TIMESTAMP), new Epoch(LOCKUP_EPOCH), CUSTODIAN);
+          new UnixTimestamp(LOCKUP_TIMESTAMP), new Epoch(LOCKUP_EPOCH), CUSTODIAN
+      );
       case "setLockup.none" -> StakeProgram.setLockup(PROGRAM, NO_KEYS, null, null, null);
       case "setLockup.timestamp-only" -> StakeProgram.setLockup(PROGRAM, NO_KEYS,
-          new UnixTimestamp(LOCKUP_TIMESTAMP), null, null);
+          new UnixTimestamp(LOCKUP_TIMESTAMP), null, null
+      );
       case "setLockup.epoch-only" -> StakeProgram.setLockup(PROGRAM, NO_KEYS,
-          null, new Epoch(LOCKUP_EPOCH), null);
+          null, new Epoch(LOCKUP_EPOCH), null
+      );
       case "setLockup.custodian-only" -> StakeProgram.setLockup(PROGRAM, NO_KEYS, null, null, CUSTODIAN);
       case "setLockup.timestamp-and-custodian" -> StakeProgram.setLockup(PROGRAM, NO_KEYS,
-          new UnixTimestamp(LOCKUP_TIMESTAMP), null, CUSTODIAN);
+          new UnixTimestamp(LOCKUP_TIMESTAMP), null, CUSTODIAN
+      );
       case "setLockup.epoch-and-custodian" -> StakeProgram.setLockup(PROGRAM, NO_KEYS,
-          null, new Epoch(LOCKUP_EPOCH), CUSTODIAN);
+          null, new Epoch(LOCKUP_EPOCH), CUSTODIAN
+      );
       case "setLockup.negative-timestamp" -> StakeProgram.setLockup(PROGRAM, NO_KEYS,
-          new UnixTimestamp(-1L), new Epoch(0L), null);
+          new UnixTimestamp(-1L), new Epoch(0L), null
+      );
 
       case "merge.bare" -> StakeProgram.merge(PROGRAM, NO_KEYS);
 
       case "authorizeWithSeed.staker" -> StakeProgram.authorizeWithSeed(PROGRAM, NO_KEYS,
-          SEEDED_NEW_AUTHORITY, StakeAuthorize.staker, "authority-seed", AUTHORITY_OWNER);
+          SEEDED_NEW_AUTHORITY, StakeAuthorize.staker, "authority-seed", AUTHORITY_OWNER
+      );
       case "authorizeWithSeed.withdrawer" -> StakeProgram.authorizeWithSeed(PROGRAM, NO_KEYS,
-          SEEDED_NEW_AUTHORITY, StakeAuthorize.withdrawer, "stake:9", AUTHORITY_OWNER);
+          SEEDED_NEW_AUTHORITY, StakeAuthorize.withdrawer, "stake:9", AUTHORITY_OWNER
+      );
       case "authorizeWithSeed.empty-seed" -> StakeProgram.authorizeWithSeed(PROGRAM, NO_KEYS,
-          SEEDED_NEW_AUTHORITY, StakeAuthorize.staker, "", AUTHORITY_OWNER);
+          SEEDED_NEW_AUTHORITY, StakeAuthorize.staker, "", AUTHORITY_OWNER
+      );
       case "authorizeWithSeed.multibyte-seed" -> StakeProgram.authorizeWithSeed(PROGRAM, NO_KEYS,
-          SEEDED_NEW_AUTHORITY, StakeAuthorize.staker, MULTIBYTE_SEED, AUTHORITY_OWNER);
+          SEEDED_NEW_AUTHORITY, StakeAuthorize.staker, MULTIBYTE_SEED, AUTHORITY_OWNER
+      );
       case "authorizeWithSeed.max-length-seed" -> StakeProgram.authorizeWithSeed(PROGRAM, NO_KEYS,
-          SEEDED_NEW_AUTHORITY, StakeAuthorize.staker, MAX_LENGTH_SEED, AUTHORITY_OWNER);
+          SEEDED_NEW_AUTHORITY, StakeAuthorize.staker, MAX_LENGTH_SEED, AUTHORITY_OWNER
+      );
 
       case "initializeChecked.bare" -> StakeProgram.initializeChecked(PROGRAM, NO_KEYS);
 
@@ -310,21 +319,28 @@ final class StakeReferenceEncodingTests {
       case "authorizeChecked.withdrawer" -> StakeProgram.authorizeChecked(PROGRAM, NO_KEYS, StakeAuthorize.withdrawer);
 
       case "authorizeCheckedWithSeed.withdrawer" -> StakeProgram.authorizeCheckedWithSeed(PROGRAM, NO_KEYS,
-          StakeAuthorize.withdrawer, "checked-seed", CHECKED_AUTHORITY_OWNER);
+          StakeAuthorize.withdrawer, "checked-seed", CHECKED_AUTHORITY_OWNER
+      );
       case "authorizeCheckedWithSeed.empty-seed" -> StakeProgram.authorizeCheckedWithSeed(PROGRAM, NO_KEYS,
-          StakeAuthorize.staker, "", CHECKED_AUTHORITY_OWNER);
+          StakeAuthorize.staker, "", CHECKED_AUTHORITY_OWNER
+      );
       case "authorizeCheckedWithSeed.multibyte-seed" -> StakeProgram.authorizeCheckedWithSeed(PROGRAM, NO_KEYS,
-          StakeAuthorize.staker, MULTIBYTE_SEED, CHECKED_AUTHORITY_OWNER);
+          StakeAuthorize.staker, MULTIBYTE_SEED, CHECKED_AUTHORITY_OWNER
+      );
       case "authorizeCheckedWithSeed.max-length-seed" -> StakeProgram.authorizeCheckedWithSeed(PROGRAM, NO_KEYS,
-          StakeAuthorize.withdrawer, MAX_LENGTH_SEED, CHECKED_AUTHORITY_OWNER);
+          StakeAuthorize.withdrawer, MAX_LENGTH_SEED, CHECKED_AUTHORITY_OWNER
+      );
 
       case "setLockupChecked.both" -> StakeProgram.setLockupChecked(PROGRAM, NO_KEYS,
-          new UnixTimestamp(LOCKUP_TIMESTAMP), new Epoch(LOCKUP_EPOCH));
+          new UnixTimestamp(LOCKUP_TIMESTAMP), new Epoch(LOCKUP_EPOCH)
+      );
       case "setLockupChecked.none" -> StakeProgram.setLockupChecked(PROGRAM, NO_KEYS, null, null);
       case "setLockupChecked.timestamp-only" -> StakeProgram.setLockupChecked(PROGRAM, NO_KEYS,
-          new UnixTimestamp(LOCKUP_TIMESTAMP), null);
+          new UnixTimestamp(LOCKUP_TIMESTAMP), null
+      );
       case "setLockupChecked.epoch-only" -> StakeProgram.setLockupChecked(PROGRAM, NO_KEYS,
-          null, new Epoch(LOCKUP_EPOCH));
+          null, new Epoch(LOCKUP_EPOCH)
+      );
 
       case "getMinimumDelegation.bare" -> StakeProgram.getMinimumDelegation(PROGRAM);
 

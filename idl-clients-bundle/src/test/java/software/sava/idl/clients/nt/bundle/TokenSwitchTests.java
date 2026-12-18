@@ -3,6 +3,7 @@ package software.sava.idl.clients.nt.bundle;
 import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.accounts.meta.AccountMeta;
+import software.sava.core.encoding.Jex;
 import software.sava.idl.clients.nt.bundle.gen.NtbundlePDAs;
 import software.sava.idl.clients.nt.bundle.gen.NtbundleProgram;
 import software.sava.idl.clients.nt.bundle.gen.events.NtbundleEvent;
@@ -12,7 +13,6 @@ import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 
@@ -25,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.*;
 /// or evidence that a switch completes successfully on chain.
 final class TokenSwitchTests {
 
-  private static final HexFormat HEX = HexFormat.of();
   private static final BigInteger MIN_SHARES = new BigInteger("ffeeddccbbaa99887766554433221100", 16);
   private static final BigInteger SHARES_AFTER = new BigInteger("102132435465768798a9bacbdcedfe0f", 16);
   private static final BigInteger USER_SHARES = new BigInteger("112233445566778899aabbccddeeff00", 16);
@@ -52,14 +51,15 @@ final class TokenSwitchTests {
         0x8877665544332211L, MIN_SHARES
     );
     assertEquals(List.of(key(1), key(2), key(3), key(4), key(5), key(6), key(7), key(8), key(9), key(10), key(11)),
-        ix.accounts().stream().map(AccountMeta::publicKey).toList());
+        ix.accounts().stream().map(AccountMeta::publicKey).toList()
+    );
     final var writable = Set.of(0, 1, 2, 3, 5, 6, 7);
     for (int i = 0; i < ix.accounts().size(); ++i) {
       final var meta = ix.accounts().get(i);
       assertEquals(writable.contains(i), meta.write(), "writable account " + i);
       assertEquals(i == 0, meta.signer(), "signer account " + i);
     }
-    final byte[] expected = HEX.parseHex(
+    final byte[] expected = Jex.decodeChecked(
         "bbe8ea18d7601435" + "1122334455667788" + "00112233445566778899aabbccddeeff");
     assertEquals(32, ix.data().length);
     assertArrayEquals(expected, ix.data());
@@ -91,17 +91,23 @@ final class TokenSwitchTests {
     final var source = PublicKey.fromBase58Encoded("J7qhMAKnB6G5dvoAN9281ufabajKbyGQxxd2bq6R7fPJ");
     final var target = PublicKey.fromBase58Encoded("nE1x7KQq2sm3GQrafQUUdBkSPPT52FmiMM9qAS1dgnC");
     assertEquals("5Lnd4QhMuLr9cNUk19cgAVEBuegm7Lru9AD3gb151Mfs",
-        NtbundlePDAs.targetUserBundleAccount2PDA(program, user, target).publicKey().toBase58());
+        NtbundlePDAs.targetUserBundleAccount2PDA(program, user, target).publicKey().toBase58()
+    );
     assertEquals("EptaZDtXvoGv7Re6wB5Gftuk5YhLnwFmKpVzdF8xgbE",
-        NtbundlePDAs.tokenWithdrawalRequestUserBundleAccountPDA(program, user, source).publicKey().toBase58());
+        NtbundlePDAs.tokenWithdrawalRequestUserBundleAccountPDA(program, user, source).publicKey().toBase58()
+    );
     assertEquals("B5DPykNjTXxUrkALTFvzX4j311R7UmC6kYAh45S5FDYH",
-        NtbundlePDAs.tokenWithdrawalRequestBundleTempDataPDA(program, source).publicKey().toBase58());
+        NtbundlePDAs.tokenWithdrawalRequestBundleTempDataPDA(program, source).publicKey().toBase58()
+    );
     assertEquals("9mtE6vhftC3wZ7yn5UYnDQE5jhiBdCHHVvkpikfAA9oJ",
-        NtbundlePDAs.tokenWithdrawalRequestOracleDataPDA(program, source).publicKey().toBase58());
+        NtbundlePDAs.tokenWithdrawalRequestOracleDataPDA(program, source).publicKey().toBase58()
+    );
     assertEquals("Eq8eRPkfBtEqM9Gnxa7n1a3DqYVVcBXD2QDYVc28bVw",
-        NtbundlePDAs.tokenWithdrawalRequestMintPDA(program, source).publicKey().toBase58());
+        NtbundlePDAs.tokenWithdrawalRequestMintPDA(program, source).publicKey().toBase58()
+    );
     assertEquals("HVQGU7rBmVEA7vCvhMZfUyhq7jMhHVw2GdohtvDfE1hV",
-        NtbundlePDAs.tokenWithdrawalRequestTokenizedBundleDepositorPDA(program, source).publicKey().toBase58());
+        NtbundlePDAs.tokenWithdrawalRequestTokenizedBundleDepositorPDA(program, source).publicKey().toBase58()
+    );
   }
 
   /// The Option tag is at 272; Some carries a negative, non-i64 i128 at 273.
@@ -109,11 +115,11 @@ final class TokenSwitchTests {
   /// below are explicit wire bytes, independent of the generated serializers and ByteUtil.
   private static byte[] eventFixture(final boolean referredDeposits) {
     final var buffer = ByteBuffer.allocate(referredDeposits ? 289 : 273).order(ByteOrder.LITTLE_ENDIAN);
-    buffer.put(HEX.parseHex("0e98d4e252ffc9fc"));
+    buffer.put(Jex.decodeChecked("0e98d4e252ffc9fc"));
     buffer.put(keyBytes(21)); // user
     buffer.put(keyBytes(22)); // source_bundle
     buffer.put(keyBytes(23)); // target_bundle
-    buffer.put(HEX.parseHex("00112233445566778899aabbccddeeff")); // shares_amount, unsigned
+    buffer.put(Jex.decodeChecked("00112233445566778899aabbccddeeff")); // shares_amount, unsigned
     buffer.putLong(101); // estimated_gross_redemption
     buffer.putLong(102); // estimated_net_to_destination
     buffer.putLong(103); // estimated_destination_deposit_fee
@@ -123,13 +129,13 @@ final class TokenSwitchTests {
     buffer.put(keyBytes(24)); // mint
     buffer.putLong(0x8877665544332211L); // tokens_burned, unsigned
     buffer.putLong(108); // export_value
-    buffer.put(HEX.parseHex("0ffeeddccbbaa9988776655443322110")); // tokenized_depositor_shares_after
+    buffer.put(Jex.decodeChecked("0ffeeddccbbaa9988776655443322110")); // tokenized_depositor_shares_after
     buffer.putLong(109); // token_supply_after
-    buffer.put(HEX.parseHex("00ffeeddccbbaa998877665544332211")); // user_shares_after
-    buffer.put(HEX.parseHex("efcdab89674523011032547698badcfe")); // total_shares, unsigned
+    buffer.put(Jex.decodeChecked("00ffeeddccbbaa998877665544332211")); // user_shares_after
+    buffer.put(Jex.decodeChecked("efcdab89674523011032547698badcfe")); // total_shares, unsigned
     buffer.put((byte) (referredDeposits ? 1 : 0));
     if (referredDeposits) {
-      buffer.put(HEX.parseHex("f9ffffffffffffffffffffffefffffff")); // -(2^100 + 7)
+      buffer.put(Jex.decodeChecked("f9ffffffffffffffffffffffefffffff")); // -(2^100 + 7)
     }
     assertFalse(buffer.hasRemaining(), "every fixture byte is specified");
     return buffer.array();

@@ -2,6 +2,7 @@ package software.sava.idl.clients.phoenix;
 
 import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
+import software.sava.core.encoding.Jex;
 import software.sava.core.tx.Instruction;
 import software.sava.idl.clients.phoenix.ember.gen.EmberProgram;
 import software.sava.idl.clients.phoenix.ember.gen.EmberProgram.WithdrawIxData;
@@ -9,7 +10,6 @@ import software.sava.idl.clients.phoenix.ember.gen.types.DepositParams;
 import software.sava.idl.clients.phoenix.ember.gen.types.WithdrawParams;
 
 import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.OptionalLong;
 
@@ -26,8 +26,6 @@ import static org.junit.jupiter.api.Assertions.*;
 ///   carried 17 bytes. The current IDL now declares the same `Option<u64>` wire shape.
 final class EmberWithdrawTests {
 
-  private static final HexFormat HEX = HexFormat.of();
-
   private static byte[] data(final Instruction ix) {
     return Arrays.copyOfRange(ix.data(), ix.offset(), ix.offset() + ix.len());
   }
@@ -40,18 +38,18 @@ final class EmberWithdrawTests {
 
   @Test
   void aWithdrawOfOneEncodesAsPhoenixsSdkDoes() {
-    assertEquals("b712469c946da122010100000000000000", HEX.formatHex(withdraw(OptionalLong.of(1))));
+    assertEquals("b712469c946da122010100000000000000", Jex.encode(withdraw(OptionalLong.of(1))));
   }
 
   @Test
   void aWithdrawEncodesAsTheOneObservedOnMainnet() {
-    assertEquals("b712469c946da1220140f6440700000000", HEX.formatHex(withdraw(OptionalLong.of(121_960_000L))));
+    assertEquals("b712469c946da1220140f6440700000000", Jex.encode(withdraw(OptionalLong.of(121_960_000L))));
   }
 
   /// `None` is the full withdrawal, and is the discriminator plus one tag byte.
   @Test
   void aFullWithdrawalIsTheTagAlone() {
-    assertEquals("b712469c946da12200", HEX.formatHex(withdraw(OptionalLong.empty())));
+    assertEquals("b712469c946da12200", Jex.encode(withdraw(OptionalLong.empty())));
   }
 
   @Test
@@ -74,7 +72,7 @@ final class EmberWithdrawTests {
     final var ix = EmberProgram.deposit(
         PhoenixAccounts.MAIN_NET.invokedEmberProgram(), List.of(), new DepositParams(1)
     );
-    assertEquals("f223c68952e1f2b60100000000000000", HEX.formatHex(data(ix)));
+    assertEquals("f223c68952e1f2b60100000000000000", Jex.encode(data(ix)));
   }
 
   /// Both Phoenix SDKs request the owner's signature. In unsigned mainnet simulations at
@@ -91,12 +89,13 @@ final class EmberWithdrawTests {
     final var client = PhoenixClient.createClient(accounts);
     final var ix = client.withdraw(owner, accounts.usdcMint(), accounts.emberUSDCMint(),
         tokenAccount, emberTokenAccount, client.solanaAccounts().tokenProgram(),
-        new WithdrawParams(OptionalLong.of(1)));
+        new WithdrawParams(OptionalLong.of(1))
+    );
 
     assertEquals(owner, ix.accounts().getFirst().publicKey());
     assertTrue(ix.accounts().getFirst().signer(), "the owner must sign even with a separate fee payer");
     assertFalse(ix.accounts().getFirst().write());
-    assertEquals("b712469c946da122010100000000000000", HEX.formatHex(data(ix)));
+    assertEquals("b712469c946da122010100000000000000", Jex.encode(data(ix)));
   }
 
   /// The SDK builds a readonly signer for the owner and a readonly state account.

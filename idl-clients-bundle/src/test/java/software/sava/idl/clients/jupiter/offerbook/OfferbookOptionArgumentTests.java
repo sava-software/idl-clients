@@ -4,24 +4,20 @@ import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.accounts.SolanaAccounts;
 import software.sava.core.accounts.meta.AccountMeta;
+import software.sava.core.encoding.Jex;
 import software.sava.core.tx.Instruction;
 import software.sava.idl.clients.jupiter.offerbook.gen.OfferbookProgram;
 import software.sava.idl.clients.jupiter.offerbook.gen.OfferbookProgram.CreateNftCollateralOfferIxData;
 import software.sava.idl.clients.jupiter.offerbook.gen.OfferbookProgram.RepayTokenLoanIxData;
-import software.sava.idl.clients.jupiter.offerbook.gen.types.NftCollateral;
-import software.sava.idl.clients.jupiter.offerbook.gen.types.NftCollateralAsset;
-import software.sava.idl.clients.jupiter.offerbook.gen.types.NftCollateralOfferParams;
-import software.sava.idl.clients.jupiter.offerbook.gen.types.NftPrincipalOfferParams;
-import software.sava.idl.clients.jupiter.offerbook.gen.types.TokenCollateralOfferParams;
-import software.sava.idl.clients.jupiter.offerbook.gen.types.TokenPrincipalOfferParams;
+import software.sava.idl.clients.jupiter.offerbook.gen.types.*;
 
 import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.stream.Collectors;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /// Jupiter Offerbook's upgrade at slot 456774686 made six instructions read one Borsh `Option`
 /// more than the program-metadata IDL then declared: the four offer creators a `whitelisted_taker`
@@ -41,7 +37,6 @@ import static org.junit.jupiter.api.Assertions.*;
 /// `Some` cases, which no live call in hand carries, are pinned to Borsh written out by hand.
 final class OfferbookOptionArgumentTests {
 
-  private static final HexFormat HEX = HexFormat.of();
   private static final String OFFERBOOK = "offerbkFMvVfpQhL8ZQ5iromnjct5rz3r52B9ewu3ie";
 
   private static PublicKey key(final String base58) {
@@ -68,7 +63,7 @@ final class OfferbookOptionArgumentTests {
   /// `21Taw4JDNjsZLw7mYUbaTkYSQv6WL2cXdomkxueNXrJY59pcmdoUSDWKhhUTDZLNr9ajQ7WyZbnLR8ZU5eSGd7yN`
   /// (slot 456926828): 63 bytes, the discriminator, the 22-byte offer parameters ending in the
   /// `None` tag for the taker at offset 29, then the collateral, a `CoreNft` tag and its asset.
-  private static final byte[] NFT_COLLATERAL_LIVE = HEX.parseHex(
+  private static final byte[] NFT_COLLATERAL_LIVE = Jex.decodeChecked(
       "302234bd510ba908c0f35e0100000000ac0d0000803a090080f40300" + "00" + "00"
           + "028f0051207939b5e03c9019d1982af92cdf514a4762e2ae46aa9a1caef1880c95");
   private static final List<String> NFT_COLLATERAL_ACCOUNTS = List.of(
@@ -104,16 +99,18 @@ final class OfferbookOptionArgumentTests {
     assertArrayEquals(NFT_COLLATERAL_LIVE, ix.data(), "the parameters, the None tag for the taker, then the collateral");
 
     assertEquals(NFT_COLLATERAL_PARAMS, NftCollateralOfferParams.read(NFT_COLLATERAL_LIVE, 8),
-        "the generated reader decodes the live parameters, None taker included");
+        "the generated reader decodes the live parameters, None taker included"
+    );
     assertEquals(collateral, NftCollateralAsset.read(NFT_COLLATERAL_LIVE, 8 + NFT_COLLATERAL_PARAMS.l()),
-        "and finds the collateral after them");
+        "and finds the collateral after them"
+    );
   }
 
   /// A post-upgrade `create_token_principal_offer` the program accepted, top-level in
   /// `1ARLgPBaqXUcu6MaWRERxB6orCNbjgmtszi16vpymhaF8xwwUN49NPVkK2BQnyhcxU2gBRAgRhtVsT5fZRgYfo2`
   /// (slot 456958956): 47 bytes, the discriminator and the 39-byte offer parameters, which end in
   /// the `None` tag for the taker.
-  private static final byte[] TOKEN_PRINCIPAL_LIVE = HEX.parseHex(
+  private static final byte[] TOKEN_PRINCIPAL_LIVE = Jex.decodeChecked(
       "4e09458ebd40ab0d6c6c3209000000008e68fb5b000000001c2500008051010000a30200018096980000000000" + "00" + "00");
   private static final List<String> TOKEN_PRINCIPAL_ACCOUNTS = List.of(
       "9HjUbxvo5HetgfiJnc2cmPHT9aqZdBhXsgo9xAC65UvT",
@@ -147,7 +144,8 @@ final class OfferbookOptionArgumentTests {
     assertArrayEquals(TOKEN_PRINCIPAL_LIVE, ix.data(), "the parameters, ending in the None tag for the taker");
 
     assertEquals(TOKEN_PRINCIPAL_PARAMS, TokenPrincipalOfferParams.read(TOKEN_PRINCIPAL_LIVE, 8),
-        "and the generated reader decodes them, None taker included");
+        "and the generated reader decodes them, None taker included"
+    );
   }
 
   /// No live call in hand names a taker or tells `allow_extend` from `whitelisted_taker`: each sets
@@ -160,7 +158,7 @@ final class OfferbookOptionArgumentTests {
     final var takerHex = "7b26d0e6ca74c91741e6f2f900c9656654f2501320ecd0df2a9a97b1c6702078";
     final var program = AccountMeta.createInvoked(key(OFFERBOOK));
 
-    final var tokenExpected = HEX.parseHex(
+    final var tokenExpected = Jex.decodeChecked(
         "4e09458ebd40ab0d6c6c3209000000008e68fb5b000000001c2500008051010000a30200018096980000000000"
             + "01" + "01" + takerHex);
     final var t = TOKEN_PRINCIPAL_PARAMS;
@@ -171,7 +169,7 @@ final class OfferbookOptionArgumentTests {
     assertArrayEquals(tokenExpected, OfferbookProgram.createTokenPrincipalOffer(program, List.of(), tokenParams).data());
     assertEquals(tokenParams, TokenPrincipalOfferParams.read(tokenExpected, 8));
 
-    final var nftExpected = HEX.parseHex(
+    final var nftExpected = Jex.decodeChecked(
         "302234bd510ba908c0f35e0100000000ac0d0000803a090080f40300"
             + "01" + "01" + takerHex
             + "028f0051207939b5e03c9019d1982af92cdf514a4762e2ae46aa9a1caef1880c95");
@@ -187,7 +185,7 @@ final class OfferbookOptionArgumentTests {
   /// A post-upgrade `repay_token_loan` the program accepted, top-level in
   /// `2cFikMDBkKG9QAgFTjM5SNkzK2GaqcrdU1xraGDJmHKQQd586Xn77mfzWTKkqqNtFTEapQEwdB97U8HzyfMJo2ow`
   /// (slot 456826752): the discriminator and then the `None` tag, with its 17 accounts in order.
-  private static final byte[] REPAY_TOKEN_LIVE = HEX.parseHex("d032d027bd9919fb" + "00");
+  private static final byte[] REPAY_TOKEN_LIVE = Jex.decodeChecked("d032d027bd9919fb" + "00");
   private static final List<String> REPAY_TOKEN_ACCOUNTS = List.of(
       "CJ1gd8RAMfbrCqEGjU4yJ7K64N3ecAho1PCtuCviCc8W",
       "BHZBVGeYf7EcVeniMS2QVCdoBPnsPXVTTUFKLtbeheN",
@@ -224,7 +222,8 @@ final class OfferbookOptionArgumentTests {
     assertArrayEquals(REPAY_TOKEN_LIVE, ix.data(), "the discriminator, then the Option tag for None, which settles the loan");
 
     assertEquals(OptionalLong.empty(), RepayTokenLoanIxData.read(REPAY_TOKEN_LIVE, 0).amount(),
-        "and the generated reader decodes the live call's amount as None");
+        "and the generated reader decodes the live call's amount as None"
+    );
   }
 
   /// The review of the 456774686 deploy saw one accepted `repay_token_loan` carrying
@@ -232,7 +231,7 @@ final class OfferbookOptionArgumentTests {
   /// a little-endian `u64`, written out here by hand.
   @Test
   void repayTokenLoanEncodesAPartialRepaymentAsSomeAmount() {
-    final var expected = HEX.parseHex("d032d027bd9919fb" + "01" + "80841e0000000000");
+    final var expected = Jex.decodeChecked("d032d027bd9919fb" + "01" + "80841e0000000000");
     final var ix = OfferbookProgram.repayTokenLoan(
         AccountMeta.createInvoked(key(OFFERBOOK)), List.of(), OptionalLong.of(2_000_000L)
     );
@@ -284,7 +283,7 @@ final class OfferbookOptionArgumentTests {
                                           final Instruction ix) {
     final byte[] data = ix.data();
     assertEquals(simulatedWidth, data.length, "the width the program was simulated to read");
-    assertArrayEquals(HEX.parseHex(discriminator), Arrays.copyOf(data, 8), "Anchor's discriminator for the instruction");
+    assertArrayEquals(Jex.decodeChecked(discriminator), Arrays.copyOf(data, 8), "Anchor's discriminator for the instruction");
     assertArrayEquals(
         Arrays.copyOfRange(siblingLive, 8, siblingLive.length), Arrays.copyOfRange(data, 8, data.length),
         "the arguments laid out as the sibling's live call has them"

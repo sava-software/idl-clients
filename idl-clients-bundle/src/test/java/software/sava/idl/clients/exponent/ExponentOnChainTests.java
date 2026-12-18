@@ -3,6 +3,7 @@ package software.sava.idl.clients.exponent;
 import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.accounts.meta.AccountMeta;
+import software.sava.core.encoding.Jex;
 import software.sava.idl.clients.exponent.gen.ExponentCoreProgram;
 import software.sava.idl.clients.exponent.gen.types.LpPosition;
 import software.sava.idl.clients.exponent.gen.types.MarketTwo;
@@ -13,7 +14,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.HexFormat;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -47,8 +47,8 @@ final class ExponentOnChainTests {
   /// Instruction data from mainnet transaction
   /// `2s8FZz71ekR7ojLiPLm12SaFvsasGWDbPruuXf3hb6PtodgR6Bx5AHsU9TAQLYv5QhMgBgS6aRcwqU6oUK5ZSee4`:
   /// one discriminator byte then a u64. Sixteen bytes is what the old generator would have built.
-  private static final byte[] WITHDRAW_YT = HexFormat.of().parseHex("084804203c3b060100");
-  private static final byte[] DEPOSIT_YT = HexFormat.of().parseHex("074804203c3b060100");
+  private static final byte[] WITHDRAW_YT = Jex.decodeChecked("084804203c3b060100");
+  private static final byte[] DEPOSIT_YT = Jex.decodeChecked("074804203c3b060100");
   private static final long AMOUNT = 288_326_458_278_984L;
 
   @Test

@@ -2,10 +2,10 @@ package software.sava.idl.clients.jupiter.doves;
 
 import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
+import software.sava.core.encoding.Jex;
 import software.sava.idl.clients.jupiter.doves.gen.DovesPDAs;
 
 import java.util.Arrays;
-import java.util.HexFormat;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,7 +33,8 @@ final class DovesPDAsTests {
     assertEquals(key(address), pda.publicKey());
     assertEquals(bump, pda.nonce());
     assertEquals(key(address), DovesPDAs.feedPDA(PROGRAM, pair).publicKey(),
-        "the argument-seed derivation hashes the same bytes");
+        "the argument-seed derivation hashes the same bytes"
+    );
   }
 
   @Test
@@ -46,15 +47,17 @@ final class DovesPDAsTests {
   @Test
   void theZeroPaddingIsPartOfTheSeed() {
     assertNotEquals(key("4HBbPx9QJdjJ7GUe6bsiJjGybvfpDhQMMPXP1UEa7VT5"),
-        DovesPDAs.feed1PDA(PROGRAM, "BTCUSD".getBytes(US_ASCII)).publicKey());
+        DovesPDAs.feed1PDA(PROGRAM, "BTCUSD".getBytes(US_ASCII)).publicKey()
+    );
   }
 
   @Test
   void aClFeedIsKeyedByItsStoredIdentifier() {
-    final var hex = HexFormat.of();
     assertFeed("FWLXDDgW2Qm2VuX8MdV99VYpo6X1HLEykUjfAsjz2G78", 255,
-        hex.parseHex("0003b778d3f6b2ac4991302b89cb313f99a42467d6c9c5f96f57c29c0d2bc24f"));
+        Jex.decodeChecked("0003b778d3f6b2ac4991302b89cb313f99a42467d6c9c5f96f57c29c0d2bc24f")
+    );
     assertFeed("5KQxzQ4xQGPUiJGYbujLjygm6Frin9zE5h996hxxfyqe", 252,
-        hex.parseHex("0003a910a43485e0685ff5d6d366541f5c21150f0634c5b14254392d1a1c06db"));
+        Jex.decodeChecked("0003a910a43485e0685ff5d6d366541f5c21150f0634c5b14254392d1a1c06db")
+    );
   }
 }

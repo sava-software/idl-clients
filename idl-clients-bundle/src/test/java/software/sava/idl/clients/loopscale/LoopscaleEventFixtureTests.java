@@ -1,14 +1,9 @@
 package software.sava.idl.clients.loopscale;
 
 import org.junit.jupiter.api.Test;
+import software.sava.core.encoding.Jex;
 import software.sava.core.programs.Discriminator;
-import software.sava.idl.clients.loopscale.gen.events.LoopscaleEvent;
-import software.sava.idl.clients.loopscale.gen.events.RewardsClaimedEvent;
-import software.sava.idl.clients.loopscale.gen.events.StakeEvent;
-import software.sava.idl.clients.loopscale.gen.events.TimelockCanceledEvent;
-import software.sava.idl.clients.loopscale.gen.events.TimelockCreatedEvent;
-import software.sava.idl.clients.loopscale.gen.events.TimelockExecutedEvent;
-import software.sava.idl.clients.loopscale.gen.events.UserRewardsInfoClosed;
+import software.sava.idl.clients.loopscale.gen.events.*;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -16,7 +11,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.function.BiFunction;
 
@@ -68,11 +62,10 @@ final class LoopscaleEventFixtureTests {
   private static final String RESTAKE_TX =
       "4eAm7FhLNx3Jthf2t2BfHMEyP7yLWSY4mGG2WMLqewT9SNpVZtp4io8F7i4phBQ1rS7LdZUDSkzn3FtWbvyUNxAC";
 
-  private static final HexFormat HEX = HexFormat.of();
   /// Anchor's `EVENT_IX_TAG_LE`, the first eight bytes of every event instruction.
-  private static final byte[] EVENT_IX_TAG = HEX.parseHex("e445a52e51cb9a1d");
+  private static final byte[] EVENT_IX_TAG = Jex.decodeChecked("e445a52e51cb9a1d");
   /// The event discriminator every captured event carries and no published IDL declares.
-  private static final byte[] LIVE_DISCRIMINATOR = HEX.parseHex("ec7be27dddc8e438");
+  private static final byte[] LIVE_DISCRIMINATOR = Jex.decodeChecked("ec7be27dddc8e438");
   /// The variant tag follows the event tag and the event discriminator, and the variant's
   /// fields follow the tag.
   private static final int VARIANT_OFFSET = 16;
@@ -213,7 +206,8 @@ final class LoopscaleEventFixtureTests {
         assertNull(LoopscaleEvent.readCPI(cpi.data()), TRIPWIRE);
         for (final var event : IDL_EVENTS) {
           assertFalse(event.discriminator().equals(cpi.data(), 8),
-              () -> event.name() + " declares the live discriminator ec7be27dddc8e438");
+              () -> event.name() + " declares the live discriminator ec7be27dddc8e438"
+          );
         }
       }
     }
@@ -236,16 +230,21 @@ final class LoopscaleEventFixtureTests {
     final var stake = StakeEvent.read(staked, 0);
     assertSpansExactly(154, staked, stake);
     assertEquals("DKYiurDc3LizGuGANroduzc7ZDeBcET3WMeTWuoNAabJ", stake.user().toBase58(),
-        "stake_user_vault_lp account 2, user; account 1, payer, holds the same key here");
+        "stake_user_vault_lp account 2, user; account 1, payer, holds the same key here"
+    );
     assertEquals("HDDUazSGtgrqYLwK8HWfRzHgc3SJhumKHvwGx3Hovnqf", stake.address().toBase58(),
-        "stake_user_vault_lp account 5, vault_stake");
+        "stake_user_vault_lp account 5, vault_stake"
+    );
     assertEquals("AXanCP4dJHtWd7zY4X7nwxN5t5Gysfy2uG3XTxSmXdaB", stake.vaultAddress().toBase58(),
-        "stake_user_vault_lp account 4, vault");
+        "stake_user_vault_lp account 4, vault"
+    );
     assertEquals("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", stake.principalMint().toBase58(),
-        "USDC, which is none of the instruction's accounts, so nothing independent confirms it");
+        "USDC, which is none of the instruction's accounts, so nothing independent confirms it"
+    );
     assertEquals(0, stake.durationType());
     assertEquals(41_661_469L, stake.amount(),
-        "the LP TransferChecked under the instruction, not its amount argument; see the javadoc");
+        "the LP TransferChecked under the instruction, not its amount argument; see the javadoc"
+    );
     assertEquals(1, stake.actionType());
     assertEquals(1_000_000L, stake.principalAmount(), "the instruction's VaultStakeParams.principal_amount");
 
@@ -253,21 +252,26 @@ final class LoopscaleEventFixtureTests {
     final var rewards = RewardsClaimedEvent.read(claimed, 0);
     assertSpansExactly(152, claimed, rewards);
     assertEquals("AXanCP4dJHtWd7zY4X7nwxN5t5Gysfy2uG3XTxSmXdaB", rewards.vaultAddress().toBase58(),
-        "claim_vault_rewards account 3, vault");
+        "claim_vault_rewards account 3, vault"
+    );
     assertEquals("bs1PuRvB9rBBZkryBjADYvxc2qYh51EVW2fsb1uTiBN", rewards.userAddress().toBase58(),
-        "claim_vault_rewards account 2, user, the same key as payer");
+        "claim_vault_rewards account 2, user, the same key as payer"
+    );
     assertEquals("ByhzKrXsvvAkMfMjYcnUFLTojMpe2s4MipPfE3axbiW5", rewards.stakeAccountAddress().toBase58(),
-        "claim_vault_rewards account 6, stake_account");
+        "claim_vault_rewards account 6, stake_account"
+    );
     assertEquals(1L, rewards.amount());
     assertEquals("5YMkXAYccHSGnHn9nob9xEvv6Pvka9DZWH7nTbotTu9E", rewards.mint().toBase58(),
-        "the instruction's mints[0]");
+        "the instruction's mints[0]"
+    );
     assertEquals(transaction(fixture, CLAIM_TX).blockTime(), rewards.timestamp(), "the transaction's blockTime");
 
     final byte[] closed = rewrap(UserRewardsInfoClosed.DISCRIMINATOR, cpi(fixture, CLAIM_TX, 2, 2).data());
     final var close = UserRewardsInfoClosed.read(closed, 0);
     assertSpansExactly(40, closed, close);
     assertEquals("BwuqzcziGHPaTpwXenkiqp76NXWfmuQuzjeDF3HD1S1d", close.address().toBase58(),
-        "claim_vault_rewards account 5, user_rewards_info");
+        "claim_vault_rewards account 5, user_rewards_info"
+    );
   }
 
   /// Why reading past the variant byte is no decoder: the other two captured variants fit none
@@ -293,7 +297,8 @@ final class LoopscaleEventFixtureTests {
         }
         assertNotNull(read, event.name());
         assertNotEquals(rewrapped.length, read.l(),
-            () -> event.name() + " spans the whole " + cpi.emitter() + " payload");
+            () -> event.name() + " spans the whole " + cpi.emitter() + " payload"
+        );
       }
     }
   }

@@ -4,11 +4,11 @@ import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.accounts.SolanaAccounts;
 import software.sava.core.accounts.meta.AccountMeta;
+import software.sava.core.encoding.Jex;
 import software.sava.core.tx.Instruction;
 import software.sava.idl.clients.jupiter.offerbook.gen.OfferbookProgram;
 import software.sava.idl.clients.jupiter.offerbook.gen.OfferbookProgram.EscrowProgrammableNftWithdrawIxData;
 
-import java.util.HexFormat;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -27,13 +27,11 @@ import static org.junit.jupiter.api.Assertions.*;
 /// program was simulated to read.
 final class EscrowProgrammableNftWithdrawTests {
 
-  private static final HexFormat HEX = HexFormat.of();
-
   /// A post-upgrade call the program accepted, top-level in
   /// `5R8AQypDqEfCCMRqPVRCoiohUTe5qNjUgaz2K3kCyNjer9w4cCBGb3U4JxPoazswpfYwAVWLG8fGLV5dy3hoboSs`
   /// (slot 456377081): its instruction data, the discriminator and then the Option tag for `None`,
   /// and its 18 accounts, in order.
-  private static final byte[] LIVE_DATA = HEX.parseHex("1c9d15ea3bdeaab2" + "00");
+  private static final byte[] LIVE_DATA = Jex.decodeChecked("1c9d15ea3bdeaab2" + "00");
   private static final List<String> LIVE_ACCOUNTS = List.of(
       "BAosUdFfknnnd22KPms5DQAHrQ6ynjVmRJpfVcMtiXNN",
       "rpJC37Zx5rskxgeLJ6dMfYKSxN1w6o8C5CuGds2sogz",
@@ -111,10 +109,12 @@ final class EscrowProgrammableNftWithdrawTests {
     );
 
     assertEquals(LIVE_ACCOUNTS, ix.accounts().stream().map(meta -> meta.publicKey().toBase58()).toList(),
-        "the accounts are the ones the program accepted");
+        "the accounts are the ones the program accepted"
+    );
     assertArrayEquals(LIVE_DATA, ix.data(), "the discriminator, then the Option tag for None");
     assertNull(EscrowProgrammableNftWithdrawIxData.read(LIVE_DATA, 0).authorizationData(),
-        "and the generated reader decodes the live call's argument as None");
+        "and the generated reader decodes the live call's argument as None"
+    );
   }
 
   @Test
@@ -128,7 +128,8 @@ final class EscrowProgrammableNftWithdrawTests {
     );
 
     assertEquals(CURRENT_ACCOUNTS, ix.accounts().stream().map(meta -> meta.publicKey().toBase58()).toList(),
-        "the accounts are the ones the program accepted");
+        "the accounts are the ones the program accepted"
+    );
     assertEquals(CURRENT_FLAGS, flagsOf(ix), "with the flags the program received");
     assertArrayEquals(LIVE_DATA, ix.data(), "the discriminator, then the Option tag for None");
   }
@@ -137,7 +138,7 @@ final class EscrowProgrammableNftWithdrawTests {
   /// as a little-endian `u32`, then the bytes, written out here by hand.
   @Test
   void someAuthorizationDataIsTheTagThenALengthPrefixedVector() {
-    final var expected = HEX.parseHex("1c9d15ea3bdeaab2" + "01" + "03000000" + "010203");
+    final var expected = Jex.decodeChecked("1c9d15ea3bdeaab2" + "01" + "03000000" + "010203");
     final var ix = OfferbookProgram.escrowProgrammableNftWithdraw(
         AccountMeta.createInvoked(live(17)), List.of(), new byte[]{1, 2, 3}
     );

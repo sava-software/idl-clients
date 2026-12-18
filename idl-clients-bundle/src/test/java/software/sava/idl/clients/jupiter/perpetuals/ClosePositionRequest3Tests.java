@@ -3,12 +3,12 @@ package software.sava.idl.clients.jupiter.perpetuals;
 import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.accounts.meta.AccountMeta;
+import software.sava.core.encoding.Jex;
 import software.sava.idl.clients.jupiter.perpetuals.gen.PerpetualsProgram;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 
@@ -45,8 +45,6 @@ import static org.junit.jupiter.api.Assertions.*;
 /// and drop this warning.
 final class ClosePositionRequest3Tests {
 
-  private static final HexFormat HEX = HexFormat.of();
-
   private static final PublicKey PERP = key("PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu");
   private static final PublicKey TOKEN_PROGRAM = key("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
   private static final PublicKey SYSTEM_PROGRAM = key("11111111111111111111111111111111");
@@ -59,7 +57,7 @@ final class ClosePositionRequest3Tests {
   private static final PublicKey EVENT_AUTHORITY = key("37hJBDnntwqhGbK7L6M1bLyvccj4u55CCUiLPdYkiqBN");
 
   /// The data both live calls below carry, the discriminator alone.
-  private static final byte[] DATA = HEX.parseHex("7a822112d32ca13a");
+  private static final byte[] DATA = Jex.decodeChecked("7a822112d32ca13a");
 
   /// The rejected call, the last top-level instruction of
   /// `43o1RU3b7uvPRQKhQGXhJ7mefJFEdAHQ27Lga5Mujb2ijJMVAfGXQb218YKZD7rtsqBJMVSwSFWBZcsyTtLerfA8`

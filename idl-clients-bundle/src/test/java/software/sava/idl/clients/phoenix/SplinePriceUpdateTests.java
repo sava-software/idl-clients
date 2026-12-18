@@ -2,12 +2,12 @@ package software.sava.idl.clients.phoenix;
 
 import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
+import software.sava.core.encoding.Jex;
 import software.sava.core.tx.Instruction;
 import software.sava.idl.clients.phoenix.perpetuals.gen.EternalProgram;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpdateSplinePriceParamsWithOrdering;
 
 import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.OptionalLong;
 
@@ -48,7 +48,7 @@ final class SplinePriceUpdateTests {
       "2d9bc83425d6bb8c8a060100000000000111a2f81b000000000131d98618a0dfe7180000000000000000000000000000000000";
 
   private static byte[] hex(final String hex) {
-    return HexFormat.of().parseHex(hex);
+    return Jex.decodeChecked(hex);
   }
 
   private static SplinePriceUpdate read(final String hex) {
@@ -153,7 +153,8 @@ final class SplinePriceUpdateTests {
       final var update = SplinePriceUpdate.read(EternalProgram.updateSplinePrice(
           accounts.invokedEternalProgram(), accounts.invokedEternalProgram().publicKey(), accounts.eternalLogAuthority(),
           key, key, key, null,
-          new UpdateSplinePriceParamsWithOrdering(8_643L, slot, false, 1L << 62, clientOrderId, true)));
+          new UpdateSplinePriceParamsWithOrdering(8_643L, slot, false, 1L << 62, clientOrderId, true)
+      ));
       assertEquals(8_643L, update.newMidPrice());
       assertEquals(slot, update.userUpdateSlot());
       assertFalse(update.refreshRegions());
@@ -170,7 +171,8 @@ final class SplinePriceUpdateTests {
     for (final var shortForm : List.of(SHORT_WITHOUT_SLOT, SHORT_WITH_SLOT)) {
       assertThrows(
           IndexOutOfBoundsException.class,
-          () -> EternalProgram.UpdateSplinePriceIxData.read(hex(shortForm), 0));
+          () -> EternalProgram.UpdateSplinePriceIxData.read(hex(shortForm), 0)
+      );
     }
   }
 

@@ -3,26 +3,14 @@ package software.sava.idl.clients.phoenix;
 import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.accounts.meta.AccountMeta;
+import software.sava.core.encoding.Jex;
 import software.sava.core.tx.Instruction;
 import software.sava.idl.clients.phoenix.hawkeye.gen.HawkeyeProgram;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.BaseLots;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.OrderFlags;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.OrderPacketKind;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.QuoteLots;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.SelfTradeBehavior;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.Side;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewAssetParams;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewAssetReturn;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewBboReturn;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewFundingReturn;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewLiquidationPriceReturn;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewMarginReturn;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewOrderQuoteReturn;
+import software.sava.idl.clients.phoenix.hawkeye.gen.types.*;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.OptionalLong;
 
@@ -52,8 +40,6 @@ import static org.junit.jupiter.api.Assertions.*;
 /// `decodes_order_quote_parity_vector`).
 final class HawkeyeViewTests {
 
-  private static final HexFormat HEX = HexFormat.of();
-
   static final PublicKey HAWKEYE = PublicKey.fromBase58Encoded("RiSeVw3ZjNfsaXPRb4mgaqYaEEt41pNNJoDvVh7pgQj");
   private static final AccountMeta INVOKED_HAWKEYE = AccountMeta.createInvoked(HAWKEYE);
   static final PublicKey ETERNAL = PhoenixAccounts.MAIN_NET.invokedEternalProgram().publicKey();
@@ -69,7 +55,7 @@ final class HawkeyeViewTests {
   private static final ViewAssetParams SOL = new ViewAssetParams(0, new byte[4]);
 
   private static String data(final Instruction ix) {
-    return HEX.formatHex(Arrays.copyOfRange(ix.data(), ix.offset(), ix.offset() + ix.len()));
+    return Jex.encode(ix.data(), ix.offset(), ix.len());
   }
 
   private static void assertReadOnly(final List<PublicKey> expected, final Instruction ix) {
@@ -120,7 +106,7 @@ final class HawkeyeViewTests {
   /// What a caller does before reading: the whole of the return data is one record of the
   /// expected kind.
   private static byte[] returned(final String hex, final String view, final int bytes) {
-    final byte[] data = HEX.parseHex(hex);
+    final byte[] data = Jex.decodeChecked(hex);
     assertEquals(bytes, data.length);
     assertArrayEquals(magic(view), Arrays.copyOf(data, 8));
     return data;
@@ -218,7 +204,8 @@ final class HawkeyeViewTests {
     final var accounts = ix.accounts();
     assertEquals(
         List.of(ETERNAL, GLOBAL_CONFIGURATION, GLOBAL_TRADER_INDEX, ACTIVE_TRADER_BUFFER, PERP_ASSET_MAP,
-            SOL_ORDERBOOK, SOL_SPLINE_COLLECTION, TRADER, SCRATCH),
+            SOL_ORDERBOOK, SOL_SPLINE_COLLECTION, TRADER, SCRATCH
+        ),
         accounts.stream().map(AccountMeta::publicKey).toList()
     );
     for (final var account : accounts) {

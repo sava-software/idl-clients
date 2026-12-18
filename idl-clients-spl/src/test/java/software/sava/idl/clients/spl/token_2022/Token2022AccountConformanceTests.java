@@ -7,14 +7,10 @@ import software.sava.core.accounts.token.Token2022Account;
 import software.sava.core.accounts.token.extensions.AccountType;
 import software.sava.core.accounts.token.extensions.TokenExtension;
 import software.sava.core.accounts.token.extensions.UnknownTokenExtension;
+import software.sava.core.encoding.Jex;
 import software.sava.core.serial.Serializable;
 import software.sava.idl.clients.core.gen.SerDe;
-import software.sava.idl.clients.spl.token_2022.gen.types.AccountState;
-import software.sava.idl.clients.spl.token_2022.gen.types.DecryptableBalance;
-import software.sava.idl.clients.spl.token_2022.gen.types.EncryptedBalance;
-import software.sava.idl.clients.spl.token_2022.gen.types.Extension;
-import software.sava.idl.clients.spl.token_2022.gen.types.Mint;
-import software.sava.idl.clients.spl.token_2022.gen.types.Token;
+import software.sava.idl.clients.spl.token_2022.gen.types.*;
 import systems.comodal.jsoniter.JsonIterator;
 
 import java.io.IOException;
@@ -24,29 +20,9 @@ import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Base64;
-import java.util.HexFormat;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.TreeSet;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 /// Conformance for the **generated** Token-2022 account decoders — `gen.types.Mint`,
 /// `gen.types.Token` and the sealed `gen.types.Extension` — against real mainnet accounts
@@ -361,7 +337,7 @@ final class Token2022AccountConformanceTests {
 
   private static String sha256(final byte[] data) {
     try {
-      return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
+      return Jex.encode(MessageDigest.getInstance("SHA-256").digest(data));
     } catch (final NoSuchAlgorithmException e) {
       throw new IllegalStateException(e);
     }
@@ -382,11 +358,14 @@ final class Token2022AccountConformanceTests {
       assertEquals(fixture.sha256(), sha256(fixture.data()), fixture + ": recorded digest");
       assertTrue(fixture.slot() > 0, fixture + ": every capture records the slot it was read at");
       assertFalse(fixture.note().isBlank(),
-          fixture + ": every capture says why it is in the corpus, or it cannot be re-picked");
+          fixture + ": every capture says why it is in the corpus, or it cannot be re-picked"
+      );
       assertEquals(string(fixture.parsed().get("type")), fixture.kind(),
-          fixture + ": the node and the manifest must agree on the account kind");
+          fixture + ": the node and the manifest must agree on the account kind"
+      );
       assertEquals(Set.of("info", "type"), fixture.parsed().keySet(),
-          fixture + ": the node's account parse is {info, type}");
+          fixture + ": the node's account parse is {info, type}"
+      );
     }
   }
 
@@ -415,7 +394,8 @@ final class Token2022AccountConformanceTests {
       variants.add(subclass.getSimpleName());
     }
     assertEquals(new TreeSet<>(VARIANT_IDS.keySet()), variants,
-        "the node's extension names and the generated variants must be the same set");
+        "the node's extension names and the generated variants must be the same set"
+    );
   }
 
   /// A coordinate classified both ways would make [#assertZeroedPublicKey] answer whichever
@@ -457,16 +437,19 @@ final class Token2022AccountConformanceTests {
       if (fixture.baseLengthOnly()) {
         ++baseLengthOnly;
         assertNull(extensions,
-            fixture + ": a base-length account has no remainder at all, so extensions() is null");
+            fixture + ": a base-length account has no remainder at all, so extensions() is null"
+        );
         assertEquals(List.of(), fixture.extensions(), fixture + ": and the manifest agrees");
       } else {
         assertNotNull(extensions, fixture + ": an extended account decodes its TLV chain");
         final var carried = carried(extensions);
         assertEquals(fixture.extensions(), ordinalsOf(carried),
-            fixture + ": extension ids in TLV order");
+            fixture + ": extension ids in TLV order"
+        );
         assertEquals(extensions.length, carried.size(),
             fixture + ": no fixture carries a zero type word, so nothing is truncated and no "
-                + "Extension.uninitialized element is decoded");
+                + "Extension.uninitialized element is decoded"
+        );
       }
 
       assertEquals(fixture.length(), decoded.l(), fixture + ": serialized length");
@@ -476,10 +459,12 @@ final class Token2022AccountConformanceTests {
       // a record's own equals() compares a byte[] component by reference, so the generated
       // records cannot express this themselves — see sameValue
       assertTrue(sameValue(decoded, decode(fixture.key(), written, fixture.kind())),
-          fixture + ": re-reading the written bytes yields the same record");
+          fixture + ": re-reading the written bytes yields the same record"
+      );
     }
     assertEquals(4, baseLengthOnly,
-        "the corpus carries four extension-free fixtures: two mints at 82 and two accounts at 165");
+        "the corpus carries four extension-free fixtures: two mints at 82 and two accounts at 165"
+    );
   }
 
   // ---------------------------------------------------------------------------------------
@@ -515,7 +500,8 @@ final class Token2022AccountConformanceTests {
       // truncated there before the two are paired
       final var decodedExtensions = extensions == null ? List.<Extension>of() : carried(extensions);
       assertEquals(parsed.size(), decodedExtensions.size(),
-          where + "the node and the generated reader must find the same number of extensions");
+          where + "the node and the generated reader must find the same number of extensions"
+      );
       for (int i = 0; i < parsed.size(); ++i) {
         assertExtension(where, object(parsed.get(i)), decodedExtensions.get(i));
       }
@@ -533,11 +519,14 @@ final class Token2022AccountConformanceTests {
     final var consumed = new TreeSet<String>();
     assertCOption(where, "mintAuthority", info, mint.mintAuthority(), consumed);
     assertEquals(u64Text(require(where, "supply", info, consumed)),
-        Long.toUnsignedString(mint.supply()), where + "supply");
+        Long.toUnsignedString(mint.supply()), where + "supply"
+    );
     assertEquals(numberText(require(where, "decimals", info, consumed)),
-        Integer.toString(mint.decimals()), where + "decimals");
+        Integer.toString(mint.decimals()), where + "decimals"
+    );
     assertEquals(require(where, "isInitialized", info, consumed), mint.isInitialized(),
-        where + "isInitialized");
+        where + "isInitialized"
+    );
     assertCOption(where, "freezeAuthority", info, mint.freezeAuthority(), consumed);
     assertEveryKeyConsumed(where + "mint", info, consumed);
   }
@@ -554,44 +543,54 @@ final class Token2022AccountConformanceTests {
     assertEquals(address, token._address().toBase58(), where + "account address");
     final var consumed = new TreeSet<String>();
     assertEquals(string(require(where, "mint", info, consumed)), token.mint().toBase58(),
-        where + "mint");
+        where + "mint"
+    );
     assertEquals(string(require(where, "owner", info, consumed)), token.owner().toBase58(),
-        where + "owner");
+        where + "owner"
+    );
 
     // tokenAmount is the node scaling the raw amount by the *mint's* decimals, which this account
     // does not carry: only `amount` is a field of it
     final var tokenAmount = object(require(where, "tokenAmount", info, consumed));
     assertEquals(Set.of("amount", "decimals", "uiAmount", "uiAmountString"), tokenAmount.keySet(),
-        where + "tokenAmount is the node's scaled view of one u64");
+        where + "tokenAmount is the node's scaled view of one u64"
+    );
     assertEquals(u64Text(tokenAmount.get("amount")), Long.toUnsignedString(token.amount()),
-        where + "tokenAmount.amount");
+        where + "tokenAmount.amount"
+    );
 
     assertEquals(AccountState.valueOf(string(require(where, "state", info, consumed))),
-        token.state(), where + "state");
+        token.state(), where + "state"
+    );
 
     assertCOption(where, "delegate", info, token.delegate(), consumed);
     if (info.containsKey("delegatedAmount")) {
       assertTrue(info.containsKey("delegate"), where + "a delegated amount without a delegate");
       final var delegated = object(require(where, "delegatedAmount", info, consumed));
       assertEquals(u64Text(delegated.get("amount")), Long.toUnsignedString(token.delegatedAmount()),
-          where + "delegatedAmount.amount");
+          where + "delegatedAmount.amount"
+      );
     } else {
       assertEquals(0L, token.delegatedAmount(),
           where + "the node omits delegatedAmount only when there is no delegate, and the wire "
-              + "field is zero then");
+              + "field is zero then"
+      );
     }
 
     final boolean isNative = assertInstanceOf(Boolean.class,
-        require(where, "isNative", info, consumed), where + "isNative is a boolean");
+        require(where, "isNative", info, consumed), where + "isNative is a boolean"
+    );
     assertEquals(isNative, token.isNative().isPresent(), where + "isNative option tag");
     if (isNative) {
       final var reserve = object(require(where, "rentExemptReserve", info, consumed));
       assertEquals(u64Text(reserve.get("amount")),
           Long.toUnsignedString(token.isNative().orElseThrow()),
-          where + "rentExemptReserve.amount is the is-native option's value");
+          where + "rentExemptReserve.amount is the is-native option's value"
+      );
     } else {
       assertFalse(info.containsKey("rentExemptReserve"),
-          where + "a non-native account has no rent-exempt reserve");
+          where + "a non-native account has no rent-exempt reserve"
+      );
     }
 
     assertCOption(where, "closeAuthority", info, token.closeAuthority(), consumed);
@@ -607,10 +606,12 @@ final class Token2022AccountConformanceTests {
     assertEquals(id.intValue(), decoded.ordinal(), where + "extension at this position is " + name);
     final var variant = VARIANT_ALIASES.getOrDefault(name, name);
     assertEquals(variant, decoded.getClass().getSimpleName(),
-        where + name + ": the generated variant the ordinal resolved to");
+        where + name + ": the generated variant the ordinal resolved to"
+    );
     assertEquals(parsed.containsKey("state") ? Set.of("extension", "state") : Set.of("extension"),
         parsed.keySet(),
-        where + name + ": a parsed extension is {extension} or {extension, state}");
+        where + name + ": a parsed extension is {extension} or {extension, state}"
+    );
 
     // a marker extension carries no value at all, so matching the variant is the whole comparison
     final var state = parsed.containsKey("state")
@@ -641,15 +642,18 @@ final class Token2022AccountConformanceTests {
       final var component = components.get(name);
       assertNotNull(component, where + coordinate + ": the node printed '" + key
           + "', which maps to no record component — give it a FIELD_ALIASES entry, or the "
-          + "generated record is missing a field the node can see");
+          + "generated record is missing a field the node can see"
+      );
       covered.add(name);
       assertValue(where, coordinate + '.' + name, entry.getValue(),
-          value(component, record), component.getType());
+          value(component, record), component.getType()
+      );
     }
     final var uncovered = new TreeSet<>(components.keySet());
     uncovered.removeAll(covered);
     assertEquals(NOT_PRINTED.getOrDefault(coordinate, Set.of()), uncovered,
-        where + coordinate + ": record components no jsonParsed key covered");
+        where + coordinate + ": record components no jsonParsed key covered"
+    );
   }
 
   /// One normaliser per representation difference, chosen by the generated component's declared
@@ -705,7 +709,8 @@ final class Token2022AccountConformanceTests {
       final Map<?, ?> map = assertInstanceOf(Map.class, decoded, at);
       assertEquals(expected, map, at);
       assertEquals(List.copyOf(expected.keySet()), List.copyOf(map.keySet()),
-          at + " iteration order follows the Borsh Vec");
+          at + " iteration order follows the Borsh Vec"
+      );
     } else if (type.isRecord()) {
       assertRecord(where, coordinate, object(parsed), decoded);
     } else {
@@ -721,11 +726,13 @@ final class Token2022AccountConformanceTests {
                                             final Object decoded) {
     if (ZEROABLE_OPTIONS.contains(coordinate)) {
       assertNull(decoded,
-          at + ": the IDL declares a zeroable option, so 32 zero bytes decode as null");
+          at + ": the IDL declares a zeroable option, so 32 zero bytes decode as null"
+      );
     } else if (PLAIN_PUBLIC_KEYS.contains(coordinate)) {
       assertEquals(PublicKey.NONE, decoded,
           at + ": the IDL declares a plain publicKey, so the 32 zero bytes the node prints as "
-              + "null decode as PublicKey.NONE");
+              + "null decode as PublicKey.NONE"
+      );
     } else {
       fail(at + ": the node printed null for a public key this test has not classified — add it "
           + "to ZEROABLE_OPTIONS or PLAIN_PUBLIC_KEYS");
@@ -738,11 +745,14 @@ final class Token2022AccountConformanceTests {
   private static void assertTokenMetadataRawBytes(final String where,
                                                   final Extension.tokenMetadata metadata) {
     assertArrayEquals(metadata.name().getBytes(StandardCharsets.UTF_8), metadata._name(),
-        where + "tokenMetadata._name is the UTF-8 of name");
+        where + "tokenMetadata._name is the UTF-8 of name"
+    );
     assertArrayEquals(metadata.symbol().getBytes(StandardCharsets.UTF_8), metadata._symbol(),
-        where + "tokenMetadata._symbol is the UTF-8 of symbol");
+        where + "tokenMetadata._symbol is the UTF-8 of symbol"
+    );
     assertArrayEquals(metadata.uri().getBytes(StandardCharsets.UTF_8), metadata._uri(),
-        where + "tokenMetadata._uri is the UTF-8 of uri");
+        where + "tokenMetadata._uri is the UTF-8 of uri"
+    );
   }
 
   // ---------------------------------------------------------------------------------------
@@ -774,13 +784,15 @@ final class Token2022AccountConformanceTests {
       if (generated instanceof Mint mint) {
         final var savaCore = Token2022.read(fixture.key(), fixture.data());
         assertEquals(baseLength ? null : AccountType.Mint, savaCore.accountType(),
-            where + "the account-type byte the generated reader checks as its hidden prefix");
+            where + "the account-type byte the generated reader checks as its hidden prefix"
+        );
         assertSameMint(where, mint, savaCore.mint());
         savaCoreExtensions.addAll(savaCore.tokenExtensions());
       } else {
         final var savaCore = Token2022Account.read(fixture.key(), fixture.data());
         assertEquals(baseLength ? null : AccountType.Account, savaCore.type(),
-            where + "the account-type byte the generated reader checks as its hidden prefix");
+            where + "the account-type byte the generated reader checks as its hidden prefix"
+        );
         assertSameToken(where, (Token) generated, savaCore.tokenAccount());
         savaCoreExtensions.addAll(savaCore.tokenExtensions());
       }
@@ -798,16 +810,19 @@ final class Token2022AccountConformanceTests {
       final var savaCoreIds = new ArrayList<Integer>();
       for (final var extension : savaCoreExtensions) {
         assertFalse(extension instanceof UnknownTokenExtension,
-            where + "sava-core fell through to UnknownTokenExtension at type " + extension.ordinal());
+            where + "sava-core fell through to UnknownTokenExtension at type " + extension.ordinal()
+        );
         savaCoreIds.add(extension.ordinal());
       }
       assertEquals(ordinalsOf(generatedExtensions), savaCoreIds,
-          where + "extension ordinals in TLV order");
+          where + "extension ordinals in TLV order"
+      );
 
       for (int i = 0; i < generatedExtensions.size(); ++i) {
         final var extension = generatedExtensions.get(i);
         assertSameExtension(where, extension.getClass().getSimpleName(), extension,
-            savaCoreExtensions.get(i));
+            savaCoreExtensions.get(i)
+        );
       }
     }
     assertEquals(24, compared, "every mint and token account in the corpus compared against sava-core");
@@ -835,11 +850,13 @@ final class Token2022AccountConformanceTests {
     // two enums over the same three states, declared in the same order, in two libraries
     assertEquals(generated.state().ordinal(), savaCore.state().ordinal(), where + "state");
     assertEquals(generated.state().name(), savaCore.state().name().toLowerCase(Locale.ROOT),
-        where + "state name");
+        where + "state name"
+    );
     // sava-core keeps the COption tag and its value in separate components; the generated record
     // folds them into an OptionalLong
     assertEquals(generated.isNative().isPresent(), savaCore.isNativeOption() == 1,
-        where + "isNative option tag");
+        where + "isNative option tag"
+    );
     assertEquals(generated.isNative().orElse(0L), savaCore.isNative(), where + "isNative");
     assertEquals(generated.delegatedAmount(), savaCore.delegatedAmount(), where + "delegatedAmount");
     assertEquals(generated.closeAuthority(), savaCore.closeAuthority(), where + "closeAuthority");
@@ -858,9 +875,11 @@ final class Token2022AccountConformanceTests {
       final var counterpart = component(savaCore, name);
       assertNotNull(counterpart, where + coordinate + ": sava-core has no component '"
           + name + "' — give it a SAVA_CORE_ALIASES entry, or add it to NOT_IN_SAVA_CORE with "
-          + "the reason");
+          + "the reason"
+      );
       assertSameValue(where + coordinate, value(component, generated),
-          value(counterpart, savaCore), component.getType());
+          value(counterpart, savaCore), component.getType()
+      );
     }
   }
 
@@ -871,7 +890,8 @@ final class Token2022AccountConformanceTests {
     if (type == PublicKey.class) {
       if (generated == null) {
         assertEquals(PublicKey.NONE, savaCore,
-            at + ": the generated reader nulls a zeroed option, sava-core decodes PublicKey.NONE");
+            at + ": the generated reader nulls a zeroed option, sava-core decodes PublicKey.NONE"
+        );
       } else {
         assertEquals(generated, savaCore, at);
       }
@@ -887,7 +907,8 @@ final class Token2022AccountConformanceTests {
       final Map<?, ?> actual = assertInstanceOf(Map.class, savaCore, at);
       assertEquals(expected, actual, at);
       assertEquals(List.copyOf(expected.keySet()), List.copyOf(actual.keySet()),
-          at + ": both keep the Borsh Vec's order");
+          at + ": both keep the Borsh Vec's order"
+      );
     } else if (type.isRecord()) {
       assertNotNull(generated, at);
       assertNotNull(savaCore, at);
@@ -895,7 +916,8 @@ final class Token2022AccountConformanceTests {
         final var counterpart = component(savaCore, component.getName());
         assertNotNull(counterpart, at + '.' + component.getName() + ": no sava-core counterpart");
         assertSameValue(at + '.' + component.getName(), value(component, generated),
-            value(counterpart, savaCore), component.getType());
+            value(counterpart, savaCore), component.getType()
+        );
       }
     } else {
       assertEquals(generated, savaCore, at);
@@ -936,16 +958,22 @@ final class Token2022AccountConformanceTests {
         assertEquals("A token account of 82 bytes is malformed: an extension-free token account is"
                 + " 165 bytes, and a token account with extensions is at least 166.",
             assertThrows(IllegalArgumentException.class, () -> Token2022Account.read(key, data),
-                fixture + ": a mint's 82 bytes are not a whole token account").getMessage());
+                fixture + ": a mint's 82 bytes are not a whole token account"
+            ).getMessage()
+        );
         // padded past the base state but short of the type byte: 83..165 bytes is no mint at all
         final byte[] shortOfTypeByte = Arrays.copyOf(data, 100);
         assertEquals("A mint of 100 bytes is malformed: an extension-free mint is 82 bytes,"
                 + " and a mint with extensions is at least 166.",
             assertThrows(IllegalArgumentException.class, () -> Token2022.read(key, shortOfTypeByte),
-                fixture + ": sava-core's mint length rule").getMessage());
+                fixture + ": sava-core's mint length rule"
+            ).getMessage()
+        );
         assertEquals("A hidden prefix of 84 bytes at offset 82 runs past the 100 byte buffer.",
             assertThrows(IllegalArgumentException.class, () -> Mint.read(key, shortOfTypeByte),
-                fixture + ": the generated reader's hidden-prefix bound").getMessage());
+                fixture + ": the generated reader's hidden-prefix bound"
+            ).getMessage()
+        );
         savaCore = mint;
       } else {
         final var token = Token2022Account.read(key, data);
@@ -953,9 +981,11 @@ final class Token2022AccountConformanceTests {
         assertTrue(token.tokenExtensions().isEmpty(), fixture + ": and no extensions");
         // read as a mint, the account's mint address lands in the mint-authority tag slot
         assertTrue(assertThrows(IllegalArgumentException.class, () -> Token2022.read(key, data),
-                fixture + ": a token account's bytes are refused as a mint").getMessage()
+                fixture + ": a token account's bytes are refused as a mint"
+            ).getMessage()
                 .startsWith("Invalid mint authority tag "),
-            fixture + ": at the first presence tag");
+            fixture + ": at the first presence tag"
+        );
         savaCore = token;
       }
       assertEquals(data.length, savaCore.l(), fixture + ": sava-core sizes the record as the base state");
@@ -1041,20 +1071,28 @@ final class Token2022AccountConformanceTests {
       // reader reports the tag as the signed int it read, so the second reads negative
       assertEquals("Invalid presence tag 1593901826; a 4 byte option tag is 0 or 1.",
           assertThrows(RuntimeException.class, () -> Mint.read(key, data),
-              fixture + ": the generated mint reader must refuse a multisig").getMessage());
+              fixture + ": the generated mint reader must refuse a multisig"
+          ).getMessage()
+      );
       assertEquals("Invalid presence tag -1914089608; a 4 byte option tag is 0 or 1.",
           assertThrows(RuntimeException.class, () -> Token.read(key, data),
-              fixture + ": the generated token reader must refuse a multisig").getMessage());
+              fixture + ": the generated token reader must refuse a multisig"
+          ).getMessage()
+      );
 
       // sava-core refuses the same bytes by their length alone, before either base state is read
       final var refusedByLength =
           "Account data of 355 bytes is the length of a Multisig, which is never extensible.";
       assertEquals(refusedByLength,
           assertThrows(IllegalArgumentException.class, () -> Token2022.read(key, data),
-              fixture + ": sava-core's mint reader must refuse Multisig::LEN").getMessage());
+              fixture + ": sava-core's mint reader must refuse Multisig::LEN"
+          ).getMessage()
+      );
       assertEquals(refusedByLength,
           assertThrows(IllegalArgumentException.class, () -> Token2022Account.read(key, data),
-              fixture + ": and so must its token-account reader").getMessage());
+              fixture + ": and so must its token-account reader"
+          ).getMessage()
+      );
     }
     assertEquals(1, multisigs, "the corpus must carry exactly one real multisig");
   }
@@ -1084,17 +1122,20 @@ final class Token2022AccountConformanceTests {
       clearTag(asMint, Mint.MINT_AUTHORITY_OPTION_OFFSET);
       clearTag(asMint, Mint.FREEZE_AUTHORITY_OPTION_OFFSET);
       assertEquals("Expected 83 zero bytes of padding at offset 82.",
-          assertThrows(RuntimeException.class, () -> Mint.read(key, asMint)).getMessage());
+          assertThrows(RuntimeException.class, () -> Mint.read(key, asMint)).getMessage()
+      );
       java.util.Arrays.fill(asMint, 82, 165, (byte) 0);
       assertEquals("Expected the hidden prefix constant 1 at offset 165, found 0.",
-          assertThrows(RuntimeException.class, () -> Mint.read(key, asMint)).getMessage());
+          assertThrows(RuntimeException.class, () -> Mint.read(key, asMint)).getMessage()
+      );
 
       final byte[] asAccount = fixture.data().clone();
       clearTag(asAccount, Token.DELEGATE_OPTION_OFFSET);
       clearTag(asAccount, Token.IS_NATIVE_OPTION_OFFSET);
       clearTag(asAccount, Token.CLOSE_AUTHORITY_OPTION_OFFSET);
       assertEquals("Expected the hidden prefix constant 2 at offset 165, found 0.",
-          assertThrows(RuntimeException.class, () -> Token.read(key, asAccount)).getMessage());
+          assertThrows(RuntimeException.class, () -> Token.read(key, asAccount)).getMessage()
+      );
     }
   }
 
@@ -1131,7 +1172,8 @@ final class Token2022AccountConformanceTests {
       final var decoded = Extension.read(zeroedTlv(subclass, ordinal), 0);
       assertNotNull(decoded, variant + ": an all-zero value of the declared size must decode");
       assertEquals(variant, decoded.getClass().getSimpleName(),
-          "the type word " + ordinal + " must dispatch to " + variant);
+          "the type word " + ordinal + " must dispatch to " + variant
+      );
       for (final var component : decoded.getClass().getRecordComponents()) {
         if (component.getType() != PublicKey.class) {
           continue;
@@ -1141,16 +1183,19 @@ final class Token2022AccountConformanceTests {
           nulled.add(coordinate);
         } else {
           assertEquals(PublicKey.NONE, value(component, decoded),
-              coordinate + ": a plain public key over 32 zero bytes is PublicKey.NONE");
+              coordinate + ": a plain public key over 32 zero bytes is PublicKey.NONE"
+          );
           present.add(coordinate);
         }
       }
     }
     assertEquals(HIGHEST_KNOWN_EXTENSION, variants, "every extension type but the zero word");
     assertEquals(new TreeSet<>(ZEROABLE_OPTIONS), nulled,
-        "the fields the generated readers decode as null over 32 zero bytes");
+        "the fields the generated readers decode as null over 32 zero bytes"
+    );
     assertEquals(new TreeSet<>(PLAIN_PUBLIC_KEYS), present,
-        "the fields the generated readers decode as PublicKey.NONE over 32 zero bytes");
+        "the fields the generated readers decode as PublicKey.NONE over 32 zero bytes"
+    );
   }
 
   /// A TLV entry for one variant whose value is entirely zeros: the two-byte type word, the
@@ -1175,7 +1220,8 @@ final class Token2022AccountConformanceTests {
     } catch (final NoSuchFieldException noValue) {
       // a marker extension declares no BYTES because its value is empty
       assertEquals(0, variant.getRecordComponents().length,
-          variant.getSimpleName() + " declares no BYTES but has components");
+          variant.getSimpleName() + " declares no BYTES but has components"
+      );
       return 0;
     } catch (final ReflectiveOperationException e) {
       throw new AssertionError("Could not read " + variant.getSimpleName() + ".BYTES", e);
@@ -1410,6 +1456,7 @@ final class Token2022AccountConformanceTests {
     final var compared = new TreeSet<>(consumed);
     compared.retainAll(printed);
     assertEquals(printed, compared,
-        where + ": every jsonParsed base-state key must be compared against a record component");
+        where + ": every jsonParsed base-state key must be compared against a record component"
+    );
   }
 }
