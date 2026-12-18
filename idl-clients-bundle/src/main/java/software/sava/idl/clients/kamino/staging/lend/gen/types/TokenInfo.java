@@ -13,8 +13,7 @@ import static software.sava.core.encoding.ByteUtil.putInt64LE;
 /// @param maxAgePriceSeconds: u64
 /// @param maxAgeTwapSeconds: u64
 /// @param scopeConfiguration Scope price configuration
-/// @param switchboardConfiguration Switchboard configuration
-/// @param pythConfiguration Pyth configuration
+/// @param padding1: u64[] Former Pyth and Switchboard config. Can still hold old bytes on a reserve that was not refreshed since the upgrade. Zeroed on each refresh. Do not reuse it.
 /// @param blockPriceUsage: u8
 /// @param padding: u64[]
 public record TokenInfo(byte[] name,
@@ -23,14 +22,14 @@ public record TokenInfo(byte[] name,
                         long maxAgePriceSeconds,
                         long maxAgeTwapSeconds,
                         ScopeConfiguration scopeConfiguration,
-                        SwitchboardConfiguration switchboardConfiguration,
-                        PythConfiguration pythConfiguration,
+                        long[] padding1,
                         int blockPriceUsage,
                         byte[] reserved,
                         long[] padding) implements SerDe {
 
   public static final int BYTES = 384;
   public static final int NAME_LEN = 32;
+  public static final int PADDING_1_LEN = 12;
   public static final int RESERVED_LEN = 7;
   public static final int PADDING_LEN = 19;
 
@@ -40,8 +39,7 @@ public record TokenInfo(byte[] name,
   public static final int MAX_AGE_PRICE_SECONDS_OFFSET = 64;
   public static final int MAX_AGE_TWAP_SECONDS_OFFSET = 72;
   public static final int SCOPE_CONFIGURATION_OFFSET = 80;
-  public static final int SWITCHBOARD_CONFIGURATION_OFFSET = 128;
-  public static final int PYTH_CONFIGURATION_OFFSET = 192;
+  public static final int PADDING_1_OFFSET = 128;
   public static final int BLOCK_PRICE_USAGE_OFFSET = 224;
   public static final int RESERVED_OFFSET = 225;
   public static final int PADDING_OFFSET = 232;
@@ -63,10 +61,8 @@ public record TokenInfo(byte[] name,
     i += 8;
     final var scopeConfiguration = ScopeConfiguration.read(_data, i);
     i += 48;
-    final var switchboardConfiguration = SwitchboardConfiguration.read(_data, i);
-    i += 64;
-    final var pythConfiguration = PythConfiguration.read(_data, i);
-    i += 32;
+    final var padding1 = new long[12];
+    i += SerDeUtil.readArray(padding1, _data, i);
     final var blockPriceUsage = _data[i] & 0xFF;
     ++i;
     final var reserved = new byte[7];
@@ -79,8 +75,7 @@ public record TokenInfo(byte[] name,
                          maxAgePriceSeconds,
                          maxAgeTwapSeconds,
                          scopeConfiguration,
-                         switchboardConfiguration,
-                         pythConfiguration,
+                         padding1,
                          blockPriceUsage,
                          reserved,
                          padding);
@@ -98,8 +93,7 @@ public record TokenInfo(byte[] name,
     putInt64LE(_data, i, maxAgeTwapSeconds);
     i += 8;
     i += scopeConfiguration.write(_data, i);
-    i += switchboardConfiguration.write(_data, i);
-    i += pythConfiguration.write(_data, i);
+    i += SerDeUtil.writeArrayChecked(padding1, 12, _data, i);
     _data[i] = (byte) blockPriceUsage;
     ++i;
     i += SerDeUtil.writeArrayChecked(reserved, 7, _data, i);

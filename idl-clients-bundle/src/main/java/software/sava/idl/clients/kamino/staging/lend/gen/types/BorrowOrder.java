@@ -17,6 +17,12 @@ import static software.sava.core.encoding.ByteUtil.putInt64LE;
 /// (i.e. non-zeroed), then the permissionless "fill" operations may borrow liquidity to the owner
 /// according to this specification.
 ///
+/// Note: since a fill raises the obligation's LTV, it interacts with the obligation's LTV-based
+/// stop-loss orders - see ConditionType's documentation for details.
+///
+/// Note: contrary to ObligationOrders, a borrow order is independent of the obligation's debt
+/// being cleared (see obligation_order_operations::remove_all_orders).
+///
 /// @param debtLiquidityMint The asset to be borrowed.
 ///                          The reserves used for Obligation::borrows *must* all provide exactly this asset.
 /// @param remainingDebtAmount: u64 The amount of debt that still needs to be filled, in lamports.

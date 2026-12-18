@@ -41,7 +41,7 @@ public sealed interface KaminoLendingError extends ProgramError permits
     KaminoLendingError.FlashRepayCpi,
     KaminoLendingError.MultipleFlashBorrows,
     KaminoLendingError.FlashLoansDisabled,
-    KaminoLendingError.SwitchboardV2Error,
+    KaminoLendingError.DeprecatedSwitchboardV2Error,
     KaminoLendingError.CouldNotDeserializeScope,
     KaminoLendingError.PriceTooOld,
     KaminoLendingError.PriceTooDivergentFromTwap,
@@ -58,8 +58,8 @@ public sealed interface KaminoLendingError extends ProgramError permits
     KaminoLendingError.IncorrectInstructionInPosition,
     KaminoLendingError.NoPriceFound,
     KaminoLendingError.InvalidTwapConfig,
-    KaminoLendingError.InvalidPythPriceAccount,
-    KaminoLendingError.InvalidSwitchboardAccount,
+    KaminoLendingError.DeprecatedInvalidPythPriceAccount,
+    KaminoLendingError.DeprecatedInvalidSwitchboardAccount,
     KaminoLendingError.InvalidScopePriceAccount,
     KaminoLendingError.ObligationCollateralLtvZero,
     KaminoLendingError.InvalidObligationSeedsValue,
@@ -115,7 +115,7 @@ public sealed interface KaminoLendingError extends ProgramError permits
     KaminoLendingError.UnsupportedTokenExtension,
     KaminoLendingError.InvalidTokenAccount,
     KaminoLendingError.DepositDisabledOutsideElevationGroup,
-    KaminoLendingError.CannotCalculateReferralAmountDueToSlotsMismatch,
+    KaminoLendingError.DeprecatedCannotCalculateReferralAmountDueToSlotsMismatch,
     KaminoLendingError.ObligationOwnersMustMatch,
     KaminoLendingError.ObligationsMustMatch,
     KaminoLendingError.LendingMarketsMustMatch,
@@ -140,8 +140,8 @@ public sealed interface KaminoLendingError extends ProgramError permits
     KaminoLendingError.CannotUseSameReserve,
     KaminoLendingError.TransactionIncludesRestrictedPrograms,
     KaminoLendingError.BorrowOrderDebtLiquidityMintMismatch,
-    KaminoLendingError.BorrowOrderMaxBorrowRateExceeded,
-    KaminoLendingError.BorrowOrderMinDebtTermInsufficient,
+    KaminoLendingError.DebtReserveMaxBorrowRateExceeded,
+    KaminoLendingError.DebtReserveMinDebtTermInsufficient,
     KaminoLendingError.BorrowOrderFillTimeLimitExceeded,
     KaminoLendingError.ReserveDebtMaturityReached,
     KaminoLendingError.NonUpdatableOrderConfiguration,
@@ -189,7 +189,16 @@ public sealed interface KaminoLendingError extends ProgramError permits
     KaminoLendingError.OnlyComputeBudgetCompanionIxsAllowed,
     KaminoLendingError.MissingPermissioner,
     KaminoLendingError.ReserveRewardsDisabled,
-    KaminoLendingError.TransactionIncludesNonceInstruction {
+    KaminoLendingError.TransactionIncludesNonceInstruction,
+    KaminoLendingError.ObligationOrderExecutionDisabled,
+    KaminoLendingError.ObligationOrderConditionNotMet,
+    KaminoLendingError.OrderExecutionSlippageExceeded,
+    KaminoLendingError.ObligationOrderDebtMintMismatch,
+    KaminoLendingError.ObligationOrderExecutionValueTooSmall,
+    KaminoLendingError.ObligationOrderRemainingValueTooSmall,
+    KaminoLendingError.ObligationOrderCollateralMintMismatch,
+    KaminoLendingError.ObligationOrderOpportunityTypeMismatch,
+    KaminoLendingError.ObligationHasActiveObligationOrders {
 
   static KaminoLendingError getInstance(final int errorCode) {
     return switch (errorCode) {
@@ -230,7 +239,7 @@ public sealed interface KaminoLendingError extends ProgramError permits
       case 6034 -> FlashRepayCpi.INSTANCE;
       case 6035 -> MultipleFlashBorrows.INSTANCE;
       case 6036 -> FlashLoansDisabled.INSTANCE;
-      case 6037 -> SwitchboardV2Error.INSTANCE;
+      case 6037 -> DeprecatedSwitchboardV2Error.INSTANCE;
       case 6038 -> CouldNotDeserializeScope.INSTANCE;
       case 6039 -> PriceTooOld.INSTANCE;
       case 6040 -> PriceTooDivergentFromTwap.INSTANCE;
@@ -247,8 +256,8 @@ public sealed interface KaminoLendingError extends ProgramError permits
       case 6051 -> IncorrectInstructionInPosition.INSTANCE;
       case 6052 -> NoPriceFound.INSTANCE;
       case 6053 -> InvalidTwapConfig.INSTANCE;
-      case 6054 -> InvalidPythPriceAccount.INSTANCE;
-      case 6055 -> InvalidSwitchboardAccount.INSTANCE;
+      case 6054 -> DeprecatedInvalidPythPriceAccount.INSTANCE;
+      case 6055 -> DeprecatedInvalidSwitchboardAccount.INSTANCE;
       case 6056 -> InvalidScopePriceAccount.INSTANCE;
       case 6057 -> ObligationCollateralLtvZero.INSTANCE;
       case 6058 -> InvalidObligationSeedsValue.INSTANCE;
@@ -304,7 +313,7 @@ public sealed interface KaminoLendingError extends ProgramError permits
       case 6108 -> UnsupportedTokenExtension.INSTANCE;
       case 6109 -> InvalidTokenAccount.INSTANCE;
       case 6110 -> DepositDisabledOutsideElevationGroup.INSTANCE;
-      case 6111 -> CannotCalculateReferralAmountDueToSlotsMismatch.INSTANCE;
+      case 6111 -> DeprecatedCannotCalculateReferralAmountDueToSlotsMismatch.INSTANCE;
       case 6112 -> ObligationOwnersMustMatch.INSTANCE;
       case 6113 -> ObligationsMustMatch.INSTANCE;
       case 6114 -> LendingMarketsMustMatch.INSTANCE;
@@ -329,8 +338,8 @@ public sealed interface KaminoLendingError extends ProgramError permits
       case 6133 -> CannotUseSameReserve.INSTANCE;
       case 6134 -> TransactionIncludesRestrictedPrograms.INSTANCE;
       case 6135 -> BorrowOrderDebtLiquidityMintMismatch.INSTANCE;
-      case 6136 -> BorrowOrderMaxBorrowRateExceeded.INSTANCE;
-      case 6137 -> BorrowOrderMinDebtTermInsufficient.INSTANCE;
+      case 6136 -> DebtReserveMaxBorrowRateExceeded.INSTANCE;
+      case 6137 -> DebtReserveMinDebtTermInsufficient.INSTANCE;
       case 6138 -> BorrowOrderFillTimeLimitExceeded.INSTANCE;
       case 6139 -> ReserveDebtMaturityReached.INSTANCE;
       case 6140 -> NonUpdatableOrderConfiguration.INSTANCE;
@@ -379,6 +388,15 @@ public sealed interface KaminoLendingError extends ProgramError permits
       case 6183 -> MissingPermissioner.INSTANCE;
       case 6184 -> ReserveRewardsDisabled.INSTANCE;
       case 6185 -> TransactionIncludesNonceInstruction.INSTANCE;
+      case 6186 -> ObligationOrderExecutionDisabled.INSTANCE;
+      case 6187 -> ObligationOrderConditionNotMet.INSTANCE;
+      case 6188 -> OrderExecutionSlippageExceeded.INSTANCE;
+      case 6189 -> ObligationOrderDebtMintMismatch.INSTANCE;
+      case 6190 -> ObligationOrderExecutionValueTooSmall.INSTANCE;
+      case 6191 -> ObligationOrderRemainingValueTooSmall.INSTANCE;
+      case 6192 -> ObligationOrderCollateralMintMismatch.INSTANCE;
+      case 6193 -> ObligationOrderOpportunityTypeMismatch.INSTANCE;
+      case 6194 -> ObligationHasActiveObligationOrders.INSTANCE;
       default -> null;
     };
   }
@@ -642,10 +660,10 @@ public sealed interface KaminoLendingError extends ProgramError permits
     );
   }
 
-  record SwitchboardV2Error(int code, String msg) implements KaminoLendingError {
+  record DeprecatedSwitchboardV2Error(int code, String msg) implements KaminoLendingError {
 
-    public static final SwitchboardV2Error INSTANCE = new SwitchboardV2Error(
-        6037, "Switchboard error"
+    public static final DeprecatedSwitchboardV2Error INSTANCE = new DeprecatedSwitchboardV2Error(
+        6037, "[DEPRECATED] Switchboard error"
     );
   }
 
@@ -761,17 +779,17 @@ public sealed interface KaminoLendingError extends ProgramError permits
     );
   }
 
-  record InvalidPythPriceAccount(int code, String msg) implements KaminoLendingError {
+  record DeprecatedInvalidPythPriceAccount(int code, String msg) implements KaminoLendingError {
 
-    public static final InvalidPythPriceAccount INSTANCE = new InvalidPythPriceAccount(
-        6054, "Pyth price account does not match configuration"
+    public static final DeprecatedInvalidPythPriceAccount INSTANCE = new DeprecatedInvalidPythPriceAccount(
+        6054, "[DEPRECATED] Pyth price account does not match configuration"
     );
   }
 
-  record InvalidSwitchboardAccount(int code, String msg) implements KaminoLendingError {
+  record DeprecatedInvalidSwitchboardAccount(int code, String msg) implements KaminoLendingError {
 
-    public static final InvalidSwitchboardAccount INSTANCE = new InvalidSwitchboardAccount(
-        6055, "Switchboard account(s) do not match configuration"
+    public static final DeprecatedInvalidSwitchboardAccount INSTANCE = new DeprecatedInvalidSwitchboardAccount(
+        6055, "[DEPRECATED] Switchboard account(s) do not match configuration"
     );
   }
 
@@ -1160,10 +1178,10 @@ public sealed interface KaminoLendingError extends ProgramError permits
     );
   }
 
-  record CannotCalculateReferralAmountDueToSlotsMismatch(int code, String msg) implements KaminoLendingError {
+  record DeprecatedCannotCalculateReferralAmountDueToSlotsMismatch(int code, String msg) implements KaminoLendingError {
 
-    public static final CannotCalculateReferralAmountDueToSlotsMismatch INSTANCE = new CannotCalculateReferralAmountDueToSlotsMismatch(
-        6111, "Cannot calculate referral amount due to slots mismatch"
+    public static final DeprecatedCannotCalculateReferralAmountDueToSlotsMismatch INSTANCE = new DeprecatedCannotCalculateReferralAmountDueToSlotsMismatch(
+        6111, "[DEPRECATED] Cannot calculate referral amount due to slots mismatch"
     );
   }
 
@@ -1335,17 +1353,17 @@ public sealed interface KaminoLendingError extends ProgramError permits
     );
   }
 
-  record BorrowOrderMaxBorrowRateExceeded(int code, String msg) implements KaminoLendingError {
+  record DebtReserveMaxBorrowRateExceeded(int code, String msg) implements KaminoLendingError {
 
-    public static final BorrowOrderMaxBorrowRateExceeded INSTANCE = new BorrowOrderMaxBorrowRateExceeded(
-        6136, "Reserve used for fill exceeds the maximum borrow rate specified by the order"
+    public static final DebtReserveMaxBorrowRateExceeded INSTANCE = new DebtReserveMaxBorrowRateExceeded(
+        6136, "Debt reserve's max borrow rate exceeds the owner's accepted maximum"
     );
   }
 
-  record BorrowOrderMinDebtTermInsufficient(int code, String msg) implements KaminoLendingError {
+  record DebtReserveMinDebtTermInsufficient(int code, String msg) implements KaminoLendingError {
 
-    public static final BorrowOrderMinDebtTermInsufficient INSTANCE = new BorrowOrderMinDebtTermInsufficient(
-        6137, "Reserve used for fill defines a debt term shorter than specified by the order"
+    public static final DebtReserveMinDebtTermInsufficient INSTANCE = new DebtReserveMinDebtTermInsufficient(
+        6137, "Debt reserve's debt term is shorter than the owner's accepted minimum"
     );
   }
 
@@ -1682,6 +1700,69 @@ public sealed interface KaminoLendingError extends ProgramError permits
 
     public static final TransactionIncludesNonceInstruction INSTANCE = new TransactionIncludesNonceInstruction(
         6185, "Transaction includes a nonce instruction, which is not allowed for admin operations"
+    );
+  }
+
+  record ObligationOrderExecutionDisabled(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationOrderExecutionDisabled INSTANCE = new ObligationOrderExecutionDisabled(
+        6186, "Execution of obligation orders is disabled"
+    );
+  }
+
+  record ObligationOrderConditionNotMet(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationOrderConditionNotMet INSTANCE = new ObligationOrderConditionNotMet(
+        6187, "Obligation order at the given index is inactive or its condition is not currently met"
+    );
+  }
+
+  record OrderExecutionSlippageExceeded(int code, String msg) implements KaminoLendingError {
+
+    public static final OrderExecutionSlippageExceeded INSTANCE = new OrderExecutionSlippageExceeded(
+        6188, "Order execution breaches the executor's slippage bounds: liquidity given exceeds the max, or received is below the min"
+    );
+  }
+
+  record ObligationOrderDebtMintMismatch(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationOrderDebtMintMismatch INSTANCE = new ObligationOrderDebtMintMismatch(
+        6189, "The given debt reserve's mint does not match the order's debt mint"
+    );
+  }
+
+  record ObligationOrderExecutionValueTooSmall(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationOrderExecutionValueTooSmall INSTANCE = new ObligationOrderExecutionValueTooSmall(
+        6190, "Executed obligation order amount has value below the market-configured minimum"
+    );
+  }
+
+  record ObligationOrderRemainingValueTooSmall(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationOrderRemainingValueTooSmall INSTANCE = new ObligationOrderRemainingValueTooSmall(
+        6191, "Obligation order's remaining amount would have value below the market-configured minimum"
+    );
+  }
+
+  record ObligationOrderCollateralMintMismatch(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationOrderCollateralMintMismatch INSTANCE = new ObligationOrderCollateralMintMismatch(
+        6192, "The given collateral reserve's mint does not match the order's collateral mint"
+    );
+  }
+
+  record ObligationOrderOpportunityTypeMismatch(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationOrderOpportunityTypeMismatch INSTANCE = new ObligationOrderOpportunityTypeMismatch(
+        6193, "The order's opportunity type does not match the one expected by the executor"
+    );
+  }
+
+  record ObligationHasActiveObligationOrders(int code, String msg) implements KaminoLendingError {
+
+    public static final ObligationHasActiveObligationOrders INSTANCE = new ObligationHasActiveObligationOrders(
+        6194, "Obligation has active obligation orders"
     );
   }
 }
