@@ -1,5 +1,18 @@
 # Changelog
 
+## [25.21.1](https://github.com/sava-software/idl-clients/compare/25.21.0...25.21.1) (2026-12-19)
+
+
+### Features
+
+* **metaplex:** sync Metaplex Token Metadata IDL ([1d6e5ae](https://github.com/sava-software/idl-clients/commit/1d6e5aec1d8c5d11d48e8a26ba5c4e24ef07274c))
+* **phoenix:** follow Phoenix Eternal's republished IDL ([d87fc00](https://github.com/sava-software/idl-clients/commit/d87fc003b3945fa78668dd20184153e9e30339ce))
+
+
+### Bug Fixes
+
+* **spl:** follow the mainnet Token IDL for Associated Token ([bdf45af](https://github.com/sava-software/idl-clients/commit/bdf45afa1f90bb3d0726f424aeec715acf6b8f5d))
+
 ## [25.21.0](https://github.com/sava-software/idl-clients/compare/25.20.3...25.21.0) (2026-12-11)
 
 
