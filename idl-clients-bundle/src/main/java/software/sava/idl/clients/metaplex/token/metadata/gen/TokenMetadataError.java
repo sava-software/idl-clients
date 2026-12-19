@@ -206,7 +206,8 @@ public sealed interface TokenMetadataError extends ProgramError permits
     TokenMetadataError.ExpectedUninitializedAccount,
     TokenMetadataError.InvalidEditionAccountLength,
     TokenMetadataError.AccountAlreadyResized,
-    TokenMetadataError.ConditionsForClosingNotMet {
+    TokenMetadataError.ConditionsForClosingNotMet,
+    TokenMetadataError.MasterEditionIsNotMutable {
 
   static TokenMetadataError getInstance(final int errorCode) {
     return switch (errorCode) {
@@ -413,6 +414,7 @@ public sealed interface TokenMetadataError extends ProgramError permits
       case 200 -> InvalidEditionAccountLength.INSTANCE;
       case 201 -> AccountAlreadyResized.INSTANCE;
       case 202 -> ConditionsForClosingNotMet.INSTANCE;
+      case 203 -> MasterEditionIsNotMutable.INSTANCE;
       default -> null;
     };
   }
@@ -1835,6 +1837,13 @@ public sealed interface TokenMetadataError extends ProgramError permits
 
     public static final ConditionsForClosingNotMet INSTANCE = new ConditionsForClosingNotMet(
         202, "Conditions for closing not met"
+    );
+  }
+
+  record MasterEditionIsNotMutable(int code, String msg) implements TokenMetadataError {
+
+    public static final MasterEditionIsNotMutable INSTANCE = new MasterEditionIsNotMutable(
+        203, "Master edition is not mutable"
     );
   }
 }

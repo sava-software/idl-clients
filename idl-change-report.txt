@@ -7,6 +7,7 @@ nobody took. The standing disagreements live beside this file, at its name with 
 before the extension. Ordered by program and channel, and carrying no timestamp, so
 consecutive runs are worth diffing against each other.
 
-== Movement (0) ==
+== Movement (1) ==
 
-Nothing moved since the last generation.
+Metaplex Token Metadata: the vcs IDL at github:metaplex-foundation/mpl-token-metadata@main/idls/token_metadata.json moved since the last generation, 33dbdd8327c730556e860d699e8025af3948e8754f65fc1c41e59f1b8e04493a -> c0d7227a5b83ee3371119143906b6c4c4c00e8313cb1249727ae4922c238dc88: errors +1
+  errors added (1): MasterEditionIsNotMutable
