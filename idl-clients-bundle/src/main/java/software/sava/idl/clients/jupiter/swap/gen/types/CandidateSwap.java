@@ -40,7 +40,8 @@ public sealed interface CandidateSwap extends RustEnum permits
   CandidateSwap.TesseraVV3,
   CandidateSwap.ScorchV2,
   CandidateSwap.HumidiFiRouterToken,
-  CandidateSwap.ZeroFiSwapV4 {
+  CandidateSwap.ZeroFiSwapV4,
+  CandidateSwap.Manifest {
 
   static CandidateSwap read(final byte[] _data, final int _offset) {
     final int ordinal = _data[_offset] & 0xFF;
@@ -72,6 +73,7 @@ public sealed interface CandidateSwap extends RustEnum permits
       case 23 -> ScorchV2.read(_data, i);
       case 24 -> HumidiFiRouterToken.read(_data, i);
       case 25 -> ZeroFiSwapV4.INSTANCE;
+      case 26 -> Manifest.read(_data, i);
       default -> null;
     };
   }
@@ -722,6 +724,18 @@ public sealed interface CandidateSwap extends RustEnum permits
     @Override
     public int ordinal() {
       return 25;
+    }
+  }
+
+  record Manifest(Side val) implements SerDeEnum, CandidateSwap {
+
+    public static Manifest read(final byte[] _data, final int _offset) {
+      return new Manifest(Side.read(_data, _offset));
+    }
+
+    @Override
+    public int ordinal() {
+      return 26;
     }
   }
 }

@@ -245,7 +245,8 @@ public sealed interface Swap extends RustEnum permits
   Swap.SendfunLaunchpad,
   Swap.SendfunDex,
   Swap.HumidiFiRouterToken,
-  Swap.ZeroFiSwapV4 {
+  Swap.ZeroFiSwapV4,
+  Swap.Magpi {
 
   static Swap read(final byte[] _data, final int _offset) {
     final int ordinal = _data[_offset] & 0xFF;
@@ -480,6 +481,7 @@ public sealed interface Swap extends RustEnum permits
       case 226 -> SendfunDex.read(_data, i);
       case 227 -> HumidiFiRouterToken.read(_data, i);
       case 228 -> ZeroFiSwapV4.INSTANCE;
+      case 229 -> Magpi.read(_data, i);
       default -> null;
     };
   }
@@ -4092,6 +4094,21 @@ public sealed interface Swap extends RustEnum permits
     @Override
     public int ordinal() {
       return 228;
+    }
+  }
+
+  record Magpi(boolean val) implements EnumBool, Swap {
+
+    public static final Magpi TRUE = new Magpi(true);
+    public static final Magpi FALSE = new Magpi(false);
+
+    public static Magpi read(final byte[] _data, int i) {
+      return _data[i] == 1 ? Magpi.TRUE : Magpi.FALSE;
+    }
+
+    @Override
+    public int ordinal() {
+      return 229;
     }
   }
 }

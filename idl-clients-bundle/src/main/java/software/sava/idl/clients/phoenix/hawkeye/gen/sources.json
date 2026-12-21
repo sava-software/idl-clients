@@ -1,11 +1,11 @@
 {
   "program": "RiSeVw3ZjNfsaXPRb4mgaqYaEEt41pNNJoDvVh7pgQj",
   "deployed": "metadata",
-  "lastDeploySlot": 479529378,
+  "lastDeploySlot": 484263468,
   "programDataState": "upgradeable",
   "programDataStateSlot": 468105870,
-  "programDataPayloadSha256": "d00a791f6177409d33f5ddca09f5147951104fc413b7313a86912f7fa165681f",
-  "programDataPayloadLength": 818232,
+  "programDataPayloadSha256": "239c4fa713a003340799b8196029196e59bd67ce8abc79fb138fcfdb2488744c",
+  "programDataPayloadLength": 826592,
   "channels": {
     "metadata": {
       "origin": "HqDyYPam4CQkUhvVaMtENFXkpQM6k96cv9zX5gZDVNeS",

@@ -16,10 +16,10 @@
     },
     "vcs": {
       "origin": "github:Kamino-Finance/farms-sdk@master/src/idl/farms.json",
-      "hash": "29b6dd539a273a06e3da875a06d21e8354700a743ccbc201471183e8d4ae9606",
+      "hash": "43084edda3b26cd2cf8e947e29044ff4837ae5eacb11c1e0e624f11506dc54c8",
       "matchesDeployed": false,
       "file": "vcs.json",
-      "verbatim": "vcs.original.json"
+      "verbatim": "vcs.json"
     }
   }
 }
