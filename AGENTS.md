@@ -74,6 +74,10 @@ Never patch an IDL or splice versions together, even with a script. When pinning
 IDL with `idlFile`, keep the entire document byte for byte. Defer unsupported changes until
 the program owner publishes a corrected IDL (Jim, 2026-12-14).
 
+One exception to byte for byte: pin a document published in Anchor's old (pre-0.30) format as the
+unedited output of `anchor idl convert`, because the generator overwrites an old-format `idlFile`
+with its conversion (Jim, 2026-12-23).
+
 - **`gen/`**: a wrong client is fixed in idl-src-gen, then regenerated.
 - **`idls/`**: the managed stores are idl-src-gen's to write. `idls/spl_stake_pool.json` is
   derived by `tools/stake-pool-idl` from the published `spl-stake-pool` crate, because Stake
