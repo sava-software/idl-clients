@@ -69,7 +69,8 @@ final class ScopeEntryEqualityTests {
     // a null ref price on both sides still compares
     assertEquals(
         new MostRecentOfEntry(1, sources(), 250, 3_600L, null, OptionalInt.empty()),
-        new MostRecentOfEntry(1, sources(), 250, 3_600L, null, OptionalInt.empty()));
+        new MostRecentOfEntry(1, sources(), 250, 3_600L, null, OptionalInt.empty())
+    );
   }
 
   @Test
@@ -172,22 +173,28 @@ final class ScopeEntryEqualityTests {
   void anEntryAtSlotZeroHashes() {
     assertEquals(
         new MostRecentOfEntry(0, sources(), 250, 3_600L, new Unused(9), OptionalInt.of(50)).hashCode(),
-        new MostRecentOfEntry(0, sources(), 250, 3_600L, new Unused(9), OptionalInt.of(50)).hashCode());
+        new MostRecentOfEntry(0, sources(), 250, 3_600L, new Unused(9), OptionalInt.of(50)).hashCode()
+    );
     assertEquals(
         new CappedMostRecentOf(0, sources(), 100, 60L, new Unused(9)).hashCode(),
-        new CappedMostRecentOf(0, sources(), 100, 60L, new Unused(9)).hashCode());
+        new CappedMostRecentOf(0, sources(), 100, 60L, new Unused(9)).hashCode()
+    );
     assertEquals(
         new Conditional(0, Condition.Gt, 50, sources()).hashCode(),
-        new Conditional(0, Condition.Gt, 50, sources()).hashCode());
+        new Conditional(0, Condition.Gt, 50, sources()).hashCode()
+    );
     assertEquals(
         new CappedFloored(0, new Unused(7), new Unused(8), new Unused(9), 7_200L).hashCode(),
-        new CappedFloored(0, new Unused(7), new Unused(8), new Unused(9), 7_200L).hashCode());
+        new CappedFloored(0, new Unused(7), new Unused(8), new Unused(9), 7_200L).hashCode()
+    );
     assertEquals(
         new MultiplicationChain(0, sources(), 120L).hashCode(),
-        new MultiplicationChain(0, sources(), 120L).hashCode());
+        new MultiplicationChain(0, sources(), 120L).hashCode()
+    );
     assertEquals(
         new NotYetSupported(0, key(3), OracleType.Securitize, Set.of(EmaType.Ema1h), new Unused(9), OptionalInt.of(50), new byte[]{1, 2, 3}).hashCode(),
-        new NotYetSupported(0, key(3), OracleType.Securitize, Set.of(EmaType.Ema1h), new Unused(9), OptionalInt.of(50), new byte[]{1, 2, 3}).hashCode());
+        new NotYetSupported(0, key(3), OracleType.Securitize, Set.of(EmaType.Ema1h), new Unused(9), OptionalInt.of(50), new byte[]{1, 2, 3}).hashCode()
+    );
   }
 
   @Test

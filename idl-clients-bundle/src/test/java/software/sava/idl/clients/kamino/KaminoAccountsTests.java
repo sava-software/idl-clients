@@ -97,7 +97,8 @@ final class KaminoAccountsTests {
         ACCOUNTS.scopePricesProgram(),
         ACCOUNTS.farmProgram(),
         ACCOUNTS.farmsGlobalConfig(),
-        ACCOUNTS.kVaultsProgram());
+        ACCOUNTS.kVaultsProgram()
+    );
 
     assertEquals(ACCOUNTS.kLendProgram(), fromKeys.kLendProgram());
     assertEquals(ACCOUNTS.mainMarketLUT(), fromKeys.mainMarketLUT());
@@ -125,7 +126,8 @@ final class KaminoAccountsTests {
     }
     assertEquals(
         ScopeFeedAccounts.SCOPE_MAINNET_THIRD_FEED,
-        ACCOUNTS.scopeFeed(PublicKey.fromBase58Encoded("82tcZDwUSGnmekst8cU4TCgQ4KLFGdtgbVkekHeibN7V")));
+        ACCOUNTS.scopeFeed(PublicKey.fromBase58Encoded("82tcZDwUSGnmekst8cU4TCgQ4KLFGdtgbVkekHeibN7V"))
+    );
 
     // the map is keyed on the prices account; the mappings and configuration are distinct
     // accounts and must not be usable as keys
@@ -138,7 +140,8 @@ final class KaminoAccountsTests {
     assertEquals(4, ScopeFeedAccounts.MAINNET_FEEDS.size());
     assertEquals(12, ScopeFeedAccounts.MAINNET_FEEDS.stream()
         .flatMap(feed -> Stream.of(feed.oraclePrices(), feed.oracleMappings(), feed.configuration()))
-        .distinct().count());
+        .distinct().count()
+    );
   }
 
   /// The two feeds whose names the scope SDK publishes are reachable from the name alone,
@@ -148,14 +151,17 @@ final class KaminoAccountsTests {
   void namedScopeFeedConfigurationsDeriveFromTheirFeedName() {
     assertEquals(
         ScopeFeedAccounts.SCOPE_MAINNET_HUBBLE_FEED.configuration(),
-        ACCOUNTS.scopeFeedConfiguration("hubble").publicKey());
+        ACCOUNTS.scopeFeedConfiguration("hubble").publicKey()
+    );
     assertEquals(
         ScopeFeedAccounts.SCOPE_MAINNET_KLEND_FEED.configuration(),
-        ACCOUNTS.scopeFeedConfiguration("klend").publicKey());
+        ACCOUNTS.scopeFeedConfiguration("klend").publicKey()
+    );
 
     assertNotEquals(
         ScopeFeedAccounts.SCOPE_MAINNET_HUBBLE_FEED.configuration(),
-        ACCOUNTS.scopeFeedConfiguration("klend").publicKey());
+        ACCOUNTS.scopeFeedConfiguration("klend").publicKey()
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -170,40 +176,47 @@ final class KaminoAccountsTests {
     assertDerivation("lendingMarketAuthPda",
         () -> KaminoAccounts.lendingMarketAuthPda(MARKET, kLend).publicKey(),
         () -> KaminoAccounts.lendingMarketAuthPda(other, kLend).publicKey(),
-        () -> KaminoAccounts.lendingMarketAuthPda(MARKET, other).publicKey());
+        () -> KaminoAccounts.lendingMarketAuthPda(MARKET, other).publicKey()
+    );
 
     assertDerivation("reserveLiqSupplyPda",
         () -> KaminoAccounts.reserveLiqSupplyPda(RESERVE, kLend).publicKey(),
         () -> KaminoAccounts.reserveLiqSupplyPda(other, kLend).publicKey(),
-        () -> KaminoAccounts.reserveLiqSupplyPda(RESERVE, other).publicKey());
+        () -> KaminoAccounts.reserveLiqSupplyPda(RESERVE, other).publicKey()
+    );
 
 
     assertDerivation("reserveFeeVaultPda",
         () -> KaminoAccounts.reserveFeeVaultPda(RESERVE, kLend).publicKey(),
         () -> KaminoAccounts.reserveFeeVaultPda(other, kLend).publicKey(),
-        () -> KaminoAccounts.reserveFeeVaultPda(RESERVE, other).publicKey());
+        () -> KaminoAccounts.reserveFeeVaultPda(RESERVE, other).publicKey()
+    );
 
 
     assertDerivation("reserveCollateralMintPda",
         () -> KaminoAccounts.reserveCollateralMintPda(RESERVE, kLend).publicKey(),
         () -> KaminoAccounts.reserveCollateralMintPda(other, kLend).publicKey(),
-        () -> KaminoAccounts.reserveCollateralMintPda(RESERVE, other).publicKey());
+        () -> KaminoAccounts.reserveCollateralMintPda(RESERVE, other).publicKey()
+    );
 
 
     assertDerivation("reserveCollateralSupplyPda",
         () -> KaminoAccounts.reserveCollateralSupplyPda(RESERVE, kLend).publicKey(),
         () -> KaminoAccounts.reserveCollateralSupplyPda(other, kLend).publicKey(),
-        () -> KaminoAccounts.reserveCollateralSupplyPda(RESERVE, other).publicKey());
+        () -> KaminoAccounts.reserveCollateralSupplyPda(RESERVE, other).publicKey()
+    );
 
 
     // the four reserve-scoped PDAs share the reserve address, so only a distinct seed
     // prefix separates them (the market authority is market-scoped)
     assertEquals(5, java.util.Set.of(
-        KaminoAccounts.lendingMarketAuthPda(MARKET, kLend).publicKey(),
-        KaminoAccounts.reserveLiqSupplyPda(RESERVE_KEY, kLend).publicKey(),
-        KaminoAccounts.reserveFeeVaultPda(RESERVE_KEY, kLend).publicKey(),
-        KaminoAccounts.reserveCollateralMintPda(RESERVE_KEY, kLend).publicKey(),
-        KaminoAccounts.reserveCollateralSupplyPda(RESERVE_KEY, kLend).publicKey()).size());
+            KaminoAccounts.lendingMarketAuthPda(MARKET, kLend).publicKey(),
+            KaminoAccounts.reserveLiqSupplyPda(RESERVE_KEY, kLend).publicKey(),
+            KaminoAccounts.reserveFeeVaultPda(RESERVE_KEY, kLend).publicKey(),
+            KaminoAccounts.reserveCollateralMintPda(RESERVE_KEY, kLend).publicKey(),
+            KaminoAccounts.reserveCollateralSupplyPda(RESERVE_KEY, kLend).publicKey()
+        ).size()
+    );
   }
 
   @Test
@@ -214,16 +227,19 @@ final class KaminoAccountsTests {
     assertDerivation("userMetadataPda",
         () -> KaminoAccounts.userMetadataPda(USER, kLend).publicKey(),
         () -> KaminoAccounts.userMetadataPda(other, kLend).publicKey(),
-        () -> KaminoAccounts.userMetadataPda(USER, other).publicKey());
+        () -> KaminoAccounts.userMetadataPda(USER, other).publicKey()
+    );
 
     assertDerivation("referrerStatePda",
         () -> KaminoAccounts.referrerStatePda(REFERRER, kLend).publicKey(),
-        () -> KaminoAccounts.referrerStatePda(other, kLend).publicKey());
+        () -> KaminoAccounts.referrerStatePda(other, kLend).publicKey()
+    );
 
     assertDerivation("referrerTokenStatePda",
         () -> KaminoAccounts.referrerTokenStatePda(REFERRER, RESERVE, kLend).publicKey(),
         () -> KaminoAccounts.referrerTokenStatePda(other, RESERVE, kLend).publicKey(),
-        () -> KaminoAccounts.referrerTokenStatePda(REFERRER, other, kLend).publicKey());
+        () -> KaminoAccounts.referrerTokenStatePda(REFERRER, other, kLend).publicKey()
+    );
 
     // no referrer -> no token state account at all, rather than one derived
     // from the all-zero key
@@ -234,7 +250,8 @@ final class KaminoAccountsTests {
     assertDerivation("shortUrlPda",
         () -> KaminoAccounts.shortUrlPda("kamino", kLend).publicKey(),
         () -> KaminoAccounts.shortUrlPda("kamin0", kLend).publicKey(),
-        () -> KaminoAccounts.shortUrlPda("kamino", other).publicKey());
+        () -> KaminoAccounts.shortUrlPda("kamino", other).publicKey()
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -249,28 +266,33 @@ final class KaminoAccountsTests {
         () -> KaminoAccounts.cTokenVault(VAULT, RESERVE, ACCOUNTS.kVaultsProgram()).publicKey(),
         () -> KaminoAccounts.cTokenVault(other, RESERVE, ACCOUNTS.kVaultsProgram()).publicKey(),
         () -> KaminoAccounts.cTokenVault(VAULT, other, ACCOUNTS.kVaultsProgram()).publicKey(),
-        () -> KaminoAccounts.cTokenVault(VAULT, RESERVE, other).publicKey());
+        () -> KaminoAccounts.cTokenVault(VAULT, RESERVE, other).publicKey()
+    );
 
     assertDerivation("kVaultGlobalConfig",
         () -> KaminoAccounts.kVaultGlobalConfig(ACCOUNTS.kVaultsProgram()).publicKey(),
-        () -> KaminoAccounts.kVaultGlobalConfig(other).publicKey());
+        () -> KaminoAccounts.kVaultGlobalConfig(other).publicKey()
+    );
 
     assertDerivation("scopeFeedConfiguration",
         () -> KaminoAccounts.scopeFeedConfiguration("hubble", ACCOUNTS.scopePricesProgram()).publicKey(),
         () -> KaminoAccounts.scopeFeedConfiguration("klend", ACCOUNTS.scopePricesProgram()).publicKey(),
-        () -> KaminoAccounts.scopeFeedConfiguration("hubble", other).publicKey());
+        () -> KaminoAccounts.scopeFeedConfiguration("hubble", other).publicKey()
+    );
 
     assertDerivation("mintsToScopeChain",
         () -> KaminoAccounts.mintsToScopeChain(MARKET, MINT, 7L, ACCOUNTS.scopePricesProgram()).publicKey(),
         () -> KaminoAccounts.mintsToScopeChain(other, MINT, 7L, ACCOUNTS.scopePricesProgram()).publicKey(),
         () -> KaminoAccounts.mintsToScopeChain(MARKET, other, 7L, ACCOUNTS.scopePricesProgram()).publicKey(),
         () -> KaminoAccounts.mintsToScopeChain(MARKET, MINT, 8L, ACCOUNTS.scopePricesProgram()).publicKey(),
-        () -> KaminoAccounts.mintsToScopeChain(MARKET, MINT, 7L, other).publicKey());
+        () -> KaminoAccounts.mintsToScopeChain(MARKET, MINT, 7L, other).publicKey()
+    );
 
     // the seed id is a full u64: values differing only above 32 bits still separate
     assertNotEquals(
         KaminoAccounts.mintsToScopeChain(MARKET, MINT, 1L, ACCOUNTS.scopePricesProgram()).publicKey(),
-        KaminoAccounts.mintsToScopeChain(MARKET, MINT, 1L << 32, ACCOUNTS.scopePricesProgram()).publicKey());
+        KaminoAccounts.mintsToScopeChain(MARKET, MINT, 1L << 32, ACCOUNTS.scopePricesProgram()).publicKey()
+    );
   }
 
   /// Every `default` overload must bind the program its on-chain account
@@ -311,7 +333,8 @@ final class KaminoAccountsTests {
             java.util.List.of("__event_authority".getBytes(java.nio.charset.StandardCharsets.US_ASCII)),
             scope
         ).publicKey(),
-        ACCOUNTS.scopeEventAuthority());
+        ACCOUNTS.scopeEventAuthority()
+    );
   }
 
   /// The base58 factory is exercised from inside the test body — `MAIN_NET`'s

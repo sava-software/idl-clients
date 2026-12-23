@@ -82,8 +82,9 @@ final class ScopeComputeEntryTests {
 
     ScopeEntries parse() {
       return ScopeReader.parseEntries(42L, new OracleMappings(
-          key(0x77), null, priceInfoAccounts, priceTypes, tolerance, twapBitmasks, refPrice, generic
-      ));
+              key(0x77), null, priceInfoAccounts, priceTypes, tolerance, twapBitmasks, refPrice, generic
+          )
+      );
     }
   }
 
@@ -474,7 +475,8 @@ final class ScopeComputeEntryTests {
     all.twapBitmasks[0] = new TwapEnabledBitmask(0b1111);
     assertEquals(
         Set.of(EmaType.Ema1h, EmaType.Ema8h, EmaType.Ema24h, EmaType.Ema7d),
-        assertInstanceOf(Securitize.class, all.parse().scopeEntry(0)).emaTypes());
+        assertInstanceOf(Securitize.class, all.parse().scopeEntry(0)).emaTypes()
+    );
 
     final var none = new Mappings().slot(0, OracleType.Securitize);
     final var emptyTypes = assertInstanceOf(Securitize.class, none.parse().scopeEntry(0)).emaTypes();
@@ -811,7 +813,8 @@ final class ScopeComputeEntryTests {
     final var accountInfo = new software.sava.rpc.json.http.response.AccountInfo<>(
         key(0x77),
         new software.sava.rpc.json.http.response.Context(99L, null),
-        false, 0L, PublicKey.NONE, java.math.BigInteger.ZERO, 0, data);
+        false, 0L, PublicKey.NONE, java.math.BigInteger.ZERO, 0, data
+    );
 
     final var entries = ScopeReader.parseEntries(accountInfo);
     assertEquals(99L, ((ScopeEntriesRecord) entries).slot());
@@ -828,14 +831,16 @@ final class ScopeComputeEntryTests {
     final var oracleMappings = new OracleMappings(
         key(0x77), OracleMappings.DISCRIMINATOR,
         mappings.priceInfoAccounts, mappings.priceTypes, mappings.tolerance,
-        mappings.twapBitmasks, mappings.refPrice, mappings.generic);
+        mappings.twapBitmasks, mappings.refPrice, mappings.generic
+    );
     final var prices = key(0x50);
     final var configuration = new Configuration(
         key(0x41), null, key(0x42),
         key(0x77),  // oracleMappings
         prices,     // oraclePrices
         key(0x43), key(0x44), key(0x45), key(0x46), key(0x47),
-        new long[Configuration.PADDING_LEN]);
+        new long[Configuration.PADDING_LEN]
+    );
 
     final var fromMappings = ScopeReader.parseEntries(7L, oracleMappings, configuration);
     assertEquals(prices, fromMappings.oraclePrices());
@@ -847,7 +852,8 @@ final class ScopeComputeEntryTests {
     final var accountInfo = new software.sava.rpc.json.http.response.AccountInfo<>(
         key(0x77),
         new software.sava.rpc.json.http.response.Context(99L, null),
-        false, 0L, PublicKey.NONE, java.math.BigInteger.ZERO, 0, data);
+        false, 0L, PublicKey.NONE, java.math.BigInteger.ZERO, 0, data
+    );
 
     final var fromAccount = ScopeReader.parseEntries(accountInfo, configuration);
     assertEquals(prices, fromAccount.oraclePrices());
@@ -870,22 +876,26 @@ final class ScopeComputeEntryTests {
     final var oracleMappings = new OracleMappings(
         key(0x77), OracleMappings.DISCRIMINATOR,
         mappings.priceInfoAccounts, mappings.priceTypes, mappings.tolerance,
-        mappings.twapBitmasks, mappings.refPrice, mappings.generic);
+        mappings.twapBitmasks, mappings.refPrice, mappings.generic
+    );
 
     final var otherFeed = new Configuration(
         key(0x41), null, key(0x42),
         key(0x78),  // a different oracleMappings account
         key(0x50), key(0x43), key(0x44), key(0x45), key(0x46), key(0x47),
-        new long[Configuration.PADDING_LEN]);
+        new long[Configuration.PADDING_LEN]
+    );
     final var ex = assertThrows(IllegalArgumentException.class,
-        () -> ScopeReader.parseEntries(7L, oracleMappings, otherFeed));
+        () -> ScopeReader.parseEntries(7L, oracleMappings, otherFeed)
+    );
     assertTrue(ex.getMessage().contains(key(0x78).toBase58()), ex.getMessage());
 
     // the matching configuration binds
     final var ownFeed = new Configuration(
         key(0x41), null, key(0x42),
         key(0x77), key(0x50), key(0x43), key(0x44), key(0x45), key(0x46), key(0x47),
-        new long[Configuration.PADDING_LEN]);
+        new long[Configuration.PADDING_LEN]
+    );
     assertEquals(key(0x50), ScopeReader.parseEntries(7L, oracleMappings, ownFeed).oraclePrices());
 
     // mappings read from raw bytes carry no address, so there is nothing to check
@@ -976,7 +986,8 @@ final class ScopeComputeEntryTests {
     assertEquals(SLOTS, entries.numEntries());
     final var mostRecent = assertInstanceOf(MostRecentOfEntry.class, entries.scopeEntry(0));
     assertSame(entries.scopeEntry(1), mostRecent.sources()[0],
-        "slot 1 was resolved while slot 0 was parsed, and slot 1's own turn must publish that entry");
+        "slot 1 was resolved while slot 0 was parsed, and slot 1's own turn must publish that entry"
+    );
   }
 
   /// A TWAP bitmask is legal on any slot. The program's only writer of the field,
@@ -1065,7 +1076,8 @@ final class ScopeComputeEntryTests {
     assertNull(notYet.oracleType(), "an unknown ordinal has no type to report");
     assertSame(entries.scopeEntry(4), entries.referencePrice(0));
     assertEquals(OptionalInt.of(500), entries.referenceToleranceBps(0),
-        "7 is not a tolerance here — the program never gets far enough to read it");
+        "7 is not a tolerance here — the program never gets far enough to read it"
+    );
   }
 
   /// A slot may reference itself, and the refresh never recurses on it: reference
@@ -1293,7 +1305,8 @@ final class ScopeComputeEntryTests {
     assertFalse(entries.frozen(0));
     assertTrue(entries.frozen(1));
     assertEquals(OracleType.Securitize, ((OracleEntry) entries.scopeEntry(1)).oracleType(),
-        "a frozen slot keeps its type");
+        "a frozen slot keeps its type"
+    );
   }
 
   /// Same shape for a reference price. `MappingRefPrice` sets the index and tolerance
