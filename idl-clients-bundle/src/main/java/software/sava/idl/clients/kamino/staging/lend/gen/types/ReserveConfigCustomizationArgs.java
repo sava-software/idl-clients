@@ -13,6 +13,9 @@ import static software.sava.core.encoding.ByteUtil.putInt64LE;
 /// @param overrideFixedRateBps: u8 A gate for Self::fixed_borrow_rate_bps.
 /// @param fixedBorrowRateBps: u32 If Self::override_fixed_rate_bps is non-zero, this borrow rate will be used to override
 ///                           the ReserveConfig::borrow_rate_curve with a fixed one.
+///
+///                           Note: this will also make the clone disregard the ReserveConfig::curve_adaptation (i.e.
+///                           *not* copy it, even if source reserve has it enabled).
 /// @param overrideDebtTermSeconds: u8 A gate for Self::debt_term_seconds.
 /// @param debtTermSeconds: u64 If Self::override_debt_term_seconds is non-zero, this value will be used to override the
 ///                        ReserveConfig::debt_term_seconds.

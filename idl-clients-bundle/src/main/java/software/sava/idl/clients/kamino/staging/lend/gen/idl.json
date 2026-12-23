@@ -2,7 +2,7 @@
   "address": "SLendK7ySfcEzyaFqy93gDnD3RtrpXJcnRwb6zFHJSh",
   "metadata": {
     "name": "kamino_lending",
-    "version": "1.28.1",
+    "version": "1.25.0",
     "spec": "0.1.0",
     "description": "Kamino lending Solana program"
   },
@@ -1600,25 +1600,37 @@
         "opt-in \"surplus\" (i.e. executor offering the obligation owner \"a better deal than oracle\";",
         "see the section below).",
         "",
-        "For a deleverage order, the executor:",
-        "- repays `<= max_given_liquidity_amount` debt liquidity for the obligation (of which a part",
-        "may be used for early-repay penalty),",
+        "There are a few obligation order types, grouped into 2 high-level flavors:",
+        "- For a deleverage flavor, the executor:",
+        "- repays `<= max_given_liquidity_amount` debt liquidity for the obligation (of which a",
+        "part may be used for early-repay penalty),",
         "- and receives `>= min_received_liquidity_amount` collateral liquidity (from ctokens",
-        "withdrawn from the obligation and redeemed from the reserve).",
+        "withdrawn from the obligation and redeemed from the reserve);",
+        "- For a lever-up flavor, the executor:",
+        "- deposits `<= max_given_liquidity_amount` collateral liquidity into the reserve (and puts",
+        "the obtained ctokens into the obligation),",
+        "- and receives `>= min_received_liquidity_amount` newly-borrowed debt liquidity from the",
+        "obligation (after the origination fee is covered).",
         "",
         "# Surplus",
         "",
         "Executions are \"collateral-tight\": the executor's *collateral-side* input is transacted as",
         "closely as the ctoken granularity allows, rounded so that its stated bound holds - and its",
         "slack against the oracle+bonus price stays in the obligation as the executor's opt-in",
-        "surplus (i.e. \"a better deal than oracle\" for the obligation owner). Concretely: a non-zero",
-        "`min_received_liquidity_amount` is the collateral the executor takes, rounded *up* to a",
-        "whole ctoken; anything below the oracle+bonus payout is the surplus (under-withdrawn",
-        "collateral). The special value of `0` denotes \"the entire oracle+bonus payout\" (no surplus).",
+        "surplus (i.e. \"a better deal than oracle\" for the obligation owner). Concretely:",
+        "- For *deleveraging*, a non-zero `min_received_liquidity_amount` is the collateral the",
+        "executor takes, rounded *up* to a whole ctoken; anything below the oracle+bonus payout is",
+        "the surplus (under-withdrawn collateral). The special value of `0` denotes \"the entire",
+        "oracle+bonus payout\" (no surplus).",
+        "- For *leveraging up*, the `max_given_liquidity_amount` is rounded *down* to a whole ctoken",
+        "and then deposited *entirely*; anything above what the (order-capped, bonus-priced) borrow",
+        "requires is the surplus (over-deposited collateral). The special value of `u64::MAX`",
+        "denotes \"give exactly what the order requires\" (no surplus).",
         "",
-        "The *debt-side* input remains a pure protective bound: the deleverage repay is capped by",
-        "`max_given_liquidity_amount` (`u64::MAX` = no cap). Exceeding it fails the transaction - it",
-        "is a classic slippage protection.",
+        "The *debt-side* inputs remain pure protective bounds: the deleverage repay is capped by",
+        "`max_given_liquidity_amount` (`u64::MAX` = no cap), and the lever-up borrow is floored by a",
+        "non-zero `min_received_liquidity_amount` (`0` = no floor). Exceeding either bound fails the",
+        "transaction - it is a classic slippage protection.",
         "",
         "The `expected_opportunity_type` argument is only needed to avoid execution of a different",
         "action than intended (during a race with the obligation owner editing the order)."
@@ -2359,6 +2371,70 @@
         {
           "name": "borrow_instruction_index",
           "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "idl_missing_types",
+      "discriminator": [
+        130,
+        80,
+        38,
+        153,
+        80,
+        212,
+        182,
+        253
+      ],
+      "accounts": [],
+      "args": [
+        {
+          "name": "_reserve_farm_kind",
+          "type": {
+            "defined": {
+              "name": "ReserveFarmKind"
+            }
+          }
+        },
+        {
+          "name": "_fee_calculation",
+          "type": {
+            "defined": {
+              "name": "FeeCalculation"
+            }
+          }
+        },
+        {
+          "name": "_reserve_status",
+          "type": {
+            "defined": {
+              "name": "ReserveStatus"
+            }
+          }
+        },
+        {
+          "name": "_update_config_mode",
+          "type": {
+            "defined": {
+              "name": "UpdateConfigMode"
+            }
+          }
+        },
+        {
+          "name": "_update_lending_market_config_value",
+          "type": {
+            "defined": {
+              "name": "UpdateLendingMarketConfigValue"
+            }
+          }
+        },
+        {
+          "name": "_update_lending_market_config_mode",
+          "type": {
+            "defined": {
+              "name": "UpdateLendingMarketMode"
+            }
+          }
         }
       ]
     },
@@ -7788,6 +7864,108 @@
       }
     },
     {
+      "name": "CurveAdaptationConfig",
+      "docs": [
+        "A configuration for dynamic [BorrowRateCurve] adjustments."
+      ],
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "min_borrow_rate_bps_at_target_utilization",
+            "docs": [
+              "Minimum borrow rate to maintain at the \"target utilization\" point, in bps."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "max_borrow_rate_bps_at_target_utilization",
+            "docs": [
+              "Maximum borrow rate to maintain at the \"target utilization\" point, in bps."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "daily_borrow_rate_decrease_bps",
+            "docs": [
+              "A \"speed of change\" parameter to use when decreasing the borrow rates."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "daily_borrow_rate_increase_bps",
+            "docs": [
+              "A \"speed of change\" parameter to use when increasing the borrow rates."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "target_utilization_rate_pct",
+            "docs": [
+              "The utilization rate (in percentage) considered \"ideal\" - the adaptation decreases the",
+              "borrow rates when utilization is below this value, and increases the borrow rates when",
+              "utilization is above it."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "padding_0",
+            "docs": [
+              "Internal padding, for alignment."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "CurveAdaptationTracker",
+      "docs": [
+        "A state tracker for dynamic [BorrowRateCurve] adjustments."
+      ],
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "current_scale_sf",
+            "docs": [
+              "The scale currently applied to the [ReserveConfig::unadapted_borrow_rate_curve] to obtain",
+              "the effective one, stored as [Fraction] bits."
+            ],
+            "type": {
+              "defined": {
+                "name": "PodU128"
+              }
+            }
+          },
+          {
+            "name": "last_updated_at_timestamp",
+            "docs": [
+              "The time at which the curve was most-recently adapted (`0` if never)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "trailing_padding",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "CurvePoint",
       "serialization": "bytemuck",
       "repr": {
@@ -7891,10 +8069,10 @@
       }
     },
     {
+      "name": "FeeCalculation",
       "docs": [
         "Calculate fees exlusive or inclusive of an amount"
       ],
-      "name": "FeeCalculation",
       "type": {
         "kind": "enum",
         "variants": [
@@ -9158,7 +9336,10 @@
               "Assuming the obligation uses BTC collateral for SOL debt, then a value of `1_234_000_000`",
               "here means that an executor may repay up to 1234000000 lamports (i.e. 1.234 SOL) on this",
               "obligation.",
-              "Note: the special value of [Fraction::MAX] is *not* allowed in this case."
+              "Note: the special value of [Fraction::MAX] is *not* allowed in this case.",
+              "- when `opportunity_type == 2 (DeleverageToTargetLtv)`:",
+              "A value of `0.62` here means that an executor may repay just enough debt to bring the",
+              "obligation's LTV down to 62%. A value of `0.0` naturally \"repays all debt\"."
             ],
             "type": {
               "defined": {
@@ -9239,7 +9420,8 @@
             "docs": [
               "A maximum borrow rate of a *debt* reserve that can be used for this order's execution.",
               "",
-              "If zeroed, then it means the order does not involve borrowing (i.e. it is deleveraging)."
+              "If zeroed, then it means the order does not involve borrowing (i.e. it is deleveraging).",
+              "A lever-up order must configure it to a non-zero value - the same as e.g. [BorrowOrder]s."
             ],
             "type": "u32"
           },
@@ -9253,7 +9435,7 @@
               "If zeroed, then only open-term reserves may be used.",
               "",
               "Note: only effective when [Self::max_borrow_rate_bps] is non-zero, i.e. when the order",
-              "involves borrowing.",
+              "involves borrowing (e.g. [OpportunityType::LeverUpDebtAmount]).",
               "",
               "Storage note: this field is `u32` (allowing for ~136 years), despite the other instances of",
               "the same being `u64` (e.g. in borrow orders and auto-rollover) - the only reason here is",
@@ -9556,7 +9738,7 @@
             "type": {
               "array": [
                 "u64",
-                112
+                99
               ]
             }
           },
@@ -9589,11 +9771,22 @@
             }
           },
           {
+            "name": "borrow_rate_curve_adaptation_tracker",
+            "docs": [
+              "The state-tracking required by [CurveAdaptationConfig]."
+            ],
+            "type": {
+              "defined": {
+                "name": "CurveAdaptationTracker"
+              }
+            }
+          },
+          {
             "name": "padding",
             "type": {
               "array": [
                 "u64",
-                204
+                200
               ]
             }
           }
@@ -9841,7 +10034,11 @@
           {
             "name": "borrow_rate_curve",
             "docs": [
-              "Borrow rate curve based on utilization"
+              "Currently effective, \"live\" borrow rate curve.",
+              "",
+              "Note: with active [Self::curve_adaptation], this field is not really a \"static config\" - it",
+              "gets updated on reserve's refreshes. However, for legacy reasons, the effective curve's",
+              "field must stay where it is (so that integrators can rely on it)."
             ],
             "type": {
               "defined": {
@@ -10024,6 +10221,31 @@
               "reserve level. Use [Reserve::get_permissioned_ops] for a typed view."
             ],
             "type": "u64"
+          },
+          {
+            "name": "curve_adaptation",
+            "docs": [
+              "Dynamic adaptation rule to be applied to the [Self::borrow_rate_curve] (if not zeroed)."
+            ],
+            "type": {
+              "defined": {
+                "name": "CurveAdaptationConfig"
+              }
+            }
+          },
+          {
+            "name": "unadapted_borrow_rate_curve",
+            "docs": [
+              "The static \"template\" curve configured by the admin.",
+              "",
+              "The [Self::curve_adaptation] feature scales this source shape to produce the effective",
+              "[Self::borrow_rate_curve]. Zeroed while the adaptation is disabled."
+            ],
+            "type": {
+              "defined": {
+                "name": "BorrowRateCurve"
+              }
+            }
           }
         ]
       }
@@ -10047,7 +10269,10 @@
             "name": "fixed_borrow_rate_bps",
             "docs": [
               "If [Self::override_fixed_rate_bps] is non-zero, this borrow rate will be used to override",
-              "the [ReserveConfig::borrow_rate_curve] with a fixed one."
+              "the [ReserveConfig::borrow_rate_curve] with a fixed one.",
+              "",
+              "Note: this will also make the clone disregard the [ReserveConfig::curve_adaptation] (i.e.",
+              "*not* copy it, even if source reserve has it enabled)."
             ],
             "type": "u32"
           },
@@ -10706,6 +10931,9 @@
           },
           {
             "name": "UpdateInterestRateBasis"
+          },
+          {
+            "name": "UpdateCurveAdaptation"
           }
         ]
       }
@@ -10733,18 +10961,19 @@
         "kind": "enum",
         "variants": [
           {
+            "name": "Bool",
             "fields": [
               "bool"
-            ],
-            "name": "Bool"
+            ]
           },
           {
+            "name": "U8",
             "fields": [
               "u8"
-            ],
-            "name": "U8"
+            ]
           },
           {
+            "name": "U8Array",
             "fields": [
               {
                 "array": [
@@ -10752,44 +10981,44 @@
                   8
                 ]
               }
-            ],
-            "name": "U8Array"
+            ]
           },
           {
+            "name": "U16",
             "fields": [
               "u16"
-            ],
-            "name": "U16"
+            ]
           },
           {
+            "name": "U64",
             "fields": [
               "u64"
-            ],
-            "name": "U64"
+            ]
           },
           {
+            "name": "U128",
             "fields": [
               "u128"
-            ],
-            "name": "U128"
+            ]
           },
           {
+            "name": "Pubkey",
             "fields": [
               "pubkey"
-            ],
-            "name": "Pubkey"
+            ]
           },
           {
+            "name": "ElevationGroup",
             "fields": [
               {
                 "defined": {
                   "name": "ElevationGroup"
                 }
               }
-            ],
-            "name": "ElevationGroup"
+            ]
           },
           {
+            "name": "Name",
             "fields": [
               {
                 "array": [
@@ -10797,8 +11026,7 @@
                   32
                 ]
               }
-            ],
-            "name": "Name"
+            ]
           }
         ]
       }
@@ -11081,9 +11309,6 @@
           },
           {
             "name": "is_farm_delegated",
-            "docs": [
-              "Indicate if this user state is part of a delegated farm"
-            ],
             "type": "u8"
           },
           {
@@ -11097,10 +11322,6 @@
           },
           {
             "name": "rewards_tally_scaled",
-            "docs": [
-              "Rewards tally used for computation of gained rewards",
-              "(scaled from `Decimal` representation)."
-            ],
             "type": {
               "array": [
                 {
@@ -11114,9 +11335,6 @@
           },
           {
             "name": "rewards_issued_unclaimed",
-            "docs": [
-              "Number of reward tokens ready for claim"
-            ],
             "type": {
               "array": [
                 "u64",
@@ -11135,10 +11353,6 @@
           },
           {
             "name": "active_stake_scaled",
-            "docs": [
-              "User stake deposited and usable, generating rewards and fees.",
-              "(scaled from `Decimal` representation)."
-            ],
             "type": {
               "defined": {
                 "name": "PodU128"
@@ -11147,10 +11361,6 @@
           },
           {
             "name": "pending_deposit_stake_scaled",
-            "docs": [
-              "User stake deposited but not usable and not generating rewards yet.",
-              "(scaled from `Decimal` representation)."
-            ],
             "type": {
               "defined": {
                 "name": "PodU128"
@@ -11159,18 +11369,10 @@
           },
           {
             "name": "pending_deposit_stake_ts",
-            "docs": [
-              "After this timestamp, pending user stake can be moved to user stake",
-              "Initialized to now() + delayed user stake period"
-            ],
             "type": "u64"
           },
           {
             "name": "pending_withdrawal_unstake_scaled",
-            "docs": [
-              "User deposits unstaked, pending for withdrawal, not usable and not generating rewards.",
-              "(scaled from `Decimal` representation)."
-            ],
             "type": {
               "defined": {
                 "name": "PodU128"
@@ -11179,23 +11381,14 @@
           },
           {
             "name": "pending_withdrawal_unstake_ts",
-            "docs": [
-              "After this timestamp, user can withdraw their deposit."
-            ],
             "type": "u64"
           },
           {
             "name": "bump",
-            "docs": [
-              "User bump used for account address validation"
-            ],
             "type": "u64"
           },
           {
             "name": "delegatee",
-            "docs": [
-              "Delegatee used for initialisation - useful to check against"
-            ],
             "type": "pubkey"
           },
           {
@@ -11204,12 +11397,6 @@
           },
           {
             "name": "rewards_issued_cumulative",
-            "docs": [
-              "Cumulative rewards issued to the user - ONLY used for stats/analytics",
-              "DO NOT USE IN ANY CALCULATIONS",
-              "Old userStates will have this field populated only from the point of release",
-              "not reflecting any historical data before this was released"
-            ],
             "type": {
               "array": [
                 "u64",

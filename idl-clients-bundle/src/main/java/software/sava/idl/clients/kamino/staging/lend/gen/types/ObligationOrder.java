@@ -38,6 +38,9 @@ import static software.sava.core.encoding.ByteUtil.putInt32LE;
 ///                               here means that an executor may repay up to 1234000000 lamports (i.e. 1.234 SOL) on this
 ///                               obligation.
 ///                               Note: the special value of Fraction::MAX is *not* allowed in this case.
+///                               - when `opportunity_type == 2 (DeleverageToTargetLtv)`:
+///                               A value of `0.62` here means that an executor may repay just enough debt to bring the
+///                               obligation's LTV down to 62%. A value of `0.0` naturally "repays all debt".
 /// @param minExecutionBonusBps: u16 A *minimum* execution bonus for the executor, in bps (a cut of the withdrawn collateral, or
 ///                             of the new borrow).
 ///
@@ -74,6 +77,7 @@ import static software.sava.core.encoding.ByteUtil.putInt32LE;
 /// @param maxBorrowRateBps: u32 A maximum borrow rate of a *debt* reserve that can be used for this order's execution.
 ///
 ///                         If zeroed, then it means the order does not involve borrowing (i.e. it is deleveraging).
+///                         A lever-up order must configure it to a non-zero value - the same as e.g. BorrowOrders.
 /// @param minDebtTermSeconds: u32 The minimum allowed debt term that the obligation owner agrees to.
 ///                           The *debt* reserves used to execute this order *cannot* define their debt term *lower* than
 ///                           this.
@@ -81,7 +85,7 @@ import static software.sava.core.encoding.ByteUtil.putInt32LE;
 ///                           If zeroed, then only open-term reserves may be used.
 ///
 ///                           Note: only effective when Self::max_borrow_rate_bps is non-zero, i.e. when the order
-///                           involves borrowing.
+///                           involves borrowing (e.g. OpportunityType::LeverUpDebtAmount).
 ///
 ///                           Storage note: this field is `u32` (allowing for ~136 years), despite the other instances of
 ///                           the same being `u64` (e.g. in borrow orders and auto-rollover) - the only reason here is

@@ -46,7 +46,11 @@ import static software.sava.core.encoding.ByteUtil.putInt64LE;
 /// @param deleveragingThresholdDecreaseBpsPerDay: u64 The rate at which the deleveraging threshold decreases, in bps per day.
 ///                                               Only relevant when `autodeleverage_enabled == 1`, and must not be 0 in such case.
 /// @param fees Program owner fees assessed, separate from gains due to interest accrual
-/// @param borrowRateCurve Borrow rate curve based on utilization
+/// @param borrowRateCurve Currently effective, "live" borrow rate curve.
+///
+///                        Note: with active Self::curve_adaptation, this field is not really a "static config" - it
+///                        gets updated on reserve's refreshes. However, for legacy reasons, the effective curve's
+///                        field must stay where it is (so that integrators can rely on it).
 /// @param borrowFactorPct: u64 Borrow factor in percentage - used for risk adjustment
 /// @param depositLimit: u64 Maximum deposit limit of liquidity in native units, u64::MAX for inf
 /// @param borrowLimit: u64 Maximum amount borrowed, u64::MAX for inf, 0 to disable borrows (protected deposits)
@@ -98,6 +102,11 @@ import static software.sava.core.encoding.ByteUtil.putInt64LE;
 /// @param permissionedOps: u64 Bitmask of PermissionedOps gated by the parent market's `permissioning_authority`
 ///                        when this reserve is the operation's target. `0` = no operation is restricted at the
 ///                        reserve level. Use Reserve::get_permissioned_ops for a typed view.
+/// @param curveAdaptation Dynamic adaptation rule to be applied to the Self::borrow_rate_curve (if not zeroed).
+/// @param unadaptedBorrowRateCurve The static "template" curve configured by the admin.
+///
+///                                 The Self::curve_adaptation feature scales this source shape to produce the effective
+///                                 Self::borrow_rate_curve. Zeroed while the adaptation is disabled.
 public record ReserveConfig(int status,
                             int paddingDeprecatedAssetTier,
                             int hostFixedInterestRateBps,
@@ -136,9 +145,11 @@ public record ReserveConfig(int status,
                             long debtMaturityTimestamp,
                             long debtTermSeconds,
                             long rewardsAmountPerAccrualUnit,
-                            long permissionedOps) implements SerDe {
+                            long permissionedOps,
+                            CurveAdaptationConfig curveAdaptation,
+                            BorrowRateCurve unadaptedBorrowRateCurve) implements SerDe {
 
-  public static final int BYTES = 952;
+  public static final int BYTES = 1056;
   public static final int RESERVED_1_LEN = 3;
   public static final int ELEVATION_GROUPS_LEN = 20;
   public static final int BORROW_LIMIT_AGAINST_THIS_COLLATERAL_IN_ELEVATION_GROUP_LEN = 32;
@@ -182,6 +193,8 @@ public record ReserveConfig(int status,
   public static final int DEBT_TERM_SECONDS_OFFSET = 928;
   public static final int REWARDS_AMOUNT_PER_ACCRUAL_UNIT_OFFSET = 936;
   public static final int PERMISSIONED_OPS_OFFSET = 944;
+  public static final int CURVE_ADAPTATION_OFFSET = 952;
+  public static final int UNADAPTED_BORROW_RATE_CURVE_OFFSET = 968;
 
   public static ReserveConfig read(final byte[] _data, final int _offset) {
     if (_data == null || _data.length == 0) {
@@ -265,6 +278,10 @@ public record ReserveConfig(int status,
     final var rewardsAmountPerAccrualUnit = getInt64LE(_data, i);
     i += 8;
     final var permissionedOps = getInt64LE(_data, i);
+    i += 8;
+    final var curveAdaptation = CurveAdaptationConfig.read(_data, i);
+    i += 16;
+    final var unadaptedBorrowRateCurve = BorrowRateCurve.read(_data, i);
     return new ReserveConfig(status,
                              paddingDeprecatedAssetTier,
                              hostFixedInterestRateBps,
@@ -303,7 +320,9 @@ public record ReserveConfig(int status,
                              debtMaturityTimestamp,
                              debtTermSeconds,
                              rewardsAmountPerAccrualUnit,
-                             permissionedOps);
+                             permissionedOps,
+                             curveAdaptation,
+                             unadaptedBorrowRateCurve);
   }
 
   @Override
@@ -379,6 +398,8 @@ public record ReserveConfig(int status,
     i += 8;
     putInt64LE(_data, i, permissionedOps);
     i += 8;
+    i += curveAdaptation.write(_data, i);
+    i += unadaptedBorrowRateCurve.write(_data, i);
     return i - _offset;
   }
 

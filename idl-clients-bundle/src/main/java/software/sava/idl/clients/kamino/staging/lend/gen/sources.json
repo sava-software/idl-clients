@@ -1,16 +1,16 @@
 {
   "program": "SLendK7ySfcEzyaFqy93gDnD3RtrpXJcnRwb6zFHJSh",
   "deployed": "metadata",
-  "lastDeploySlot": 483038037,
+  "lastDeploySlot": 485114090,
   "programDataState": "upgradeable",
   "programDataStateSlot": 444111808,
-  "programDataPayloadSha256": "bd4b530b03799180141bad6780dceafc030d04d40898c74a2d8aa8d0e507e423",
-  "programDataPayloadLength": 2099400,
+  "programDataPayloadSha256": "0476242f6446705c1881df859ab879d7aa299e10f1907fff67b83492512ff134",
+  "programDataPayloadLength": 2181784,
   "noSizeFilter": {"ReferrerState":72},
   "channels": {
     "metadata": {
       "origin": "8tupLyBmi7gfWkjeDeyFTcAZe3MdX4TPLZ3XTyn3YKKF",
-      "hash": "e27ceb9a55ea66d103b4615a2c09afbcca7e99bc5ba6b4bcfeccd559d04846a6",
+      "hash": "e385d90c38bba3ba8a58d34b8a4e707a503e75d8acdbc6f163e967d6a5560497",
       "matchesDeployed": true,
       "verbatim": "idl.json"
     }

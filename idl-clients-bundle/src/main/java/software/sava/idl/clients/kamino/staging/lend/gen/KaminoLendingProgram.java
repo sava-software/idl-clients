@@ -9,12 +9,17 @@ import software.sava.core.tx.Instruction;
 import software.sava.idl.clients.core.gen.SerDe;
 import software.sava.idl.clients.core.gen.SerDeUtil;
 import software.sava.idl.clients.kamino.staging.lend.gen.types.BorrowOrderConfigArgs;
+import software.sava.idl.clients.kamino.staging.lend.gen.types.FeeCalculation;
 import software.sava.idl.clients.kamino.staging.lend.gen.types.InitObligationArgs;
 import software.sava.idl.clients.kamino.staging.lend.gen.types.ObligationOrder;
 import software.sava.idl.clients.kamino.staging.lend.gen.types.ProgressCallbackType;
 import software.sava.idl.clients.kamino.staging.lend.gen.types.ReserveConfigCustomizationArgs;
+import software.sava.idl.clients.kamino.staging.lend.gen.types.ReserveFarmKind;
+import software.sava.idl.clients.kamino.staging.lend.gen.types.ReserveStatus;
 import software.sava.idl.clients.kamino.staging.lend.gen.types.UpdateConfigMode;
 import software.sava.idl.clients.kamino.staging.lend.gen.types.UpdateGlobalConfigMode;
+import software.sava.idl.clients.kamino.staging.lend.gen.types.UpdateLendingMarketConfigValue;
+import software.sava.idl.clients.kamino.staging.lend.gen.types.UpdateLendingMarketMode;
 import software.sava.idl.clients.kamino.staging.lend.gen.types.UpdateObligationConfigMode;
 
 import java.math.BigInteger;
@@ -1593,25 +1598,37 @@ public final class KaminoLendingProgram {
   /// opt-in "surplus" (i.e. executor offering the obligation owner "a better deal than oracle";
   /// see the section below).
   ///
-  /// For a deleverage order, the executor:
-  /// - repays `<= max_given_liquidity_amount` debt liquidity for the obligation (of which a part
-  /// may be used for early-repay penalty),
+  /// There are a few obligation order types, grouped into 2 high-level flavors:
+  /// - For a deleverage flavor, the executor:
+  /// - repays `<= max_given_liquidity_amount` debt liquidity for the obligation (of which a
+  /// part may be used for early-repay penalty),
   /// - and receives `>= min_received_liquidity_amount` collateral liquidity (from ctokens
-  /// withdrawn from the obligation and redeemed from the reserve).
+  /// withdrawn from the obligation and redeemed from the reserve);
+  /// - For a lever-up flavor, the executor:
+  /// - deposits `<= max_given_liquidity_amount` collateral liquidity into the reserve (and puts
+  /// the obtained ctokens into the obligation),
+  /// - and receives `>= min_received_liquidity_amount` newly-borrowed debt liquidity from the
+  /// obligation (after the origination fee is covered).
   ///
   /// # Surplus
   ///
   /// Executions are "collateral-tight": the executor's *collateral-side* input is transacted as
   /// closely as the ctoken granularity allows, rounded so that its stated bound holds - and its
   /// slack against the oracle+bonus price stays in the obligation as the executor's opt-in
-  /// surplus (i.e. "a better deal than oracle" for the obligation owner). Concretely: a non-zero
-  /// `min_received_liquidity_amount` is the collateral the executor takes, rounded *up* to a
-  /// whole ctoken; anything below the oracle+bonus payout is the surplus (under-withdrawn
-  /// collateral). The special value of `0` denotes "the entire oracle+bonus payout" (no surplus).
+  /// surplus (i.e. "a better deal than oracle" for the obligation owner). Concretely:
+  /// - For *deleveraging*, a non-zero `min_received_liquidity_amount` is the collateral the
+  /// executor takes, rounded *up* to a whole ctoken; anything below the oracle+bonus payout is
+  /// the surplus (under-withdrawn collateral). The special value of `0` denotes "the entire
+  /// oracle+bonus payout" (no surplus).
+  /// - For *leveraging up*, the `max_given_liquidity_amount` is rounded *down* to a whole ctoken
+  /// and then deposited *entirely*; anything above what the (order-capped, bonus-priced) borrow
+  /// requires is the surplus (over-deposited collateral). The special value of `u64::MAX`
+  /// denotes "give exactly what the order requires" (no surplus).
   ///
-  /// The *debt-side* input remains a pure protective bound: the deleverage repay is capped by
-  /// `max_given_liquidity_amount` (`u64::MAX` = no cap). Exceeding it fails the transaction - it
-  /// is a classic slippage protection.
+  /// The *debt-side* inputs remain pure protective bounds: the deleverage repay is capped by
+  /// `max_given_liquidity_amount` (`u64::MAX` = no cap), and the lever-up borrow is floored by a
+  /// non-zero `min_received_liquidity_amount` (`0` = no floor). Exceeding either bound fails the
+  /// transaction - it is a classic slippage protection.
   ///
   /// The `expected_opportunity_type` argument is only needed to avoid execution of a different
   /// action than intended (during a race with the obligation owner editing the order).
@@ -1717,25 +1734,37 @@ public final class KaminoLendingProgram {
   /// opt-in "surplus" (i.e. executor offering the obligation owner "a better deal than oracle";
   /// see the section below).
   ///
-  /// For a deleverage order, the executor:
-  /// - repays `<= max_given_liquidity_amount` debt liquidity for the obligation (of which a part
-  /// may be used for early-repay penalty),
+  /// There are a few obligation order types, grouped into 2 high-level flavors:
+  /// - For a deleverage flavor, the executor:
+  /// - repays `<= max_given_liquidity_amount` debt liquidity for the obligation (of which a
+  /// part may be used for early-repay penalty),
   /// - and receives `>= min_received_liquidity_amount` collateral liquidity (from ctokens
-  /// withdrawn from the obligation and redeemed from the reserve).
+  /// withdrawn from the obligation and redeemed from the reserve);
+  /// - For a lever-up flavor, the executor:
+  /// - deposits `<= max_given_liquidity_amount` collateral liquidity into the reserve (and puts
+  /// the obtained ctokens into the obligation),
+  /// - and receives `>= min_received_liquidity_amount` newly-borrowed debt liquidity from the
+  /// obligation (after the origination fee is covered).
   ///
   /// # Surplus
   ///
   /// Executions are "collateral-tight": the executor's *collateral-side* input is transacted as
   /// closely as the ctoken granularity allows, rounded so that its stated bound holds - and its
   /// slack against the oracle+bonus price stays in the obligation as the executor's opt-in
-  /// surplus (i.e. "a better deal than oracle" for the obligation owner). Concretely: a non-zero
-  /// `min_received_liquidity_amount` is the collateral the executor takes, rounded *up* to a
-  /// whole ctoken; anything below the oracle+bonus payout is the surplus (under-withdrawn
-  /// collateral). The special value of `0` denotes "the entire oracle+bonus payout" (no surplus).
+  /// surplus (i.e. "a better deal than oracle" for the obligation owner). Concretely:
+  /// - For *deleveraging*, a non-zero `min_received_liquidity_amount` is the collateral the
+  /// executor takes, rounded *up* to a whole ctoken; anything below the oracle+bonus payout is
+  /// the surplus (under-withdrawn collateral). The special value of `0` denotes "the entire
+  /// oracle+bonus payout" (no surplus).
+  /// - For *leveraging up*, the `max_given_liquidity_amount` is rounded *down* to a whole ctoken
+  /// and then deposited *entirely*; anything above what the (order-capped, bonus-priced) borrow
+  /// requires is the surplus (over-deposited collateral). The special value of `u64::MAX`
+  /// denotes "give exactly what the order requires" (no surplus).
   ///
-  /// The *debt-side* input remains a pure protective bound: the deleverage repay is capped by
-  /// `max_given_liquidity_amount` (`u64::MAX` = no cap). Exceeding it fails the transaction - it
-  /// is a classic slippage protection.
+  /// The *debt-side* inputs remain pure protective bounds: the deleverage repay is capped by
+  /// `max_given_liquidity_amount` (`u64::MAX` = no cap), and the lever-up borrow is floored by a
+  /// non-zero `min_received_liquidity_amount` (`0` = no floor). Exceeding either bound fails the
+  /// transaction - it is a classic slippage protection.
   ///
   /// The `expected_opportunity_type` argument is only needed to avoid execution of a different
   /// action than intended (during a race with the obligation owner editing the order).
@@ -1858,25 +1887,37 @@ public final class KaminoLendingProgram {
   /// opt-in "surplus" (i.e. executor offering the obligation owner "a better deal than oracle";
   /// see the section below).
   ///
-  /// For a deleverage order, the executor:
-  /// - repays `<= max_given_liquidity_amount` debt liquidity for the obligation (of which a part
-  /// may be used for early-repay penalty),
+  /// There are a few obligation order types, grouped into 2 high-level flavors:
+  /// - For a deleverage flavor, the executor:
+  /// - repays `<= max_given_liquidity_amount` debt liquidity for the obligation (of which a
+  /// part may be used for early-repay penalty),
   /// - and receives `>= min_received_liquidity_amount` collateral liquidity (from ctokens
-  /// withdrawn from the obligation and redeemed from the reserve).
+  /// withdrawn from the obligation and redeemed from the reserve);
+  /// - For a lever-up flavor, the executor:
+  /// - deposits `<= max_given_liquidity_amount` collateral liquidity into the reserve (and puts
+  /// the obtained ctokens into the obligation),
+  /// - and receives `>= min_received_liquidity_amount` newly-borrowed debt liquidity from the
+  /// obligation (after the origination fee is covered).
   ///
   /// # Surplus
   ///
   /// Executions are "collateral-tight": the executor's *collateral-side* input is transacted as
   /// closely as the ctoken granularity allows, rounded so that its stated bound holds - and its
   /// slack against the oracle+bonus price stays in the obligation as the executor's opt-in
-  /// surplus (i.e. "a better deal than oracle" for the obligation owner). Concretely: a non-zero
-  /// `min_received_liquidity_amount` is the collateral the executor takes, rounded *up* to a
-  /// whole ctoken; anything below the oracle+bonus payout is the surplus (under-withdrawn
-  /// collateral). The special value of `0` denotes "the entire oracle+bonus payout" (no surplus).
+  /// surplus (i.e. "a better deal than oracle" for the obligation owner). Concretely:
+  /// - For *deleveraging*, a non-zero `min_received_liquidity_amount` is the collateral the
+  /// executor takes, rounded *up* to a whole ctoken; anything below the oracle+bonus payout is
+  /// the surplus (under-withdrawn collateral). The special value of `0` denotes "the entire
+  /// oracle+bonus payout" (no surplus).
+  /// - For *leveraging up*, the `max_given_liquidity_amount` is rounded *down* to a whole ctoken
+  /// and then deposited *entirely*; anything above what the (order-capped, bonus-priced) borrow
+  /// requires is the surplus (over-deposited collateral). The special value of `u64::MAX`
+  /// denotes "give exactly what the order requires" (no surplus).
   ///
-  /// The *debt-side* input remains a pure protective bound: the deleverage repay is capped by
-  /// `max_given_liquidity_amount` (`u64::MAX` = no cap). Exceeding it fails the transaction - it
-  /// is a classic slippage protection.
+  /// The *debt-side* inputs remain pure protective bounds: the deleverage repay is capped by
+  /// `max_given_liquidity_amount` (`u64::MAX` = no cap), and the lever-up borrow is floored by a
+  /// non-zero `min_received_liquidity_amount` (`0` = no floor). Exceeding either bound fails the
+  /// transaction - it is a classic slippage protection.
   ///
   /// The `expected_opportunity_type` argument is only needed to avoid execution of a different
   /// action than intended (during a race with the obligation owner editing the order).
@@ -2491,6 +2532,94 @@ public final class KaminoLendingProgram {
     @Override
     public int l() {
       return BYTES;
+    }
+  }
+
+  public static final Discriminator IDL_MISSING_TYPES_DISCRIMINATOR = toDiscriminator(130, 80, 38, 153, 80, 212, 182, 253);
+
+  public static Instruction idlMissingTypes(final AccountMeta invokedKaminoLendingProgramMeta,
+                                            final ReserveFarmKind reserveFarmKind,
+                                            final FeeCalculation feeCalculation,
+                                            final ReserveStatus reserveStatus,
+                                            final UpdateConfigMode updateConfigMode,
+                                            final UpdateLendingMarketConfigValue updateLendingMarketConfigValue,
+                                            final UpdateLendingMarketMode updateLendingMarketConfigMode) {
+    final byte[] _data = new byte[8 + reserveFarmKind.l() + feeCalculation.l() + reserveStatus.l() + updateConfigMode.l() + updateLendingMarketConfigValue.l() + updateLendingMarketConfigMode.l()];
+    int i = IDL_MISSING_TYPES_DISCRIMINATOR.write(_data, 0);
+    i += reserveFarmKind.write(_data, i);
+    i += feeCalculation.write(_data, i);
+    i += reserveStatus.write(_data, i);
+    i += updateConfigMode.write(_data, i);
+    i += updateLendingMarketConfigValue.write(_data, i);
+    updateLendingMarketConfigMode.write(_data, i);
+
+    return Instruction.createInstruction(invokedKaminoLendingProgramMeta, List.of(), _data);
+  }
+
+  public record IdlMissingTypesIxData(Discriminator discriminator,
+                                      ReserveFarmKind reserveFarmKind,
+                                      FeeCalculation feeCalculation,
+                                      ReserveStatus reserveStatus,
+                                      UpdateConfigMode updateConfigMode,
+                                      UpdateLendingMarketConfigValue updateLendingMarketConfigValue,
+                                      UpdateLendingMarketMode updateLendingMarketConfigMode) implements SerDe {
+
+    public static IdlMissingTypesIxData read(final Instruction instruction) {
+      return read(instruction.copyData(), 0);
+    }
+
+    public static final int RESERVE_FARM_KIND_OFFSET = 8;
+    public static final int FEE_CALCULATION_OFFSET = 9;
+    public static final int RESERVE_STATUS_OFFSET = 10;
+    public static final int UPDATE_CONFIG_MODE_OFFSET = 11;
+    public static final int UPDATE_LENDING_MARKET_CONFIG_VALUE_OFFSET = 12;
+
+    public static IdlMissingTypesIxData read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      final var discriminator = createAnchorDiscriminator(_data, _offset);
+      int i = _offset + discriminator.length();
+      final var reserveFarmKind = ReserveFarmKind.read(_data, i);
+      i += 1;
+      final var feeCalculation = FeeCalculation.read(_data, i);
+      i += 1;
+      final var reserveStatus = ReserveStatus.read(_data, i);
+      i += 1;
+      final var updateConfigMode = UpdateConfigMode.read(_data, i);
+      i += 1;
+      final var updateLendingMarketConfigValue = UpdateLendingMarketConfigValue.read(_data, i);
+      i += updateLendingMarketConfigValue.l();
+      final var updateLendingMarketConfigMode = UpdateLendingMarketMode.read(_data, i);
+      return new IdlMissingTypesIxData(discriminator,
+                                       reserveFarmKind,
+                                       feeCalculation,
+                                       reserveStatus,
+                                       updateConfigMode,
+                                       updateLendingMarketConfigValue,
+                                       updateLendingMarketConfigMode);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + discriminator.write(_data, _offset);
+      i += reserveFarmKind.write(_data, i);
+      i += feeCalculation.write(_data, i);
+      i += reserveStatus.write(_data, i);
+      i += updateConfigMode.write(_data, i);
+      i += updateLendingMarketConfigValue.write(_data, i);
+      i += updateLendingMarketConfigMode.write(_data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return 8 + reserveFarmKind.l()
+           + feeCalculation.l()
+           + reserveStatus.l()
+           + updateConfigMode.l()
+           + updateLendingMarketConfigValue.l()
+           + updateLendingMarketConfigMode.l();
     }
   }
 
