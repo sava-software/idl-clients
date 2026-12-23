@@ -54,8 +54,8 @@ final class ScopeProgramClientImpl implements ScopeProgramClient {
                                 final String feedName) {
     return ScopeProgram.initialize(
         invokedScopeProgram,
+        solanaAccounts,
         adminKey,
-        solanaAccounts.systemProgram(),
         configurationKey,
         tokenMetadatasKey,
         oracleTwapsKey,
@@ -72,10 +72,10 @@ final class ScopeProgramClientImpl implements ScopeProgramClient {
                                       final int[] tokens) {
     return ScopeProgram.refreshPriceList(
         invokedScopeProgram,
+        solanaAccounts,
         oraclePricesKey,
         oracleMappingsKey,
         oracleTwapsKey,
-        solanaAccounts.instructionsSysVar(),
         tokens
     );
   }
@@ -119,6 +119,7 @@ final class ScopeProgramClientImpl implements ScopeProgramClient {
                                            final int ed25519InstructionIndex) {
     return ScopeProgram.refreshPythLazerPrice(
         invokedScopeProgram,
+        solanaAccounts,
         userKey,
         oraclePricesKey,
         oracleMappingsKey,
@@ -126,8 +127,6 @@ final class ScopeProgramClientImpl implements ScopeProgramClient {
         pythProgramKey,
         pythStorageKey,
         pythTreasuryKey,
-        solanaAccounts.systemProgram(),
-        solanaAccounts.instructionsSysVar(),
         tokens,
         serializedPythMessage,
         ed25519InstructionIndex
@@ -142,10 +141,10 @@ final class ScopeProgramClientImpl implements ScopeProgramClient {
                                final String feedName) {
     return ScopeProgram.resetTwap(
         invokedScopeProgram,
+        solanaAccounts,
         adminKey,
         configurationKey,
         oracleTwapsKey,
-        solanaAccounts.instructionsSysVar(),
         token,
         feedName
     );
@@ -187,10 +186,10 @@ final class ScopeProgramClientImpl implements ScopeProgramClient {
                                    final int[][] scopeChains) {
     return ScopeProgram.createMintMap(
         invokedScopeProgram,
+        solanaAccounts,
         adminKey,
         configurationKey,
         mappingsKey,
-        solanaAccounts.systemProgram(),
         seedPk,
         seedId,
         bump,
@@ -204,10 +203,10 @@ final class ScopeProgramClientImpl implements ScopeProgramClient {
                                   final PublicKey mappingsKey) {
     return ScopeProgram.closeMintMap(
         invokedScopeProgram,
+        solanaAccounts,
         adminKey,
         configurationKey,
-        mappingsKey,
-        solanaAccounts.systemProgram()
+        mappingsKey
     );
   }
 }

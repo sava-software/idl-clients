@@ -2,10 +2,366 @@
   "address": "HFn8GnPADiny6XqUoWE8uRPPxb29ikn4yTuPa9MF2fWJ",
   "metadata": {
     "name": "scope",
-    "version": "0.45.0",
-    "spec": "0.1.0"
+    "version": "0.46.0",
+    "spec": "0.1.0",
+    "description": "Scope is Kamino's oracle aggregator",
+    "repository": "https://github.com/Kamino-Finance/scope"
   },
   "instructions": [
+    {
+      "name": "approve_admin_cached",
+      "discriminator": [
+        101,
+        149,
+        97,
+        58,
+        48,
+        79,
+        16,
+        105
+      ],
+      "accounts": [
+        {
+          "name": "admin_cached",
+          "signer": true,
+          "relations": [
+            "configuration"
+          ]
+        },
+        {
+          "name": "configuration",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "feed_name"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "feed_name",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "close_mint_map",
+      "discriminator": [
+        146,
+        212,
+        203,
+        239,
+        191,
+        104,
+        38,
+        102
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "configuration"
+          ]
+        },
+        {
+          "name": "configuration"
+        },
+        {
+          "name": "mappings",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "create_mint_map",
+      "discriminator": [
+        216,
+        218,
+        224,
+        60,
+        23,
+        31,
+        193,
+        243
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "configuration"
+          ]
+        },
+        {
+          "name": "configuration"
+        },
+        {
+          "name": "mappings",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  105,
+                  110,
+                  116,
+                  115,
+                  95,
+                  116,
+                  111,
+                  95,
+                  115,
+                  99,
+                  111,
+                  112,
+                  101,
+                  95,
+                  99,
+                  104,
+                  97,
+                  105,
+                  110,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "configuration.oracle_prices",
+                "account": "Configuration"
+              },
+              {
+                "kind": "arg",
+                "path": "seed_pk"
+              },
+              {
+                "kind": "arg",
+                "path": "seed_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "seed_pk",
+          "type": "pubkey"
+        },
+        {
+          "name": "seed_id",
+          "type": "u64"
+        },
+        {
+          "name": "bump",
+          "type": "u8"
+        },
+        {
+          "name": "scope_chains",
+          "type": {
+            "vec": {
+              "array": [
+                "u16",
+                4
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "freeze_price",
+      "discriminator": [
+        82,
+        182,
+        166,
+        239,
+        171,
+        188,
+        133,
+        14
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "configuration",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "feed_name"
+              }
+            ]
+          }
+        },
+        {
+          "name": "oracle_mappings",
+          "writable": true,
+          "relations": [
+            "configuration"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "token",
+          "type": "u16"
+        },
+        {
+          "name": "feed_name",
+          "type": "string"
+        },
+        {
+          "name": "freeze",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "idl_missing_types",
+      "docs": [
+        "Puts in the IDL the types scope-sdk reads from an entry's generic data, which no other",
+        "instruction or account reaches. Only in the IDL build: the deployed program doesn't have it."
+      ],
+      "discriminator": [
+        130,
+        80,
+        38,
+        153,
+        80,
+        212,
+        182,
+        253
+      ],
+      "accounts": [],
+      "args": [
+        {
+          "name": "_capped_floored_data",
+          "type": {
+            "defined": {
+              "name": "CappedFlooredData"
+            }
+          }
+        },
+        {
+          "name": "_capped_most_recent_of_data",
+          "type": {
+            "defined": {
+              "name": "CappedMostRecentOfData"
+            }
+          }
+        },
+        {
+          "name": "_chainlink_x_price_data",
+          "type": {
+            "defined": {
+              "name": "ChainlinkXPriceData"
+            }
+          }
+        },
+        {
+          "name": "_condition",
+          "type": {
+            "defined": {
+              "name": "Condition"
+            }
+          }
+        },
+        {
+          "name": "_conditional_data",
+          "type": {
+            "defined": {
+              "name": "ConditionalData"
+            }
+          }
+        },
+        {
+          "name": "_ema_type",
+          "type": {
+            "defined": {
+              "name": "EmaType"
+            }
+          }
+        },
+        {
+          "name": "_most_recent_of_data",
+          "type": {
+            "defined": {
+              "name": "MostRecentOfData"
+            }
+          }
+        },
+        {
+          "name": "_multiplication_chain_data",
+          "type": {
+            "defined": {
+              "name": "MultiplicationChainData"
+            }
+          }
+        },
+        {
+          "name": "_pyth_lazer_data",
+          "type": {
+            "defined": {
+              "name": "PythLazerData"
+            }
+          }
+        },
+        {
+          "name": "_pyth_lazer_ema_ref_data",
+          "type": {
+            "defined": {
+              "name": "PythLazerEmaRefData"
+            }
+          }
+        },
+        {
+          "name": "_token_2022_multiplier_stored_data",
+          "type": {
+            "defined": {
+              "name": "Token2022MultiplierStoredData"
+            }
+          }
+        }
+      ]
+    },
     {
       "name": "initialize",
       "discriminator": [
@@ -25,11 +381,29 @@
           "signer": true
         },
         {
-          "name": "system_program"
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
         },
         {
           "name": "configuration",
-          "writable": true
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "feed_name"
+              }
+            ]
+          }
         },
         {
           "name": "token_metadatas",
@@ -56,48 +430,6 @@
       ]
     },
     {
-      "name": "refresh_price_list",
-      "docs": [
-        "Note: an entry whose refresh CPIs into another program (e.g. `KlendCTokenExchangeRate`) must",
-        "be refreshed in its own single-entry call, not batched with other tokens — a CPI failure",
-        "aborts the whole transaction and cannot be skipped per-entry."
-      ],
-      "discriminator": [
-        83,
-        186,
-        207,
-        131,
-        203,
-        254,
-        198,
-        130
-      ],
-      "accounts": [
-        {
-          "name": "oracle_prices",
-          "writable": true
-        },
-        {
-          "name": "oracle_mappings"
-        },
-        {
-          "name": "oracle_twaps",
-          "writable": true
-        },
-        {
-          "name": "instruction_sysvar_account_info"
-        }
-      ],
-      "args": [
-        {
-          "name": "tokens",
-          "type": {
-            "vec": "u16"
-          }
-        }
-      ]
-    },
-    {
       "name": "refresh_chainlink_price",
       "discriminator": [
         97,
@@ -119,10 +451,17 @@
         },
         {
           "name": "oracle_prices",
-          "writable": true
+          "writable": true,
+          "relations": [
+            "oracle_twaps"
+          ]
         },
         {
-          "name": "oracle_mappings"
+          "name": "oracle_mappings",
+          "relations": [
+            "oracle_prices",
+            "oracle_twaps"
+          ]
         },
         {
           "name": "oracle_twaps",
@@ -133,13 +472,15 @@
           "docs": [
             "The Verifier Account stores the DON's public keys and other verification parameters.",
             "This account must match the PDA derived from the verifier program."
-          ]
+          ],
+          "address": "HJR45sRiFdGncL69HVzRK4HLS2SXcVW3KeTPkp2aFmWC"
         },
         {
           "name": "access_controller",
           "docs": [
             "The Access Controller Account"
-          ]
+          ],
+          "address": "7mSn5MoBjyRLKoJShgkep8J17ueGG8rYioVAiSg5YWMF"
         },
         {
           "name": "config_account",
@@ -151,7 +492,8 @@
           "name": "verifier_program_id",
           "docs": [
             "The Verifier Program ID specifies the target Chainlink Data Streams Verifier Program."
-          ]
+          ],
+          "address": "Gt9S41PtjR58CbG9JhJ3J6vxesqrNAswbWYbLNTMZA3c"
         }
       ],
       "args": [
@@ -162,6 +504,56 @@
         {
           "name": "serialized_chainlink_report",
           "type": "bytes"
+        }
+      ]
+    },
+    {
+      "name": "refresh_price_list",
+      "docs": [
+        "Note: an entry whose refresh CPIs into another program (e.g. `KlendCTokenExchangeRate`) must",
+        "be refreshed in its own single-entry call, not batched with other tokens — a CPI failure",
+        "aborts the whole transaction and cannot be skipped per-entry."
+      ],
+      "discriminator": [
+        83,
+        186,
+        207,
+        131,
+        203,
+        254,
+        198,
+        130
+      ],
+      "accounts": [
+        {
+          "name": "oracle_prices",
+          "writable": true,
+          "relations": [
+            "oracle_twaps"
+          ]
+        },
+        {
+          "name": "oracle_mappings",
+          "relations": [
+            "oracle_prices",
+            "oracle_twaps"
+          ]
+        },
+        {
+          "name": "oracle_twaps",
+          "writable": true
+        },
+        {
+          "name": "instruction_sysvar_account_info",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "tokens",
+          "type": {
+            "vec": "u16"
+          }
         }
       ]
     },
@@ -192,30 +584,41 @@
         },
         {
           "name": "oracle_prices",
-          "writable": true
+          "writable": true,
+          "relations": [
+            "oracle_twaps"
+          ]
         },
         {
-          "name": "oracle_mappings"
+          "name": "oracle_mappings",
+          "relations": [
+            "oracle_prices",
+            "oracle_twaps"
+          ]
         },
         {
           "name": "oracle_twaps",
           "writable": true
         },
         {
-          "name": "pyth_program"
+          "name": "pyth_program",
+          "address": "pytd2yyk641x7ak7mkaasSJVXh6YYZnC7wTmtgAyxPt"
         },
         {
-          "name": "pyth_storage"
+          "name": "pyth_storage",
+          "address": "3rdJbqfnagQ4yx9HXJViD4zc4xpiSqmFsKpPuSCQVyQL"
         },
         {
           "name": "pyth_treasury",
           "writable": true
         },
         {
-          "name": "system_program"
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
         },
         {
-          "name": "instructions_sysvar"
+          "name": "instructions_sysvar",
+          "address": "Sysvar1nstructions1111111111111111111111111"
         }
       ],
       "args": [
@@ -236,66 +639,6 @@
       ]
     },
     {
-      "name": "update_mapping_and_metadata",
-      "discriminator": [
-        158,
-        81,
-        149,
-        146,
-        206,
-        154,
-        91,
-        56
-      ],
-      "accounts": [
-        {
-          "name": "admin",
-          "signer": true
-        },
-        {
-          "name": "configuration"
-        },
-        {
-          "name": "oracle_mappings",
-          "writable": true
-        },
-        {
-          "name": "tokens_metadata",
-          "writable": true
-        },
-        {
-          "name": "oracle_prices",
-          "docs": [
-            "Price entry will be reset if the corresponding mapping changes"
-          ],
-          "writable": true
-        },
-        {
-          "name": "oracle_twaps",
-          "docs": [
-            "Twap entry will be reset if the corresponding mapping changes"
-          ],
-          "writable": true
-        }
-      ],
-      "args": [
-        {
-          "name": "feed_name",
-          "type": "string"
-        },
-        {
-          "name": "updates",
-          "type": {
-            "vec": {
-              "defined": {
-                "name": "UpdateOracleMappingAndMetadataEntriesWithId"
-              }
-            }
-          }
-        }
-      ]
-    },
-    {
       "name": "reset_twap",
       "discriminator": [
         101,
@@ -310,17 +653,41 @@
       "accounts": [
         {
           "name": "admin",
-          "signer": true
+          "signer": true,
+          "relations": [
+            "configuration"
+          ]
         },
         {
-          "name": "configuration"
+          "name": "configuration",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "feed_name"
+              }
+            ]
+          }
         },
         {
           "name": "oracle_twaps",
-          "writable": true
+          "writable": true,
+          "relations": [
+            "configuration"
+          ]
         },
         {
-          "name": "instruction_sysvar_account_info"
+          "name": "instruction_sysvar_account_info",
+          "address": "Sysvar1nstructions1111111111111111111111111"
         }
       ],
       "args": [
@@ -331,255 +698,6 @@
         {
           "name": "feed_name",
           "type": "string"
-        }
-      ]
-    },
-    {
-      "name": "set_admin_cached",
-      "discriminator": [
-        114,
-        14,
-        105,
-        205,
-        216,
-        148,
-        30,
-        75
-      ],
-      "accounts": [
-        {
-          "name": "admin",
-          "signer": true
-        },
-        {
-          "name": "configuration",
-          "writable": true
-        }
-      ],
-      "args": [
-        {
-          "name": "new_admin",
-          "type": "pubkey"
-        },
-        {
-          "name": "feed_name",
-          "type": "string"
-        }
-      ]
-    },
-    {
-      "name": "approve_admin_cached",
-      "discriminator": [
-        101,
-        149,
-        97,
-        58,
-        48,
-        79,
-        16,
-        105
-      ],
-      "accounts": [
-        {
-          "name": "admin_cached",
-          "signer": true
-        },
-        {
-          "name": "configuration",
-          "writable": true
-        }
-      ],
-      "args": [
-        {
-          "name": "feed_name",
-          "type": "string"
-        }
-      ]
-    },
-    {
-      "name": "create_mint_map",
-      "discriminator": [
-        216,
-        218,
-        224,
-        60,
-        23,
-        31,
-        193,
-        243
-      ],
-      "accounts": [
-        {
-          "name": "admin",
-          "writable": true,
-          "signer": true
-        },
-        {
-          "name": "configuration"
-        },
-        {
-          "name": "mappings",
-          "writable": true
-        },
-        {
-          "name": "system_program"
-        }
-      ],
-      "args": [
-        {
-          "name": "seed_pk",
-          "type": "pubkey"
-        },
-        {
-          "name": "seed_id",
-          "type": "u64"
-        },
-        {
-          "name": "bump",
-          "type": "u8"
-        },
-        {
-          "name": "scope_chains",
-          "type": {
-            "vec": {
-              "array": [
-                "u16",
-                4
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "close_mint_map",
-      "discriminator": [
-        146,
-        212,
-        203,
-        239,
-        191,
-        104,
-        38,
-        102
-      ],
-      "accounts": [
-        {
-          "name": "admin",
-          "writable": true,
-          "signer": true
-        },
-        {
-          "name": "configuration"
-        },
-        {
-          "name": "mappings",
-          "writable": true
-        },
-        {
-          "name": "system_program"
-        }
-      ],
-      "args": []
-    },
-    {
-      "name": "resume_suspended_price_v2",
-      "discriminator": [
-        159,
-        237,
-        209,
-        194,
-        252,
-        121,
-        43,
-        140
-      ],
-      "accounts": [
-        {
-          "name": "authority",
-          "signer": true
-        },
-        {
-          "name": "configuration"
-        },
-        {
-          "name": "oracle_prices",
-          "writable": true
-        },
-        {
-          "name": "oracle_mappings"
-        },
-        {
-          "name": "tokens_metadata"
-        }
-      ],
-      "args": [
-        {
-          "name": "token",
-          "type": "u16"
-        },
-        {
-          "name": "feed_name",
-          "type": "string"
-        },
-        {
-          "name": "approved_multiplier",
-          "type": "f64"
-        }
-      ]
-    },
-    {
-      "name": "resume_suspended_price",
-      "docs": [
-        "Deprecated: use `resume_suspended_price_v2`, which names the multiplier it approves rather",
-        "than the price data the entry holds."
-      ],
-      "discriminator": [
-        78,
-        87,
-        182,
-        104,
-        143,
-        135,
-        5,
-        227
-      ],
-      "accounts": [
-        {
-          "name": "authority",
-          "signer": true
-        },
-        {
-          "name": "configuration"
-        },
-        {
-          "name": "oracle_prices",
-          "writable": true
-        },
-        {
-          "name": "oracle_mappings"
-        },
-        {
-          "name": "tokens_metadata"
-        }
-      ],
-      "args": [
-        {
-          "name": "token",
-          "type": "u16"
-        },
-        {
-          "name": "feed_name",
-          "type": "string"
-        },
-        {
-          "name": "expected_price_data",
-          "type": {
-            "array": [
-              "u8",
-              24
-            ]
-          }
         }
       ]
     },
@@ -605,17 +723,44 @@
           "signer": true
         },
         {
-          "name": "configuration"
+          "name": "configuration",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "feed_name"
+              }
+            ]
+          }
         },
         {
           "name": "oracle_prices",
-          "writable": true
+          "writable": true,
+          "relations": [
+            "configuration"
+          ]
         },
         {
-          "name": "oracle_mappings"
+          "name": "oracle_mappings",
+          "relations": [
+            "configuration",
+            "oracle_prices"
+          ]
         },
         {
-          "name": "tokens_metadata"
+          "name": "tokens_metadata",
+          "relations": [
+            "configuration"
+          ]
         }
       ],
       "args": [
@@ -630,16 +775,20 @@
       ]
     },
     {
-      "name": "freeze_price",
+      "name": "resume_suspended_price",
+      "docs": [
+        "Deprecated: use `resume_suspended_price_v2`, which names the multiplier it approves rather",
+        "than the price data the entry holds."
+      ],
       "discriminator": [
-        82,
+        78,
+        87,
         182,
-        166,
-        239,
-        171,
-        188,
-        133,
-        14
+        104,
+        143,
+        135,
+        5,
+        227
       ],
       "accounts": [
         {
@@ -647,11 +796,44 @@
           "signer": true
         },
         {
-          "name": "configuration"
+          "name": "configuration",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "feed_name"
+              }
+            ]
+          }
+        },
+        {
+          "name": "oracle_prices",
+          "writable": true,
+          "relations": [
+            "configuration"
+          ]
         },
         {
           "name": "oracle_mappings",
-          "writable": true
+          "relations": [
+            "configuration",
+            "oracle_prices"
+          ]
+        },
+        {
+          "name": "tokens_metadata",
+          "relations": [
+            "configuration"
+          ]
         }
       ],
       "args": [
@@ -664,8 +846,139 @@
           "type": "string"
         },
         {
-          "name": "freeze",
-          "type": "bool"
+          "name": "expected_price_data",
+          "type": {
+            "array": [
+              "u8",
+              24
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "resume_suspended_price_v2",
+      "discriminator": [
+        159,
+        237,
+        209,
+        194,
+        252,
+        121,
+        43,
+        140
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "configuration",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "feed_name"
+              }
+            ]
+          }
+        },
+        {
+          "name": "oracle_prices",
+          "writable": true,
+          "relations": [
+            "configuration"
+          ]
+        },
+        {
+          "name": "oracle_mappings",
+          "relations": [
+            "configuration",
+            "oracle_prices"
+          ]
+        },
+        {
+          "name": "tokens_metadata",
+          "relations": [
+            "configuration"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "token",
+          "type": "u16"
+        },
+        {
+          "name": "feed_name",
+          "type": "string"
+        },
+        {
+          "name": "approved_multiplier",
+          "type": "f64"
+        }
+      ]
+    },
+    {
+      "name": "set_admin_cached",
+      "discriminator": [
+        114,
+        14,
+        105,
+        205,
+        216,
+        148,
+        30,
+        75
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "configuration"
+          ]
+        },
+        {
+          "name": "configuration",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "feed_name"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "new_admin",
+          "type": "pubkey"
+        },
+        {
+          "name": "feed_name",
+          "type": "string"
         }
       ]
     },
@@ -684,11 +997,31 @@
       "accounts": [
         {
           "name": "admin",
-          "signer": true
+          "signer": true,
+          "relations": [
+            "configuration"
+          ]
         },
         {
           "name": "configuration",
-          "writable": true
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "feed_name"
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -717,11 +1050,31 @@
       "accounts": [
         {
           "name": "admin",
-          "signer": true
+          "signer": true,
+          "relations": [
+            "configuration"
+          ]
         },
         {
           "name": "configuration",
-          "writable": true
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "feed_name"
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -732,6 +1085,101 @@
         {
           "name": "feed_name",
           "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "update_mapping_and_metadata",
+      "discriminator": [
+        158,
+        81,
+        149,
+        146,
+        206,
+        154,
+        91,
+        56
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "configuration"
+          ]
+        },
+        {
+          "name": "configuration",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "feed_name"
+              }
+            ]
+          }
+        },
+        {
+          "name": "oracle_mappings",
+          "writable": true,
+          "relations": [
+            "configuration",
+            "oracle_prices",
+            "oracle_twaps"
+          ]
+        },
+        {
+          "name": "tokens_metadata",
+          "writable": true,
+          "relations": [
+            "configuration"
+          ]
+        },
+        {
+          "name": "oracle_prices",
+          "docs": [
+            "Price entry will be reset if the corresponding mapping changes"
+          ],
+          "writable": true,
+          "relations": [
+            "configuration",
+            "oracle_twaps"
+          ]
+        },
+        {
+          "name": "oracle_twaps",
+          "docs": [
+            "Twap entry will be reset if the corresponding mapping changes"
+          ],
+          "writable": true,
+          "relations": [
+            "configuration"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "feed_name",
+          "type": "string"
+        },
+        {
+          "name": "updates",
+          "type": {
+            "vec": {
+              "defined": {
+                "name": "UpdateOracleMappingAndMetadataEntriesWithId"
+              }
+            }
+          }
         }
       ]
     }
@@ -1260,28 +1708,6 @@
   ],
   "types": [
     {
-      "name": "UpdateOracleMappingAndMetadataEntriesWithId",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "entry_id",
-            "type": "u16"
-          },
-          {
-            "name": "updates",
-            "type": {
-              "vec": {
-                "defined": {
-                  "name": "UpdateOracleMappingAndMetadataEntry"
-                }
-              }
-            }
-          }
-        ]
-      }
-    },
-    {
       "name": "CappedFlooredData",
       "type": {
         "kind": "struct",
@@ -1342,49 +1768,6 @@
       }
     },
     {
-      "name": "V3",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "confidence_factor",
-            "type": "u32"
-          }
-        ]
-      }
-    },
-    {
-      "name": "V8",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "market_status_behavior",
-            "type": {
-              "defined": {
-                "name": "MarketStatusBehavior"
-              }
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "ChainlinkStandardPriceData",
-      "docs": [
-        "Price data for standard Chainlink types (v3, v7, v8, v9)"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "observations_timestamp",
-            "type": "u64"
-          }
-        ]
-      }
-    },
-    {
       "name": "ChainlinkXPriceData",
       "docs": [
         "Price data for ChainlinkX type (v10)",
@@ -1436,987 +1819,10 @@
       }
     },
     {
-      "name": "ChainlinkXMappingData",
-      "docs": [
-        "Release note: the daily auto approval threshold was added later, and a mapping written before",
-        "it existed is read correctly as threshold zero after the release of the threshold."
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "market_status_behavior",
-            "type": {
-              "defined": {
-                "name": "MarketStatusBehavior"
-              }
-            }
-          },
-          {
-            "name": "daily_auto_approval_bps",
-            "docs": [
-              "A multiplier within this many bps of the reference is published without a resume, and an",
-              "announced switch within it triggers no blackout. Zero means every change suspends, except",
-              "one smaller than the tolerance of `APPROVED_MULTIPLIER_TOLERANCE_DENOMINATOR`. The",
-              "reference is replaced on a fixed 24h period: the last value published before the boundary",
-              "can sit this far below the old reference and the first report after it, this far above,",
-              "becomes the new one, so two consecutive published values can be about three times this",
-              "apart."
-            ],
-            "type": "u16"
-          }
-        ]
-      }
-    },
-    {
-      "name": "ConditionalData",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "condition",
-            "type": "u8"
-          },
-          {
-            "name": "tolerance_bps",
-            "type": "u16"
-          },
-          {
-            "name": "sources",
-            "docs": [
-              "Extension-prone source list is stored last so future versioned layouts can",
-              "add more sources without shifting earlier scalar fields."
-            ],
-            "type": {
-              "array": [
-                "u16",
-                3
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "DiscountToMaturityData",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "discount_per_year_bps",
-            "type": "u16"
-          },
-          {
-            "name": "maturity_timestamp",
-            "type": "i64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "ExponentTranchingData",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "tranche_side",
-            "type": {
-              "defined": {
-                "name": "ExponentTrancheSide"
-              }
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "MostRecentOfData",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "source_entries",
-            "type": {
-              "array": [
-                "u16",
-                4
-              ]
-            }
-          },
-          {
-            "name": "max_divergence_bps",
-            "type": "u16"
-          },
-          {
-            "name": "sources_max_age_s",
-            "type": "u64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "Fee",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "basis_points",
-            "type": "u32"
-          }
-        ]
-      }
-    },
-    {
-      "name": "LiqPool",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "lp_mint",
-            "type": "pubkey"
-          },
-          {
-            "name": "lp_mint_authority_bump_seed",
-            "type": "u8"
-          },
-          {
-            "name": "sol_leg_bump_seed",
-            "type": "u8"
-          },
-          {
-            "name": "msol_leg_authority_bump_seed",
-            "type": "u8"
-          },
-          {
-            "name": "msol_leg",
-            "type": "pubkey"
-          },
-          {
-            "name": "lp_liquidity_target",
-            "docs": [
-              "Liquidity target. If the Liquidity reach this amount, the fee reaches lp_min_discount_fee"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "lp_max_fee",
-            "docs": [
-              "Liquidity pool max fee"
-            ],
-            "type": {
-              "defined": {
-                "name": "Fee"
-              }
-            }
-          },
-          {
-            "name": "lp_min_fee",
-            "docs": [
-              "SOL/mSOL Liquidity pool min fee"
-            ],
-            "type": {
-              "defined": {
-                "name": "Fee"
-              }
-            }
-          },
-          {
-            "name": "treasury_cut",
-            "docs": [
-              "Treasury cut"
-            ],
-            "type": {
-              "defined": {
-                "name": "Fee"
-              }
-            }
-          },
-          {
-            "name": "lp_supply",
-            "type": "u64"
-          },
-          {
-            "name": "lent_from_sol_leg",
-            "type": "u64"
-          },
-          {
-            "name": "liquidity_sol_cap",
-            "type": "u64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "List",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "account",
-            "type": "pubkey"
-          },
-          {
-            "name": "item_size",
-            "type": "u32"
-          },
-          {
-            "name": "count",
-            "type": "u32"
-          },
-          {
-            "name": "new_account",
-            "type": "pubkey"
-          },
-          {
-            "name": "copied_count",
-            "type": "u32"
-          }
-        ]
-      }
-    },
-    {
-      "name": "StakeSystem",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "stake_list",
-            "type": {
-              "defined": {
-                "name": "List"
-              }
-            }
-          },
-          {
-            "name": "delayed_unstake_cooling_down",
-            "type": "u64"
-          },
-          {
-            "name": "stake_deposit_bump_seed",
-            "type": "u8"
-          },
-          {
-            "name": "stake_withdraw_bump_seed",
-            "type": "u8"
-          },
-          {
-            "name": "slots_for_stake_delta",
-            "docs": [
-              "set by admin, how much slots before the end of the epoch, stake-delta can start"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "last_stake_delta_epoch",
-            "docs": [
-              "Marks the start of stake-delta operations, meaning that if somebody starts a delayed-unstake ticket",
-              "after this var is set with epoch_num the ticket will have epoch_created = current_epoch+1",
-              "(the user must wait one more epoch, because their unstake-delta will be execute in this epoch)"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "min_stake",
-            "type": "u64"
-          },
-          {
-            "name": "extra_stake_delta_runs",
-            "docs": [
-              "can be set by validator-manager-auth to allow a second run of stake-delta to stake late stakers in the last minute of the epoch",
-              "so we maximize user's rewards"
-            ],
-            "type": "u32"
-          }
-        ]
-      }
-    },
-    {
-      "name": "ValidatorSystem",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "validator_list",
-            "type": {
-              "defined": {
-                "name": "List"
-              }
-            }
-          },
-          {
-            "name": "manager_authority",
-            "type": "pubkey"
-          },
-          {
-            "name": "total_validator_score",
-            "type": "u32"
-          },
-          {
-            "name": "total_active_balance",
-            "docs": [
-              "sum of all active lamports staked"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "auto_add_validator_enabled",
-            "docs": [
-              "allow & auto-add validator when a user deposits a stake-account of a non-listed validator"
-            ],
-            "type": "u8"
-          }
-        ]
-      }
-    },
-    {
-      "name": "State",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "msol_mint",
-            "type": "pubkey"
-          },
-          {
-            "name": "admin_authority",
-            "type": "pubkey"
-          },
-          {
-            "name": "operational_sol_account",
-            "type": "pubkey"
-          },
-          {
-            "name": "treasury_msol_account",
-            "type": "pubkey"
-          },
-          {
-            "name": "reserve_bump_seed",
-            "type": "u8"
-          },
-          {
-            "name": "msol_mint_authority_bump_seed",
-            "type": "u8"
-          },
-          {
-            "name": "rent_exempt_for_token_acc",
-            "type": "u64"
-          },
-          {
-            "name": "reward_fee",
-            "type": {
-              "defined": {
-                "name": "Fee"
-              }
-            }
-          },
-          {
-            "name": "stake_system",
-            "type": {
-              "defined": {
-                "name": "StakeSystem"
-              }
-            }
-          },
-          {
-            "name": "validator_system",
-            "type": {
-              "defined": {
-                "name": "ValidatorSystem"
-              }
-            }
-          },
-          {
-            "name": "liq_pool",
-            "type": {
-              "defined": {
-                "name": "LiqPool"
-              }
-            }
-          },
-          {
-            "name": "available_reserve_balance",
-            "type": "u64"
-          },
-          {
-            "name": "msol_supply",
-            "type": "u64"
-          },
-          {
-            "name": "msol_price",
-            "type": "u64"
-          },
-          {
-            "name": "circulating_ticket_count",
-            "docs": [
-              "count tickets for delayed-unstake"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "circulating_ticket_balance",
-            "docs": [
-              "total lamports amount of generated and not claimed yet tickets"
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "lent_from_reserve",
-            "type": "u64"
-          },
-          {
-            "name": "min_deposit",
-            "type": "u64"
-          },
-          {
-            "name": "min_withdraw",
-            "type": "u64"
-          },
-          {
-            "name": "staking_sol_cap",
-            "type": "u64"
-          },
-          {
-            "name": "emergency_cooling_down",
-            "type": "u64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "MultiplicationChainData",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "source_entries",
-            "type": {
-              "array": [
-                "u16",
-                6
-              ]
-            }
-          },
-          {
-            "name": "sources_max_age_s",
-            "type": "u64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "PythLazerData",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "feed_id",
-            "type": "u16"
-          },
-          {
-            "name": "exponent",
-            "type": "u8"
-          },
-          {
-            "name": "bid_ask_spread_factor",
-            "docs": [
-              "Tolerance factor for the bid/ask spread check (`ask - bid` against the",
-              "price). `0` disables the spread check entirely, in which case the payload",
-              "is not required to carry `BestBidPrice`/`BestAskPrice`."
-            ],
-            "type": "u32"
-          },
-          {
-            "name": "ema_enabled",
-            "type": "bool"
-          },
-          {
-            "name": "ema_confidence_factor",
-            "type": "u32"
-          },
-          {
-            "name": "price_confidence_factor",
-            "docs": [
-              "Tolerance factor for the native Lazer `Confidence` check; `0` disables it."
-            ],
-            "type": "u32"
-          }
-        ]
-      }
-    },
-    {
-      "name": "PythLazerEmaRefData",
-      "docs": [
-        "Reference-oracle config for `OracleType::PythLazerEMA`.",
-        "",
-        "Stored in `oracle_mappings.generic[index]` for an EMA entry. The EMA value",
-        "itself lives in the source `PythLazer` entry's `dated_price.generic_data`,",
-        "populated by `update_price` whenever the spot refresh payload includes an",
-        "`EmaPrice` property. See `get_ema_price`."
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "source_entry",
-            "docs": [
-              "Token index of the source `PythLazer` entry to read the EMA from."
-            ],
-            "type": "u16"
-          }
-        ]
-      }
-    },
-    {
-      "name": "PythLazerStoredData",
-      "docs": [
-        "Layout of `DatedPrice.generic_data` (24 bytes) for `PythLazer` entries.",
-        "",
-        "`update_price` writes the spot feed timestamp on every refresh, and the EMA",
-        "fields whenever the payload carries an `EmaPrice`. `ema_feed_update_timestamp_us == 0`",
-        "is the \"EMA never received\" sentinel consumed by `get_ema_price`."
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "spot_feed_update_timestamp_us",
-            "type": "u64"
-          },
-          {
-            "name": "ema_price_value",
-            "type": "u64"
-          },
-          {
-            "name": "ema_feed_update_timestamp_us",
-            "type": "u64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "Token2022MultiplierMappingData",
-      "docs": [
-        "Per-entry configuration, stored in the mapping's generic data."
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "daily_auto_approval_bps",
-            "docs": [
-              "A multiplier within this many bps of the approved one is published without a resume, and",
-              "a scheduled switch within it triggers no blackout. Zero means every change suspends.",
-              "",
-              "The reference it is measured against is replaced every 24h, on a fixed period rather than",
-              "a rolling window. The last value published before the boundary can sit this far below the",
-              "old reference and the first value after it, this far above, becomes the new one, so two",
-              "consecutive published values can be about three times this apart, within seconds.",
-              "",
-              "A mapping update that only changes this value does not reset the entry, so the approved",
-              "multiplier survives it: the update must not approve whatever the mint holds at that moment."
-            ],
-            "type": "u16"
-          }
-        ]
-      }
-    },
-    {
-      "name": "Token2022MultiplierStoredData",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "suspended",
-            "type": "bool"
-          },
-          {
-            "name": "approved_multiplier_bits",
-            "docs": [
-              "Raw bits of one multiplier, whose meaning is based on `suspended`:",
-              "- while suspended: the value a resume approved, and the price comes back only once the mint",
-              "has it, or a multiplier within the threshold of it;",
-              "- when running: the reference auto approval measures a change against.",
-              "",
-              "`None` on an entry that has priced nothing yet, which takes whatever the mint holds on its",
-              "first refresh."
-            ],
-            "type": {
-              "option": "u64"
-            }
-          },
-          {
-            "name": "timestamp",
-            "docs": [
-              "One timestamp, whose meaning is based on `suspended`:",
-              "- while suspended: the activation timestamp the mint announced for the switch the entry",
-              "suspended on;",
-              "- when running: when the reference was set, which is when its 24h period started.",
-              "",
-              "`None` when there is neither."
-            ],
-            "type": {
-              "option": "u64"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "Price",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "value",
-            "type": "u64"
-          },
-          {
-            "name": "exp",
-            "type": "u64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "DatedPrice",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "price",
-            "type": {
-              "defined": {
-                "name": "Price"
-              }
-            }
-          },
-          {
-            "name": "last_updated_slot",
-            "type": "u64"
-          },
-          {
-            "name": "unix_timestamp",
-            "type": "u64"
-          },
-          {
-            "name": "generic_data",
-            "type": {
-              "array": [
-                "u8",
-                24
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "MintToScopeChain",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "mint",
-            "type": "pubkey"
-          },
-          {
-            "name": "scope_chain",
-            "type": {
-              "array": [
-                "u16",
-                4
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "EmaTwap",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "last_update_slot",
-            "type": "u64"
-          },
-          {
-            "name": "last_update_unix_timestamp",
-            "type": "u64"
-          },
-          {
-            "name": "current_ema1h",
-            "type": "u128"
-          },
-          {
-            "name": "updates_tracker1h",
-            "docs": [
-              "The sample tracker is a 64 bit number where each bit represents a point in time."
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "updates_tracker7d",
-            "type": "u64"
-          },
-          {
-            "name": "current_ema8h",
-            "type": "u128"
-          },
-          {
-            "name": "current_ema24h",
-            "type": "u128"
-          },
-          {
-            "name": "updates_tracker8h",
-            "type": "u64"
-          },
-          {
-            "name": "updates_tracker24h",
-            "type": "u64"
-          },
-          {
-            "name": "current_ema7d",
-            "type": "u128"
-          },
-          {
-            "name": "padding1",
-            "type": {
-              "array": [
-                "u128",
-                35
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "TwapEnabledBitmask",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "bitmask",
-            "type": "u8"
-          }
-        ]
-      }
-    },
-    {
-      "name": "TokenMetadata",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "name",
-            "type": {
-              "array": [
-                "u8",
-                32
-              ]
-            }
-          },
-          {
-            "name": "max_age_price_slots",
-            "type": "u64"
-          },
-          {
-            "name": "group_ids_bitset",
-            "type": "u64"
-          },
-          {
-            "name": "eager_eval_price_move_bps",
-            "type": "u16"
-          },
-          {
-            "name": "padding",
-            "type": {
-              "array": [
-                "u8",
-                6
-              ]
-            }
-          },
-          {
-            "name": "reserved",
-            "type": {
-              "array": [
-                "u64",
-                14
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "UpdateOracleMappingAndMetadataEntry",
-      "type": {
-        "kind": "enum",
-        "variants": [
-          {
-            "name": "RemoveEntry"
-          },
-          {
-            "name": "MappingConfig",
-            "fields": [
-              {
-                "name": "price_type",
-                "type": {
-                  "defined": {
-                    "name": "OracleType"
-                  }
-                }
-              },
-              {
-                "name": "generic_data",
-                "type": {
-                  "array": [
-                    "u8",
-                    20
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "name": "MappingTwapEntry",
-            "fields": [
-              {
-                "name": "price_type",
-                "type": {
-                  "defined": {
-                    "name": "OracleType"
-                  }
-                }
-              },
-              {
-                "name": "twap_source",
-                "type": "u16"
-              }
-            ]
-          },
-          {
-            "name": "MappingTwapEnabledBitmask",
-            "fields": [
-              "u8"
-            ]
-          },
-          {
-            "name": "MappingRefPrice",
-            "fields": [
-              {
-                "name": "ref_price_index",
-                "type": {
-                  "option": "u16"
-                }
-              },
-              {
-                "name": "ref_price_tolerance_bps",
-                "type": {
-                  "option": "u16"
-                }
-              }
-            ]
-          },
-          {
-            "name": "MetadataName",
-            "fields": [
-              "string"
-            ]
-          },
-          {
-            "name": "MetadataMaxPriceAgeSlots",
-            "fields": [
-              "u64"
-            ]
-          },
-          {
-            "name": "MetadataGroupIdsBitset",
-            "fields": [
-              "u64"
-            ]
-          },
-          {
-            "name": "MetadataEagerEvalBps",
-            "fields": [
-              "u16"
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "name": "ReportDataMarketStatus",
-      "type": {
-        "kind": "enum",
-        "variants": [
-          {
-            "name": "Unknown"
-          },
-          {
-            "name": "Closed"
-          },
-          {
-            "name": "Open"
-          }
-        ]
-      }
-    },
-    {
-      "name": "MarketStatusBehavior",
-      "type": {
-        "kind": "enum",
-        "variants": [
-          {
-            "name": "AllUpdates"
-          },
-          {
-            "name": "Open"
-          },
-          {
-            "name": "OpenAndPrePost"
-          }
-        ]
-      }
-    },
-    {
-      "name": "ReportDataV9RipcordFlag",
-      "docs": [
-        "# Ripcord Flag",
-        "- `0` (false): Feed's data provider is OK. Fund's data provider and accuracy is as expected.",
-        "- `1` (true): Feed's data provider is flagging a pause. Data provider detected outliers,",
-        "deviated thresholds, or operational issues. **DO NOT consume NAV data when ripcord=1.**"
-      ],
-      "type": {
-        "kind": "enum",
-        "variants": [
-          {
-            "name": "Normal"
-          },
-          {
-            "name": "Paused"
-          }
-        ]
-      }
-    },
-    {
-      "name": "PriceUpdateResult",
-      "type": {
-        "kind": "enum",
-        "variants": [
-          {
-            "name": "Updated"
-          },
-          {
-            "name": "SuspendExistingPrice"
-          }
-        ]
-      }
-    },
-    {
       "name": "Condition",
+      "repr": {
+        "kind": "rust"
+      },
       "type": {
         "kind": "enum",
         "variants": [
@@ -2457,76 +1863,213 @@
       }
     },
     {
-      "name": "ExponentTrancheSide",
+      "name": "ConditionalData",
       "type": {
-        "kind": "enum",
-        "variants": [
+        "kind": "struct",
+        "fields": [
           {
-            "name": "Senior"
+            "name": "condition",
+            "type": "u8"
           },
           {
-            "name": "Junior"
+            "name": "tolerance_bps",
+            "type": "u16"
+          },
+          {
+            "name": "sources",
+            "docs": [
+              "Extension-prone source list is stored last so future versioned layouts can",
+              "add more sources without shifting earlier scalar fields."
+            ],
+            "type": {
+              "array": [
+                "u16",
+                3
+              ]
+            }
           }
         ]
       }
     },
     {
-      "name": "PriceRefreshOutcome",
-      "docs": [
-        "Outcome of computing an entry's price."
-      ],
+      "name": "Configuration",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
       "type": {
-        "kind": "enum",
-        "variants": [
+        "kind": "struct",
+        "fields": [
           {
-            "name": "Updated",
-            "fields": [
-              {
-                "defined": {
-                  "name": "DatedPrice"
-                }
-              }
-            ]
+            "name": "admin",
+            "type": "pubkey"
           },
           {
-            "name": "Suspended",
-            "fields": [
-              {
-                "array": [
-                  "u8",
-                  24
-                ]
-              }
-            ]
+            "name": "oracle_mappings",
+            "type": "pubkey"
+          },
+          {
+            "name": "oracle_prices",
+            "type": "pubkey"
+          },
+          {
+            "name": "tokens_metadata",
+            "type": "pubkey"
+          },
+          {
+            "name": "oracle_twaps",
+            "type": "pubkey"
+          },
+          {
+            "name": "admin_cached",
+            "type": "pubkey"
+          },
+          {
+            "name": "emergency_council",
+            "type": "pubkey"
+          },
+          {
+            "name": "resume_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": [
+                "u64",
+                1247
+              ]
+            }
           }
         ]
       }
     },
     {
-      "name": "RefPriceToleranceOrTwapSource",
+      "name": "DatedPrice",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
       "type": {
-        "kind": "enum",
-        "variants": [
+        "kind": "struct",
+        "fields": [
           {
-            "name": "None"
+            "name": "price",
+            "type": {
+              "defined": {
+                "name": "Price"
+              }
+            }
           },
           {
-            "name": "RefPriceToleranceBps",
-            "fields": [
-              "u16"
-            ]
+            "name": "last_updated_slot",
+            "type": "u64"
           },
           {
-            "name": "TwapSource",
-            "fields": [
-              "u16"
-            ]
+            "name": "unix_timestamp",
+            "type": "u64"
+          },
+          {
+            "name": "generic_data",
+            "type": {
+              "array": [
+                "u8",
+                24
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "EmaTwap",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "last_update_slot",
+            "type": "u64"
+          },
+          {
+            "name": "last_update_unix_timestamp",
+            "type": "u64"
+          },
+          {
+            "name": "current_ema_1h",
+            "type": {
+              "defined": {
+                "name": "PodU128"
+              }
+            }
+          },
+          {
+            "name": "updates_tracker_1h",
+            "docs": [
+              "The sample tracker is a 64 bit number where each bit represents a point in time."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "updates_tracker_7d",
+            "type": "u64"
+          },
+          {
+            "name": "current_ema_8h",
+            "type": {
+              "defined": {
+                "name": "PodU128"
+              }
+            }
+          },
+          {
+            "name": "current_ema_24h",
+            "type": {
+              "defined": {
+                "name": "PodU128"
+              }
+            }
+          },
+          {
+            "name": "updates_tracker_8h",
+            "type": "u64"
+          },
+          {
+            "name": "updates_tracker_24h",
+            "type": "u64"
+          },
+          {
+            "name": "current_ema_7d",
+            "type": {
+              "defined": {
+                "name": "PodU128"
+              }
+            }
+          },
+          {
+            "name": "padding_1",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "PodU128"
+                  }
+                },
+                35
+              ]
+            }
           }
         ]
       }
     },
     {
       "name": "EmaType",
+      "repr": {
+        "kind": "rust"
+      },
       "type": {
         "kind": "enum",
         "variants": [
@@ -2546,7 +2089,251 @@
       }
     },
     {
+      "name": "MintToScopeChain",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "scope_chain",
+            "type": {
+              "array": [
+                "u16",
+                4
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MintsToScopeChains",
+      "docs": [
+        "Map of mints to scope chain only valid for a given price feed"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "oracle_prices",
+            "type": "pubkey"
+          },
+          {
+            "name": "seed_pk",
+            "type": "pubkey"
+          },
+          {
+            "name": "seed_id",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "mapping",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "MintToScopeChain"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MostRecentOfData",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "source_entries",
+            "type": {
+              "array": [
+                "u16",
+                4
+              ]
+            }
+          },
+          {
+            "name": "max_divergence_bps",
+            "type": "u16"
+          },
+          {
+            "name": "sources_max_age_s",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MultiplicationChainData",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "source_entries",
+            "type": {
+              "array": [
+                "u16",
+                6
+              ]
+            }
+          },
+          {
+            "name": "sources_max_age_s",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OracleMappings",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "price_info_accounts",
+            "type": {
+              "array": [
+                "pubkey",
+                512
+              ]
+            }
+          },
+          {
+            "name": "price_types",
+            "type": {
+              "array": [
+                "u8",
+                512
+              ]
+            }
+          },
+          {
+            "name": "twap_source_or_ref_price_tolerance_bps",
+            "type": {
+              "array": [
+                "u16",
+                512
+              ]
+            }
+          },
+          {
+            "name": "twap_enabled_bitmask",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "TwapEnabledBitmask"
+                  }
+                },
+                512
+              ]
+            }
+          },
+          {
+            "name": "ref_price",
+            "type": {
+              "array": [
+                "u16",
+                512
+              ]
+            }
+          },
+          {
+            "name": "generic",
+            "type": {
+              "array": [
+                {
+                  "array": [
+                    "u8",
+                    20
+                  ]
+                },
+                512
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "OraclePrices",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "oracle_mappings",
+            "type": "pubkey"
+          },
+          {
+            "name": "prices",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "DatedPrice"
+                  }
+                },
+                512
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "OracleTwaps",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "oracle_prices",
+            "type": "pubkey"
+          },
+          {
+            "name": "oracle_mappings",
+            "type": "pubkey"
+          },
+          {
+            "name": "twaps",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "EmaTwap"
+                  }
+                },
+                512
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "OracleType",
+      "repr": {
+        "kind": "rust"
+      },
       "type": {
         "kind": "enum",
         "variants": [
@@ -2716,185 +2503,169 @@
       }
     },
     {
-      "name": "ScopeChainError",
-      "docs": [
-        "Errors that can be raised while creating or manipulating a scope chain"
-      ],
+      "name": "PodU128",
       "type": {
-        "kind": "enum",
-        "variants": [
-          {
-            "name": "PriceChainTooLong"
-          },
-          {
-            "name": "PriceChainConversionFailure"
-          },
-          {
-            "name": "NoChainForToken"
-          },
-          {
-            "name": "InvalidPricesInChain"
-          },
-          {
-            "name": "MathOverflow"
-          },
-          {
-            "name": "IntegerConversionOverflow"
-          }
-        ]
+        "kind": "type",
+        "alias": "u128"
       }
     },
     {
-      "name": "Configuration",
+      "name": "Price",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
       "type": {
         "kind": "struct",
         "fields": [
           {
-            "name": "admin",
-            "type": "pubkey"
-          },
-          {
-            "name": "oracle_mappings",
-            "type": "pubkey"
-          },
-          {
-            "name": "oracle_prices",
-            "type": "pubkey"
-          },
-          {
-            "name": "tokens_metadata",
-            "type": "pubkey"
-          },
-          {
-            "name": "oracle_twaps",
-            "type": "pubkey"
-          },
-          {
-            "name": "admin_cached",
-            "type": "pubkey"
-          },
-          {
-            "name": "emergency_council",
-            "type": "pubkey"
-          },
-          {
-            "name": "resume_authority",
-            "type": "pubkey"
-          },
-          {
-            "name": "padding",
-            "type": {
-              "array": [
-                "u64",
-                1247
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "name": "MintsToScopeChains",
-      "docs": [
-        "Map of mints to scope chain only valid for a given price feed"
-      ],
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "oracle_prices",
-            "type": "pubkey"
-          },
-          {
-            "name": "seed_pk",
-            "type": "pubkey"
-          },
-          {
-            "name": "seed_id",
+            "name": "value",
             "type": "u64"
           },
           {
-            "name": "bump",
+            "name": "exp",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PythLazerData",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feed_id",
+            "type": "u16"
+          },
+          {
+            "name": "exponent",
             "type": "u8"
           },
           {
-            "name": "mapping",
-            "type": {
-              "vec": {
-                "defined": {
-                  "name": "MintToScopeChain"
-                }
-              }
-            }
+            "name": "bid_ask_spread_factor",
+            "docs": [
+              "Tolerance factor for the bid/ask spread check (`ask - bid` against the",
+              "price). `0` disables the spread check entirely, in which case the payload",
+              "is not required to carry `BestBidPrice`/`BestAskPrice`."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "ema_enabled",
+            "type": "bool"
+          },
+          {
+            "name": "ema_confidence_factor",
+            "type": "u32"
+          },
+          {
+            "name": "price_confidence_factor",
+            "docs": [
+              "Tolerance factor for the native Lazer `Confidence` check; `0` disables it."
+            ],
+            "type": "u32"
           }
         ]
       }
     },
     {
-      "name": "OracleMappings",
+      "name": "PythLazerEmaRefData",
+      "docs": [
+        "Reference-oracle config for `OracleType::PythLazerEMA`.",
+        "",
+        "Stored in `oracle_mappings.generic[index]` for an EMA entry. The EMA value",
+        "itself lives in the source `PythLazer` entry's `dated_price.generic_data`,",
+        "populated by `update_price` whenever the spot refresh payload includes an",
+        "`EmaPrice` property. See `get_ema_price`."
+      ],
       "type": {
         "kind": "struct",
         "fields": [
           {
-            "name": "price_info_accounts",
+            "name": "source_entry",
+            "docs": [
+              "Token index of the source `PythLazer` entry to read the EMA from."
+            ],
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Storage",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "top_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "single_update_fee_in_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "num_trusted_signers",
+            "type": "u8"
+          },
+          {
+            "name": "trusted_signers",
             "type": {
               "array": [
-                "pubkey",
-                512
+                {
+                  "defined": {
+                    "name": "TrustedSignerInfo",
+                    "generics": [
+                      {
+                        "kind": "type",
+                        "type": "pubkey"
+                      }
+                    ]
+                  }
+                },
+                5
               ]
             }
           },
           {
-            "name": "price_types",
+            "name": "num_trusted_ecdsa_signers",
+            "type": "u8"
+          },
+          {
+            "name": "trusted_ecdsa_signers",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "TrustedSignerInfo",
+                    "generics": [
+                      {
+                        "kind": "type",
+                        "type": {
+                          "array": [
+                            "u8",
+                            20
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                2
+              ]
+            }
+          },
+          {
+            "name": "_extra_space",
             "type": {
               "array": [
                 "u8",
-                512
-              ]
-            }
-          },
-          {
-            "name": "twap_source_or_ref_price_tolerance_bps",
-            "type": {
-              "array": [
-                "u16",
-                512
-              ]
-            }
-          },
-          {
-            "name": "twap_enabled_bitmask",
-            "type": {
-              "array": [
-                {
-                  "defined": {
-                    "name": "TwapEnabledBitmask"
-                  }
-                },
-                512
-              ]
-            }
-          },
-          {
-            "name": "ref_price",
-            "type": {
-              "array": [
-                "u16",
-                512
-              ]
-            }
-          },
-          {
-            "name": "generic",
-            "type": {
-              "array": [
-                {
-                  "array": [
-                    "u8",
-                    20
-                  ]
-                },
-                512
+                43
               ]
             }
           }
@@ -2902,53 +2673,91 @@
       }
     },
     {
-      "name": "OraclePrices",
+      "name": "Token2022MultiplierStoredData",
       "type": {
         "kind": "struct",
         "fields": [
           {
-            "name": "oracle_mappings",
-            "type": "pubkey"
+            "name": "suspended",
+            "type": "bool"
           },
           {
-            "name": "prices",
+            "name": "approved_multiplier_bits",
+            "docs": [
+              "Raw bits of one multiplier, whose meaning is based on `suspended`:",
+              "- while suspended: the value a resume approved, and the price comes back only once the mint",
+              "has it, or a multiplier within the threshold of it;",
+              "- when running: the reference auto approval measures a change against.",
+              "",
+              "`None` on an entry that has priced nothing yet, which takes whatever the mint holds on its",
+              "first refresh."
+            ],
             "type": {
-              "array": [
-                {
-                  "defined": {
-                    "name": "DatedPrice"
-                  }
-                },
-                512
-              ]
+              "option": "u64"
+            }
+          },
+          {
+            "name": "timestamp",
+            "docs": [
+              "One timestamp, whose meaning is based on `suspended`:",
+              "- while suspended: the activation timestamp the mint announced for the switch the entry",
+              "suspended on;",
+              "- when running: when the reference was set, which is when its 24h period started.",
+              "",
+              "`None` when there is neither."
+            ],
+            "type": {
+              "option": "u64"
             }
           }
         ]
       }
     },
     {
-      "name": "OracleTwaps",
+      "name": "TokenMetadata",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
       "type": {
         "kind": "struct",
         "fields": [
           {
-            "name": "oracle_prices",
-            "type": "pubkey"
-          },
-          {
-            "name": "oracle_mappings",
-            "type": "pubkey"
-          },
-          {
-            "name": "twaps",
+            "name": "name",
             "type": {
               "array": [
-                {
-                  "defined": {
-                    "name": "EmaTwap"
-                  }
-                },
-                512
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "max_age_price_slots",
+            "type": "u64"
+          },
+          {
+            "name": "group_ids_bitset",
+            "type": "u64"
+          },
+          {
+            "name": "eager_eval_price_move_bps",
+            "type": "u16"
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": [
+                "u8",
+                6
+              ]
+            }
+          },
+          {
+            "name": "_reserved",
+            "type": {
+              "array": [
+                "u64",
+                14
               ]
             }
           }
@@ -2957,6 +2766,10 @@
     },
     {
       "name": "TokenMetadatas",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
       "type": {
         "kind": "struct",
         "fields": [
@@ -2972,6 +2785,164 @@
                 512
               ]
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "TrustedSignerInfo",
+      "generics": [
+        {
+          "kind": "type",
+          "name": "T"
+        }
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pubkey",
+            "type": {
+              "generic": "T"
+            }
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TwapEnabledBitmask",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bitmask",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "UpdateOracleMappingAndMetadataEntriesWithId",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "entry_id",
+            "type": "u16"
+          },
+          {
+            "name": "updates",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "UpdateOracleMappingAndMetadataEntry"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "UpdateOracleMappingAndMetadataEntry",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "RemoveEntry"
+          },
+          {
+            "name": "MappingConfig",
+            "fields": [
+              {
+                "name": "price_type",
+                "type": {
+                  "defined": {
+                    "name": "OracleType"
+                  }
+                }
+              },
+              {
+                "name": "generic_data",
+                "type": {
+                  "array": [
+                    "u8",
+                    20
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "name": "MappingTwapEntry",
+            "fields": [
+              {
+                "name": "price_type",
+                "type": {
+                  "defined": {
+                    "name": "OracleType"
+                  }
+                }
+              },
+              {
+                "name": "twap_source",
+                "type": "u16"
+              }
+            ]
+          },
+          {
+            "name": "MappingTwapEnabledBitmask",
+            "fields": [
+              "u8"
+            ]
+          },
+          {
+            "name": "MappingRefPrice",
+            "fields": [
+              {
+                "name": "ref_price_index",
+                "type": {
+                  "option": "u16"
+                }
+              },
+              {
+                "name": "ref_price_tolerance_bps",
+                "type": {
+                  "option": "u16"
+                }
+              }
+            ]
+          },
+          {
+            "name": "MetadataName",
+            "fields": [
+              "string"
+            ]
+          },
+          {
+            "name": "MetadataMaxPriceAgeSlots",
+            "fields": [
+              "u64"
+            ]
+          },
+          {
+            "name": "MetadataGroupIdsBitset",
+            "fields": [
+              "u64"
+            ]
+          },
+          {
+            "name": "MetadataEagerEvalBps",
+            "fields": [
+              "u16"
+            ]
           }
         ]
       }

@@ -2,11 +2,23 @@
 package software.sava.idl.clients.kamino.scope.gen;
 
 import software.sava.core.accounts.PublicKey;
+import software.sava.core.accounts.SolanaAccounts;
 import software.sava.core.accounts.meta.AccountMeta;
 import software.sava.core.programs.Discriminator;
 import software.sava.core.tx.Instruction;
 import software.sava.idl.clients.core.gen.SerDe;
 import software.sava.idl.clients.core.gen.SerDeUtil;
+import software.sava.idl.clients.kamino.scope.gen.types.CappedFlooredData;
+import software.sava.idl.clients.kamino.scope.gen.types.CappedMostRecentOfData;
+import software.sava.idl.clients.kamino.scope.gen.types.ChainlinkXPriceData;
+import software.sava.idl.clients.kamino.scope.gen.types.Condition;
+import software.sava.idl.clients.kamino.scope.gen.types.ConditionalData;
+import software.sava.idl.clients.kamino.scope.gen.types.EmaType;
+import software.sava.idl.clients.kamino.scope.gen.types.MostRecentOfData;
+import software.sava.idl.clients.kamino.scope.gen.types.MultiplicationChainData;
+import software.sava.idl.clients.kamino.scope.gen.types.PythLazerData;
+import software.sava.idl.clients.kamino.scope.gen.types.PythLazerEmaRefData;
+import software.sava.idl.clients.kamino.scope.gen.types.Token2022MultiplierStoredData;
 import software.sava.idl.clients.kamino.scope.gen.types.UpdateOracleMappingAndMetadataEntriesWithId;
 
 import java.util.List;
@@ -27,10 +39,462 @@ import static software.sava.core.programs.Discriminator.toDiscriminator;
 
 public final class ScopeProgram {
 
+  public static final Discriminator APPROVE_ADMIN_CACHED_DISCRIMINATOR = toDiscriminator(101, 149, 97, 58, 48, 79, 16, 105);
+
+  public static List<AccountMeta> approveAdminCachedKeys(final PublicKey adminCachedKey,
+                                                         final PublicKey configurationKey) {
+    return List.of(
+      createReadOnlySigner(adminCachedKey),
+      createWrite(configurationKey)
+    );
+  }
+
+  public static Instruction approveAdminCached(final AccountMeta invokedScopeProgramMeta,
+                                               final PublicKey adminCachedKey,
+                                               final PublicKey configurationKey,
+                                               final String feedName) {
+    final var keys = approveAdminCachedKeys(
+      adminCachedKey,
+      configurationKey
+    );
+    return approveAdminCached(invokedScopeProgramMeta, keys, feedName);
+  }
+
+  public static Instruction approveAdminCached(final AccountMeta invokedScopeProgramMeta,
+                                               final List<AccountMeta> keys,
+                                               final String feedName) {
+    final byte[] _feedName = SerDeUtil.encodeString(feedName);
+    final byte[] _data = new byte[12 + _feedName.length];
+    int i = APPROVE_ADMIN_CACHED_DISCRIMINATOR.write(_data, 0);
+    SerDeUtil.writeVector(4, _feedName, _data, i);
+
+    return Instruction.createInstruction(invokedScopeProgramMeta, keys, _data);
+  }
+
+  public record ApproveAdminCachedIxData(Discriminator discriminator, String feedName, byte[] _feedName) implements SerDe {
+
+    public static ApproveAdminCachedIxData read(final Instruction instruction) {
+      return read(instruction.copyData(), 0);
+    }
+
+    public static final int FEED_NAME_OFFSET = 8;
+
+    public static ApproveAdminCachedIxData createRecord(final Discriminator discriminator, final String feedName) {
+      return new ApproveAdminCachedIxData(discriminator, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName));
+    }
+
+    public static ApproveAdminCachedIxData read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      final var discriminator = createAnchorDiscriminator(_data, _offset);
+      int i = _offset + discriminator.length();
+      final byte[] _feedName = SerDeUtil.readbyteVector(4, _data, i);
+      final var feedName = SerDeUtil.decodeString(_feedName);
+      return new ApproveAdminCachedIxData(discriminator, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName));
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + discriminator.write(_data, _offset);
+      i += SerDeUtil.writeVector(4, _feedName, _data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return 8 + 4 + _feedName.length;
+    }
+  }
+
+  public static final Discriminator CLOSE_MINT_MAP_DISCRIMINATOR = toDiscriminator(146, 212, 203, 239, 191, 104, 38, 102);
+
+  public static List<AccountMeta> closeMintMapKeys(final SolanaAccounts solanaAccounts,
+                                                   final PublicKey adminKey,
+                                                   final PublicKey configurationKey,
+                                                   final PublicKey mappingsKey) {
+    return List.of(
+      createWritableSigner(adminKey),
+      createRead(configurationKey),
+      createWrite(mappingsKey),
+      createRead(solanaAccounts.systemProgram())
+    );
+  }
+
+  public static Instruction closeMintMap(final AccountMeta invokedScopeProgramMeta,
+                                         final SolanaAccounts solanaAccounts,
+                                         final PublicKey adminKey,
+                                         final PublicKey configurationKey,
+                                         final PublicKey mappingsKey) {
+    final var keys = closeMintMapKeys(
+      solanaAccounts,
+      adminKey,
+      configurationKey,
+      mappingsKey
+    );
+    return closeMintMap(invokedScopeProgramMeta, keys);
+  }
+
+  public static Instruction closeMintMap(final AccountMeta invokedScopeProgramMeta,
+                                         final List<AccountMeta> keys) {
+    return Instruction.createInstruction(invokedScopeProgramMeta, keys, CLOSE_MINT_MAP_DISCRIMINATOR);
+  }
+
+  public static final Discriminator CREATE_MINT_MAP_DISCRIMINATOR = toDiscriminator(216, 218, 224, 60, 23, 31, 193, 243);
+
+  public static List<AccountMeta> createMintMapKeys(final SolanaAccounts solanaAccounts,
+                                                    final PublicKey adminKey,
+                                                    final PublicKey configurationKey,
+                                                    final PublicKey mappingsKey) {
+    return List.of(
+      createWritableSigner(adminKey),
+      createRead(configurationKey),
+      createWrite(mappingsKey),
+      createRead(solanaAccounts.systemProgram())
+    );
+  }
+
+  /// @param seedId: u64
+  /// @param bump: u8
+  /// @param scopeChains: Vec<u16[]>
+  public static Instruction createMintMap(final AccountMeta invokedScopeProgramMeta,
+                                          final SolanaAccounts solanaAccounts,
+                                          final PublicKey adminKey,
+                                          final PublicKey configurationKey,
+                                          final PublicKey mappingsKey,
+                                          final PublicKey seedPk,
+                                          final long seedId,
+                                          final int bump,
+                                          final int[][] scopeChains) {
+    final var keys = createMintMapKeys(
+      solanaAccounts,
+      adminKey,
+      configurationKey,
+      mappingsKey
+    );
+    return createMintMap(
+      invokedScopeProgramMeta,
+      keys,
+      seedPk,
+      seedId,
+      bump,
+      scopeChains
+    );
+  }
+
+  /// @param seedId: u64
+  /// @param bump: u8
+  /// @param scopeChains: Vec<u16[]>
+  public static Instruction createMintMap(final AccountMeta invokedScopeProgramMeta,
+                                          final List<AccountMeta> keys,
+                                          final PublicKey seedPk,
+                                          final long seedId,
+                                          final int bump,
+                                          final int[][] scopeChains) {
+    final byte[] _data = new byte[49 + SerDeUtil.lenUnsignedShortVectorArray(4, scopeChains)];
+    int i = CREATE_MINT_MAP_DISCRIMINATOR.write(_data, 0);
+    seedPk.write(_data, i);
+    i += 32;
+    putInt64LE(_data, i, seedId);
+    i += 8;
+    _data[i] = (byte) bump;
+    ++i;
+    SerDeUtil.writeUnsignedShortVectorArrayChecked(4, scopeChains, 4, _data, i);
+
+    return Instruction.createInstruction(invokedScopeProgramMeta, keys, _data);
+  }
+
+  /// @param seedId: u64
+  /// @param bump: u8
+  /// @param scopeChains: Vec<u16[]>
+  public record CreateMintMapIxData(Discriminator discriminator,
+                                    PublicKey seedPk,
+                                    long seedId,
+                                    int bump,
+                                    int[][] scopeChains) implements SerDe {
+
+    public static CreateMintMapIxData read(final Instruction instruction) {
+      return read(instruction.copyData(), 0);
+    }
+
+    public static final int SEED_PK_OFFSET = 8;
+    public static final int SEED_ID_OFFSET = 40;
+    public static final int BUMP_OFFSET = 48;
+    public static final int SCOPE_CHAINS_OFFSET = 49;
+
+    public static CreateMintMapIxData read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      final var discriminator = createAnchorDiscriminator(_data, _offset);
+      int i = _offset + discriminator.length();
+      final var seedPk = readPubKey(_data, i);
+      i += 32;
+      final var seedId = getInt64LE(_data, i);
+      i += 8;
+      final var bump = _data[i] & 0xFF;
+      ++i;
+      final var scopeChains = SerDeUtil.readMultiDimensionUnsignedShortVectorArray(4, 4, _data, i);
+      return new CreateMintMapIxData(discriminator,
+                                     seedPk,
+                                     seedId,
+                                     bump,
+                                     scopeChains);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + discriminator.write(_data, _offset);
+      seedPk.write(_data, i);
+      i += 32;
+      putInt64LE(_data, i, seedId);
+      i += 8;
+      _data[i] = (byte) bump;
+      ++i;
+      i += SerDeUtil.writeUnsignedShortVectorArrayChecked(4, scopeChains, 4, _data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return 8 + 32 + 8 + 1 + SerDeUtil.lenUnsignedShortVectorArray(4, scopeChains);
+    }
+  }
+
+  public static final Discriminator FREEZE_PRICE_DISCRIMINATOR = toDiscriminator(82, 182, 166, 239, 171, 188, 133, 14);
+
+  public static List<AccountMeta> freezePriceKeys(final PublicKey authorityKey,
+                                                  final PublicKey configurationKey,
+                                                  final PublicKey oracleMappingsKey) {
+    return List.of(
+      createReadOnlySigner(authorityKey),
+      createRead(configurationKey),
+      createWrite(oracleMappingsKey)
+    );
+  }
+
+  /// @param token: u16
+  public static Instruction freezePrice(final AccountMeta invokedScopeProgramMeta,
+                                        final PublicKey authorityKey,
+                                        final PublicKey configurationKey,
+                                        final PublicKey oracleMappingsKey,
+                                        final int token,
+                                        final String feedName,
+                                        final boolean freeze) {
+    final var keys = freezePriceKeys(
+      authorityKey,
+      configurationKey,
+      oracleMappingsKey
+    );
+    return freezePrice(
+      invokedScopeProgramMeta,
+      keys,
+      token,
+      feedName,
+      freeze
+    );
+  }
+
+  /// @param token: u16
+  public static Instruction freezePrice(final AccountMeta invokedScopeProgramMeta,
+                                        final List<AccountMeta> keys,
+                                        final int token,
+                                        final String feedName,
+                                        final boolean freeze) {
+    final byte[] _feedName = SerDeUtil.encodeString(feedName);
+    final byte[] _data = new byte[15 + _feedName.length];
+    int i = FREEZE_PRICE_DISCRIMINATOR.write(_data, 0);
+    putInt16LE(_data, i, token);
+    i += 2;
+    i += SerDeUtil.writeVector(4, _feedName, _data, i);
+    _data[i] = (byte) (freeze ? 1 : 0);
+
+    return Instruction.createInstruction(invokedScopeProgramMeta, keys, _data);
+  }
+
+  /// @param token: u16
+  public record FreezePriceIxData(Discriminator discriminator,
+                                  int token,
+                                  String feedName, byte[] _feedName,
+                                  boolean freeze) implements SerDe {
+
+    public static FreezePriceIxData read(final Instruction instruction) {
+      return read(instruction.copyData(), 0);
+    }
+
+    public static final int TOKEN_OFFSET = 8;
+    public static final int FEED_NAME_OFFSET = 10;
+
+    public static FreezePriceIxData createRecord(final Discriminator discriminator,
+                                                 final int token,
+                                                 final String feedName,
+                                                 final boolean freeze) {
+      return new FreezePriceIxData(discriminator, token, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName), freeze);
+    }
+
+    public static FreezePriceIxData read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      final var discriminator = createAnchorDiscriminator(_data, _offset);
+      int i = _offset + discriminator.length();
+      final var token = Short.toUnsignedInt(getInt16LE(_data, i));
+      i += 2;
+      final byte[] _feedName = SerDeUtil.readbyteVector(4, _data, i);
+      final var feedName = SerDeUtil.decodeString(_feedName);
+      i += 4 + _feedName.length;
+      final var freeze = _data[i] == 1;
+      return new FreezePriceIxData(discriminator, token, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName), freeze);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + discriminator.write(_data, _offset);
+      putInt16LE(_data, i, token);
+      i += 2;
+      i += SerDeUtil.writeVector(4, _feedName, _data, i);
+      _data[i] = (byte) (freeze ? 1 : 0);
+      ++i;
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return 8 + 2 + 4 + _feedName.length + 1;
+    }
+  }
+
+  public static final Discriminator IDL_MISSING_TYPES_DISCRIMINATOR = toDiscriminator(130, 80, 38, 153, 80, 212, 182, 253);
+
+  /// Puts in the IDL the types scope-sdk reads from an entry's generic data, which no other
+  /// instruction or account reaches. Only in the IDL build: the deployed program doesn't have it.
+  ///
+  public static Instruction idlMissingTypes(final AccountMeta invokedScopeProgramMeta,
+                                            final CappedFlooredData cappedFlooredData,
+                                            final CappedMostRecentOfData cappedMostRecentOfData,
+                                            final ChainlinkXPriceData chainlinkXPriceData,
+                                            final Condition condition,
+                                            final ConditionalData conditionalData,
+                                            final EmaType emaType,
+                                            final MostRecentOfData mostRecentOfData,
+                                            final MultiplicationChainData multiplicationChainData,
+                                            final PythLazerData pythLazerData,
+                                            final PythLazerEmaRefData pythLazerEmaRefData,
+                                            final Token2022MultiplierStoredData token2022MultiplierStoredData) {
+    final byte[] _data = new byte[8 + cappedFlooredData.l() + cappedMostRecentOfData.l() + chainlinkXPriceData.l() + condition.l() + conditionalData.l() + emaType.l() + mostRecentOfData.l() + multiplicationChainData.l() + pythLazerData.l() + pythLazerEmaRefData.l() + token2022MultiplierStoredData.l()];
+    int i = IDL_MISSING_TYPES_DISCRIMINATOR.write(_data, 0);
+    i += cappedFlooredData.write(_data, i);
+    i += cappedMostRecentOfData.write(_data, i);
+    i += chainlinkXPriceData.write(_data, i);
+    i += condition.write(_data, i);
+    i += conditionalData.write(_data, i);
+    i += emaType.write(_data, i);
+    i += mostRecentOfData.write(_data, i);
+    i += multiplicationChainData.write(_data, i);
+    i += pythLazerData.write(_data, i);
+    i += pythLazerEmaRefData.write(_data, i);
+    token2022MultiplierStoredData.write(_data, i);
+
+    return Instruction.createInstruction(invokedScopeProgramMeta, List.of(), _data);
+  }
+
+  public record IdlMissingTypesIxData(Discriminator discriminator,
+                                      CappedFlooredData cappedFlooredData,
+                                      CappedMostRecentOfData cappedMostRecentOfData,
+                                      ChainlinkXPriceData chainlinkXPriceData,
+                                      Condition condition,
+                                      ConditionalData conditionalData,
+                                      EmaType emaType,
+                                      MostRecentOfData mostRecentOfData,
+                                      MultiplicationChainData multiplicationChainData,
+                                      PythLazerData pythLazerData,
+                                      PythLazerEmaRefData pythLazerEmaRefData,
+                                      Token2022MultiplierStoredData token2022MultiplierStoredData) implements SerDe {
+
+    public static IdlMissingTypesIxData read(final Instruction instruction) {
+      return read(instruction.copyData(), 0);
+    }
+
+    public static final int CAPPED_FLOORED_DATA_OFFSET = 8;
+
+    public static IdlMissingTypesIxData read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      final var discriminator = createAnchorDiscriminator(_data, _offset);
+      int i = _offset + discriminator.length();
+      final var cappedFlooredData = CappedFlooredData.read(_data, i);
+      i += cappedFlooredData.l();
+      final var cappedMostRecentOfData = CappedMostRecentOfData.read(_data, i);
+      i += 20;
+      final var chainlinkXPriceData = ChainlinkXPriceData.read(_data, i);
+      i += chainlinkXPriceData.l();
+      final var condition = Condition.read(_data, i);
+      i += 1;
+      final var conditionalData = ConditionalData.read(_data, i);
+      i += 9;
+      final var emaType = EmaType.read(_data, i);
+      i += 1;
+      final var mostRecentOfData = MostRecentOfData.read(_data, i);
+      i += 18;
+      final var multiplicationChainData = MultiplicationChainData.read(_data, i);
+      i += 20;
+      final var pythLazerData = PythLazerData.read(_data, i);
+      i += 16;
+      final var pythLazerEmaRefData = PythLazerEmaRefData.read(_data, i);
+      i += 2;
+      final var token2022MultiplierStoredData = Token2022MultiplierStoredData.read(_data, i);
+      return new IdlMissingTypesIxData(discriminator,
+                                       cappedFlooredData,
+                                       cappedMostRecentOfData,
+                                       chainlinkXPriceData,
+                                       condition,
+                                       conditionalData,
+                                       emaType,
+                                       mostRecentOfData,
+                                       multiplicationChainData,
+                                       pythLazerData,
+                                       pythLazerEmaRefData,
+                                       token2022MultiplierStoredData);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + discriminator.write(_data, _offset);
+      i += cappedFlooredData.write(_data, i);
+      i += cappedMostRecentOfData.write(_data, i);
+      i += chainlinkXPriceData.write(_data, i);
+      i += condition.write(_data, i);
+      i += conditionalData.write(_data, i);
+      i += emaType.write(_data, i);
+      i += mostRecentOfData.write(_data, i);
+      i += multiplicationChainData.write(_data, i);
+      i += pythLazerData.write(_data, i);
+      i += pythLazerEmaRefData.write(_data, i);
+      i += token2022MultiplierStoredData.write(_data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return 8 + cappedFlooredData.l()
+           + cappedMostRecentOfData.l()
+           + chainlinkXPriceData.l()
+           + condition.l()
+           + conditionalData.l()
+           + emaType.l()
+           + mostRecentOfData.l()
+           + multiplicationChainData.l()
+           + pythLazerData.l()
+           + pythLazerEmaRefData.l()
+           + token2022MultiplierStoredData.l();
+    }
+  }
+
   public static final Discriminator INITIALIZE_DISCRIMINATOR = toDiscriminator(175, 175, 109, 31, 13, 152, 155, 237);
 
-  public static List<AccountMeta> initializeKeys(final PublicKey adminKey,
-                                                 final PublicKey systemProgramKey,
+  public static List<AccountMeta> initializeKeys(final SolanaAccounts solanaAccounts,
+                                                 final PublicKey adminKey,
                                                  final PublicKey configurationKey,
                                                  final PublicKey tokenMetadatasKey,
                                                  final PublicKey oracleTwapsKey,
@@ -38,7 +502,7 @@ public final class ScopeProgram {
                                                  final PublicKey oracleMappingsKey) {
     return List.of(
       createWritableSigner(adminKey),
-      createRead(systemProgramKey),
+      createRead(solanaAccounts.systemProgram()),
       createWrite(configurationKey),
       createWrite(tokenMetadatasKey),
       createWrite(oracleTwapsKey),
@@ -48,8 +512,8 @@ public final class ScopeProgram {
   }
 
   public static Instruction initialize(final AccountMeta invokedScopeProgramMeta,
+                                       final SolanaAccounts solanaAccounts,
                                        final PublicKey adminKey,
-                                       final PublicKey systemProgramKey,
                                        final PublicKey configurationKey,
                                        final PublicKey tokenMetadatasKey,
                                        final PublicKey oracleTwapsKey,
@@ -57,8 +521,8 @@ public final class ScopeProgram {
                                        final PublicKey oracleMappingsKey,
                                        final String feedName) {
     final var keys = initializeKeys(
+      solanaAccounts,
       adminKey,
-      systemProgramKey,
       configurationKey,
       tokenMetadatasKey,
       oracleTwapsKey,
@@ -112,91 +576,6 @@ public final class ScopeProgram {
     @Override
     public int l() {
       return 8 + 4 + _feedName.length;
-    }
-  }
-
-  public static final Discriminator REFRESH_PRICE_LIST_DISCRIMINATOR = toDiscriminator(83, 186, 207, 131, 203, 254, 198, 130);
-
-  /// Note: an entry whose refresh CPIs into another program (e.g. `KlendCTokenExchangeRate`) must
-  /// be refreshed in its own single-entry call, not batched with other tokens — a CPI failure
-  /// aborts the whole transaction and cannot be skipped per-entry.
-  ///
-  public static List<AccountMeta> refreshPriceListKeys(final PublicKey oraclePricesKey,
-                                                       final PublicKey oracleMappingsKey,
-                                                       final PublicKey oracleTwapsKey,
-                                                       final PublicKey instructionSysvarAccountInfoKey) {
-    return List.of(
-      createWrite(oraclePricesKey),
-      createRead(oracleMappingsKey),
-      createWrite(oracleTwapsKey),
-      createRead(instructionSysvarAccountInfoKey)
-    );
-  }
-
-  /// Note: an entry whose refresh CPIs into another program (e.g. `KlendCTokenExchangeRate`) must
-  /// be refreshed in its own single-entry call, not batched with other tokens — a CPI failure
-  /// aborts the whole transaction and cannot be skipped per-entry.
-  ///
-  /// @param tokens: Vec<u16>
-  public static Instruction refreshPriceList(final AccountMeta invokedScopeProgramMeta,
-                                             final PublicKey oraclePricesKey,
-                                             final PublicKey oracleMappingsKey,
-                                             final PublicKey oracleTwapsKey,
-                                             final PublicKey instructionSysvarAccountInfoKey,
-                                             final int[] tokens) {
-    final var keys = refreshPriceListKeys(
-      oraclePricesKey,
-      oracleMappingsKey,
-      oracleTwapsKey,
-      instructionSysvarAccountInfoKey
-    );
-    return refreshPriceList(invokedScopeProgramMeta, keys, tokens);
-  }
-
-  /// Note: an entry whose refresh CPIs into another program (e.g. `KlendCTokenExchangeRate`) must
-  /// be refreshed in its own single-entry call, not batched with other tokens — a CPI failure
-  /// aborts the whole transaction and cannot be skipped per-entry.
-  ///
-  /// @param tokens: Vec<u16>
-  public static Instruction refreshPriceList(final AccountMeta invokedScopeProgramMeta,
-                                             final List<AccountMeta> keys,
-                                             final int[] tokens) {
-    final byte[] _data = new byte[8 + SerDeUtil.lenUnsignedShortVector(4, tokens)];
-    int i = REFRESH_PRICE_LIST_DISCRIMINATOR.write(_data, 0);
-    SerDeUtil.writeUnsignedShortVector(4, tokens, _data, i);
-
-    return Instruction.createInstruction(invokedScopeProgramMeta, keys, _data);
-  }
-
-  /// @param tokens: Vec<u16>
-  public record RefreshPriceListIxData(Discriminator discriminator, int[] tokens) implements SerDe {
-
-    public static RefreshPriceListIxData read(final Instruction instruction) {
-      return read(instruction.copyData(), 0);
-    }
-
-    public static final int TOKENS_OFFSET = 8;
-
-    public static RefreshPriceListIxData read(final byte[] _data, final int _offset) {
-      if (_data == null || _data.length == 0) {
-        return null;
-      }
-      final var discriminator = createAnchorDiscriminator(_data, _offset);
-      int i = _offset + discriminator.length();
-      final var tokens = SerDeUtil.readUnsignedShortVector(4, _data, i);
-      return new RefreshPriceListIxData(discriminator, tokens);
-    }
-
-    @Override
-    public int write(final byte[] _data, final int _offset) {
-      int i = _offset + discriminator.write(_data, _offset);
-      i += SerDeUtil.writeUnsignedShortVector(4, tokens, _data, i);
-      return i - _offset;
-    }
-
-    @Override
-    public int l() {
-      return 8 + SerDeUtil.lenUnsignedShortVector(4, tokens);
     }
   }
 
@@ -310,21 +689,105 @@ public final class ScopeProgram {
     }
   }
 
+  public static final Discriminator REFRESH_PRICE_LIST_DISCRIMINATOR = toDiscriminator(83, 186, 207, 131, 203, 254, 198, 130);
+
+  /// Note: an entry whose refresh CPIs into another program (e.g. `KlendCTokenExchangeRate`) must
+  /// be refreshed in its own single-entry call, not batched with other tokens — a CPI failure
+  /// aborts the whole transaction and cannot be skipped per-entry.
+  ///
+  public static List<AccountMeta> refreshPriceListKeys(final SolanaAccounts solanaAccounts,
+                                                       final PublicKey oraclePricesKey,
+                                                       final PublicKey oracleMappingsKey,
+                                                       final PublicKey oracleTwapsKey) {
+    return List.of(
+      createWrite(oraclePricesKey),
+      createRead(oracleMappingsKey),
+      createWrite(oracleTwapsKey),
+      createRead(solanaAccounts.instructionsSysVar())
+    );
+  }
+
+  /// Note: an entry whose refresh CPIs into another program (e.g. `KlendCTokenExchangeRate`) must
+  /// be refreshed in its own single-entry call, not batched with other tokens — a CPI failure
+  /// aborts the whole transaction and cannot be skipped per-entry.
+  ///
+  /// @param tokens: Vec<u16>
+  public static Instruction refreshPriceList(final AccountMeta invokedScopeProgramMeta,
+                                             final SolanaAccounts solanaAccounts,
+                                             final PublicKey oraclePricesKey,
+                                             final PublicKey oracleMappingsKey,
+                                             final PublicKey oracleTwapsKey,
+                                             final int[] tokens) {
+    final var keys = refreshPriceListKeys(
+      solanaAccounts,
+      oraclePricesKey,
+      oracleMappingsKey,
+      oracleTwapsKey
+    );
+    return refreshPriceList(invokedScopeProgramMeta, keys, tokens);
+  }
+
+  /// Note: an entry whose refresh CPIs into another program (e.g. `KlendCTokenExchangeRate`) must
+  /// be refreshed in its own single-entry call, not batched with other tokens — a CPI failure
+  /// aborts the whole transaction and cannot be skipped per-entry.
+  ///
+  /// @param tokens: Vec<u16>
+  public static Instruction refreshPriceList(final AccountMeta invokedScopeProgramMeta,
+                                             final List<AccountMeta> keys,
+                                             final int[] tokens) {
+    final byte[] _data = new byte[8 + SerDeUtil.lenUnsignedShortVector(4, tokens)];
+    int i = REFRESH_PRICE_LIST_DISCRIMINATOR.write(_data, 0);
+    SerDeUtil.writeUnsignedShortVector(4, tokens, _data, i);
+
+    return Instruction.createInstruction(invokedScopeProgramMeta, keys, _data);
+  }
+
+  /// @param tokens: Vec<u16>
+  public record RefreshPriceListIxData(Discriminator discriminator, int[] tokens) implements SerDe {
+
+    public static RefreshPriceListIxData read(final Instruction instruction) {
+      return read(instruction.copyData(), 0);
+    }
+
+    public static final int TOKENS_OFFSET = 8;
+
+    public static RefreshPriceListIxData read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      final var discriminator = createAnchorDiscriminator(_data, _offset);
+      int i = _offset + discriminator.length();
+      final var tokens = SerDeUtil.readUnsignedShortVector(4, _data, i);
+      return new RefreshPriceListIxData(discriminator, tokens);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + discriminator.write(_data, _offset);
+      i += SerDeUtil.writeUnsignedShortVector(4, tokens, _data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return 8 + SerDeUtil.lenUnsignedShortVector(4, tokens);
+    }
+  }
+
   public static final Discriminator REFRESH_PYTH_LAZER_PRICE_DISCRIMINATOR = toDiscriminator(122, 47, 177, 133, 177, 35, 93, 118);
 
   /// IMPORTANT: we assume the tokens passed in to this ix are in the same order in which
   /// they are found in the message payload. Thus, we rely on the client to do this work
   ///
   /// @param userKey The account that signs the transaction.
-  public static List<AccountMeta> refreshPythLazerPriceKeys(final PublicKey userKey,
+  public static List<AccountMeta> refreshPythLazerPriceKeys(final SolanaAccounts solanaAccounts,
+                                                            final PublicKey userKey,
                                                             final PublicKey oraclePricesKey,
                                                             final PublicKey oracleMappingsKey,
                                                             final PublicKey oracleTwapsKey,
                                                             final PublicKey pythProgramKey,
                                                             final PublicKey pythStorageKey,
-                                                            final PublicKey pythTreasuryKey,
-                                                            final PublicKey systemProgramKey,
-                                                            final PublicKey instructionsSysvarKey) {
+                                                            final PublicKey pythTreasuryKey) {
     return List.of(
       createWritableSigner(userKey),
       createWrite(oraclePricesKey),
@@ -333,8 +796,8 @@ public final class ScopeProgram {
       createRead(pythProgramKey),
       createRead(pythStorageKey),
       createWrite(pythTreasuryKey),
-      createRead(systemProgramKey),
-      createRead(instructionsSysvarKey)
+      createRead(solanaAccounts.systemProgram()),
+      createRead(solanaAccounts.instructionsSysVar())
     );
   }
 
@@ -345,6 +808,7 @@ public final class ScopeProgram {
   /// @param tokens: Vec<u16>
   /// @param ed25519InstructionIndex: u16
   public static Instruction refreshPythLazerPrice(final AccountMeta invokedScopeProgramMeta,
+                                                  final SolanaAccounts solanaAccounts,
                                                   final PublicKey userKey,
                                                   final PublicKey oraclePricesKey,
                                                   final PublicKey oracleMappingsKey,
@@ -352,21 +816,18 @@ public final class ScopeProgram {
                                                   final PublicKey pythProgramKey,
                                                   final PublicKey pythStorageKey,
                                                   final PublicKey pythTreasuryKey,
-                                                  final PublicKey systemProgramKey,
-                                                  final PublicKey instructionsSysvarKey,
                                                   final int[] tokens,
                                                   final byte[] serializedPythMessage,
                                                   final int ed25519InstructionIndex) {
     final var keys = refreshPythLazerPriceKeys(
+      solanaAccounts,
       userKey,
       oraclePricesKey,
       oracleMappingsKey,
       oracleTwapsKey,
       pythProgramKey,
       pythStorageKey,
-      pythTreasuryKey,
-      systemProgramKey,
-      instructionsSysvarKey
+      pythTreasuryKey
     );
     return refreshPythLazerPrice(
       invokedScopeProgramMeta,
@@ -439,127 +900,33 @@ public final class ScopeProgram {
     }
   }
 
-  public static final Discriminator UPDATE_MAPPING_AND_METADATA_DISCRIMINATOR = toDiscriminator(158, 81, 149, 146, 206, 154, 91, 56);
-
-  /// @param oraclePricesKey Price entry will be reset if the corresponding mapping changes
-  /// @param oracleTwapsKey Twap entry will be reset if the corresponding mapping changes
-  public static List<AccountMeta> updateMappingAndMetadataKeys(final PublicKey adminKey,
-                                                               final PublicKey configurationKey,
-                                                               final PublicKey oracleMappingsKey,
-                                                               final PublicKey tokensMetadataKey,
-                                                               final PublicKey oraclePricesKey,
-                                                               final PublicKey oracleTwapsKey) {
-    return List.of(
-      createReadOnlySigner(adminKey),
-      createRead(configurationKey),
-      createWrite(oracleMappingsKey),
-      createWrite(tokensMetadataKey),
-      createWrite(oraclePricesKey),
-      createWrite(oracleTwapsKey)
-    );
-  }
-
-  /// @param oraclePricesKey Price entry will be reset if the corresponding mapping changes
-  /// @param oracleTwapsKey Twap entry will be reset if the corresponding mapping changes
-  public static Instruction updateMappingAndMetadata(final AccountMeta invokedScopeProgramMeta,
-                                                     final PublicKey adminKey,
-                                                     final PublicKey configurationKey,
-                                                     final PublicKey oracleMappingsKey,
-                                                     final PublicKey tokensMetadataKey,
-                                                     final PublicKey oraclePricesKey,
-                                                     final PublicKey oracleTwapsKey,
-                                                     final String feedName,
-                                                     final UpdateOracleMappingAndMetadataEntriesWithId[] updates) {
-    final var keys = updateMappingAndMetadataKeys(
-      adminKey,
-      configurationKey,
-      oracleMappingsKey,
-      tokensMetadataKey,
-      oraclePricesKey,
-      oracleTwapsKey
-    );
-    return updateMappingAndMetadata(invokedScopeProgramMeta, keys, feedName, updates);
-  }
-
-  public static Instruction updateMappingAndMetadata(final AccountMeta invokedScopeProgramMeta,
-                                                     final List<AccountMeta> keys,
-                                                     final String feedName,
-                                                     final UpdateOracleMappingAndMetadataEntriesWithId[] updates) {
-    final byte[] _feedName = SerDeUtil.encodeString(feedName);
-    final byte[] _data = new byte[12 + _feedName.length + SerDeUtil.lenVector(4, updates)];
-    int i = UPDATE_MAPPING_AND_METADATA_DISCRIMINATOR.write(_data, 0);
-    i += SerDeUtil.writeVector(4, _feedName, _data, i);
-    SerDeUtil.writeVector(4, updates, _data, i);
-
-    return Instruction.createInstruction(invokedScopeProgramMeta, keys, _data);
-  }
-
-  public record UpdateMappingAndMetadataIxData(Discriminator discriminator, String feedName, byte[] _feedName, UpdateOracleMappingAndMetadataEntriesWithId[] updates) implements SerDe {
-
-    public static UpdateMappingAndMetadataIxData read(final Instruction instruction) {
-      return read(instruction.copyData(), 0);
-    }
-
-    public static final int FEED_NAME_OFFSET = 8;
-
-    public static UpdateMappingAndMetadataIxData createRecord(final Discriminator discriminator, final String feedName, final UpdateOracleMappingAndMetadataEntriesWithId[] updates) {
-      return new UpdateMappingAndMetadataIxData(discriminator, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName), updates);
-    }
-
-    public static UpdateMappingAndMetadataIxData read(final byte[] _data, final int _offset) {
-      if (_data == null || _data.length == 0) {
-        return null;
-      }
-      final var discriminator = createAnchorDiscriminator(_data, _offset);
-      int i = _offset + discriminator.length();
-      final byte[] _feedName = SerDeUtil.readbyteVector(4, _data, i);
-      final var feedName = SerDeUtil.decodeString(_feedName);
-      i += 4 + _feedName.length;
-      final var updates = SerDeUtil.readVector(4, UpdateOracleMappingAndMetadataEntriesWithId.class, UpdateOracleMappingAndMetadataEntriesWithId::read, _data, i);
-      return new UpdateMappingAndMetadataIxData(discriminator, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName), updates);
-    }
-
-    @Override
-    public int write(final byte[] _data, final int _offset) {
-      int i = _offset + discriminator.write(_data, _offset);
-      i += SerDeUtil.writeVector(4, _feedName, _data, i);
-      i += SerDeUtil.writeVector(4, updates, _data, i);
-      return i - _offset;
-    }
-
-    @Override
-    public int l() {
-      return 8 + 4 + _feedName.length + SerDeUtil.lenVector(4, updates);
-    }
-  }
-
   public static final Discriminator RESET_TWAP_DISCRIMINATOR = toDiscriminator(101, 216, 28, 92, 154, 79, 49, 187);
 
-  public static List<AccountMeta> resetTwapKeys(final PublicKey adminKey,
+  public static List<AccountMeta> resetTwapKeys(final SolanaAccounts solanaAccounts,
+                                                final PublicKey adminKey,
                                                 final PublicKey configurationKey,
-                                                final PublicKey oracleTwapsKey,
-                                                final PublicKey instructionSysvarAccountInfoKey) {
+                                                final PublicKey oracleTwapsKey) {
     return List.of(
       createReadOnlySigner(adminKey),
       createRead(configurationKey),
       createWrite(oracleTwapsKey),
-      createRead(instructionSysvarAccountInfoKey)
+      createRead(solanaAccounts.instructionsSysVar())
     );
   }
 
   /// @param token: u64
   public static Instruction resetTwap(final AccountMeta invokedScopeProgramMeta,
+                                      final SolanaAccounts solanaAccounts,
                                       final PublicKey adminKey,
                                       final PublicKey configurationKey,
                                       final PublicKey oracleTwapsKey,
-                                      final PublicKey instructionSysvarAccountInfoKey,
                                       final long token,
                                       final String feedName) {
     final var keys = resetTwapKeys(
+      solanaAccounts,
       adminKey,
       configurationKey,
-      oracleTwapsKey,
-      instructionSysvarAccountInfoKey
+      oracleTwapsKey
     );
     return resetTwap(invokedScopeProgramMeta, keys, token, feedName);
   }
@@ -621,312 +988,16 @@ public final class ScopeProgram {
     }
   }
 
-  public static final Discriminator SET_ADMIN_CACHED_DISCRIMINATOR = toDiscriminator(114, 14, 105, 205, 216, 148, 30, 75);
+  public static final Discriminator RESUME_CHAINLINKX_PRICE_DISCRIMINATOR = toDiscriminator(136, 48, 103, 146, 227, 97, 87, 108);
 
-  public static List<AccountMeta> setAdminCachedKeys(final PublicKey adminKey,
-                                                     final PublicKey configurationKey) {
-    return List.of(
-      createReadOnlySigner(adminKey),
-      createWrite(configurationKey)
-    );
-  }
-
-  public static Instruction setAdminCached(final AccountMeta invokedScopeProgramMeta,
-                                           final PublicKey adminKey,
-                                           final PublicKey configurationKey,
-                                           final PublicKey newAdmin,
-                                           final String feedName) {
-    final var keys = setAdminCachedKeys(
-      adminKey,
-      configurationKey
-    );
-    return setAdminCached(invokedScopeProgramMeta, keys, newAdmin, feedName);
-  }
-
-  public static Instruction setAdminCached(final AccountMeta invokedScopeProgramMeta,
-                                           final List<AccountMeta> keys,
-                                           final PublicKey newAdmin,
-                                           final String feedName) {
-    final byte[] _feedName = SerDeUtil.encodeString(feedName);
-    final byte[] _data = new byte[44 + _feedName.length];
-    int i = SET_ADMIN_CACHED_DISCRIMINATOR.write(_data, 0);
-    newAdmin.write(_data, i);
-    i += 32;
-    SerDeUtil.writeVector(4, _feedName, _data, i);
-
-    return Instruction.createInstruction(invokedScopeProgramMeta, keys, _data);
-  }
-
-  public record SetAdminCachedIxData(Discriminator discriminator, PublicKey newAdmin, String feedName, byte[] _feedName) implements SerDe {
-
-    public static SetAdminCachedIxData read(final Instruction instruction) {
-      return read(instruction.copyData(), 0);
-    }
-
-    public static final int NEW_ADMIN_OFFSET = 8;
-    public static final int FEED_NAME_OFFSET = 40;
-
-    public static SetAdminCachedIxData createRecord(final Discriminator discriminator, final PublicKey newAdmin, final String feedName) {
-      return new SetAdminCachedIxData(discriminator, newAdmin, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName));
-    }
-
-    public static SetAdminCachedIxData read(final byte[] _data, final int _offset) {
-      if (_data == null || _data.length == 0) {
-        return null;
-      }
-      final var discriminator = createAnchorDiscriminator(_data, _offset);
-      int i = _offset + discriminator.length();
-      final var newAdmin = readPubKey(_data, i);
-      i += 32;
-      final byte[] _feedName = SerDeUtil.readbyteVector(4, _data, i);
-      final var feedName = SerDeUtil.decodeString(_feedName);
-      return new SetAdminCachedIxData(discriminator, newAdmin, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName));
-    }
-
-    @Override
-    public int write(final byte[] _data, final int _offset) {
-      int i = _offset + discriminator.write(_data, _offset);
-      newAdmin.write(_data, i);
-      i += 32;
-      i += SerDeUtil.writeVector(4, _feedName, _data, i);
-      return i - _offset;
-    }
-
-    @Override
-    public int l() {
-      return 8 + 32 + 4 + _feedName.length;
-    }
-  }
-
-  public static final Discriminator APPROVE_ADMIN_CACHED_DISCRIMINATOR = toDiscriminator(101, 149, 97, 58, 48, 79, 16, 105);
-
-  public static List<AccountMeta> approveAdminCachedKeys(final PublicKey adminCachedKey,
-                                                         final PublicKey configurationKey) {
-    return List.of(
-      createReadOnlySigner(adminCachedKey),
-      createWrite(configurationKey)
-    );
-  }
-
-  public static Instruction approveAdminCached(final AccountMeta invokedScopeProgramMeta,
-                                               final PublicKey adminCachedKey,
-                                               final PublicKey configurationKey,
-                                               final String feedName) {
-    final var keys = approveAdminCachedKeys(
-      adminCachedKey,
-      configurationKey
-    );
-    return approveAdminCached(invokedScopeProgramMeta, keys, feedName);
-  }
-
-  public static Instruction approveAdminCached(final AccountMeta invokedScopeProgramMeta,
-                                               final List<AccountMeta> keys,
-                                               final String feedName) {
-    final byte[] _feedName = SerDeUtil.encodeString(feedName);
-    final byte[] _data = new byte[12 + _feedName.length];
-    int i = APPROVE_ADMIN_CACHED_DISCRIMINATOR.write(_data, 0);
-    SerDeUtil.writeVector(4, _feedName, _data, i);
-
-    return Instruction.createInstruction(invokedScopeProgramMeta, keys, _data);
-  }
-
-  public record ApproveAdminCachedIxData(Discriminator discriminator, String feedName, byte[] _feedName) implements SerDe {
-
-    public static ApproveAdminCachedIxData read(final Instruction instruction) {
-      return read(instruction.copyData(), 0);
-    }
-
-    public static final int FEED_NAME_OFFSET = 8;
-
-    public static ApproveAdminCachedIxData createRecord(final Discriminator discriminator, final String feedName) {
-      return new ApproveAdminCachedIxData(discriminator, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName));
-    }
-
-    public static ApproveAdminCachedIxData read(final byte[] _data, final int _offset) {
-      if (_data == null || _data.length == 0) {
-        return null;
-      }
-      final var discriminator = createAnchorDiscriminator(_data, _offset);
-      int i = _offset + discriminator.length();
-      final byte[] _feedName = SerDeUtil.readbyteVector(4, _data, i);
-      final var feedName = SerDeUtil.decodeString(_feedName);
-      return new ApproveAdminCachedIxData(discriminator, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName));
-    }
-
-    @Override
-    public int write(final byte[] _data, final int _offset) {
-      int i = _offset + discriminator.write(_data, _offset);
-      i += SerDeUtil.writeVector(4, _feedName, _data, i);
-      return i - _offset;
-    }
-
-    @Override
-    public int l() {
-      return 8 + 4 + _feedName.length;
-    }
-  }
-
-  public static final Discriminator CREATE_MINT_MAP_DISCRIMINATOR = toDiscriminator(216, 218, 224, 60, 23, 31, 193, 243);
-
-  public static List<AccountMeta> createMintMapKeys(final PublicKey adminKey,
-                                                    final PublicKey configurationKey,
-                                                    final PublicKey mappingsKey,
-                                                    final PublicKey systemProgramKey) {
-    return List.of(
-      createWritableSigner(adminKey),
-      createRead(configurationKey),
-      createWrite(mappingsKey),
-      createRead(systemProgramKey)
-    );
-  }
-
-  /// @param seedId: u64
-  /// @param bump: u8
-  /// @param scopeChains: Vec<u16[]>
-  public static Instruction createMintMap(final AccountMeta invokedScopeProgramMeta,
-                                          final PublicKey adminKey,
-                                          final PublicKey configurationKey,
-                                          final PublicKey mappingsKey,
-                                          final PublicKey systemProgramKey,
-                                          final PublicKey seedPk,
-                                          final long seedId,
-                                          final int bump,
-                                          final int[][] scopeChains) {
-    final var keys = createMintMapKeys(
-      adminKey,
-      configurationKey,
-      mappingsKey,
-      systemProgramKey
-    );
-    return createMintMap(
-      invokedScopeProgramMeta,
-      keys,
-      seedPk,
-      seedId,
-      bump,
-      scopeChains
-    );
-  }
-
-  /// @param seedId: u64
-  /// @param bump: u8
-  /// @param scopeChains: Vec<u16[]>
-  public static Instruction createMintMap(final AccountMeta invokedScopeProgramMeta,
-                                          final List<AccountMeta> keys,
-                                          final PublicKey seedPk,
-                                          final long seedId,
-                                          final int bump,
-                                          final int[][] scopeChains) {
-    final byte[] _data = new byte[49 + SerDeUtil.lenUnsignedShortVectorArray(4, scopeChains)];
-    int i = CREATE_MINT_MAP_DISCRIMINATOR.write(_data, 0);
-    seedPk.write(_data, i);
-    i += 32;
-    putInt64LE(_data, i, seedId);
-    i += 8;
-    _data[i] = (byte) bump;
-    ++i;
-    SerDeUtil.writeUnsignedShortVectorArrayChecked(4, scopeChains, 4, _data, i);
-
-    return Instruction.createInstruction(invokedScopeProgramMeta, keys, _data);
-  }
-
-  /// @param seedId: u64
-  /// @param bump: u8
-  /// @param scopeChains: Vec<u16[]>
-  public record CreateMintMapIxData(Discriminator discriminator,
-                                    PublicKey seedPk,
-                                    long seedId,
-                                    int bump,
-                                    int[][] scopeChains) implements SerDe {
-
-    public static CreateMintMapIxData read(final Instruction instruction) {
-      return read(instruction.copyData(), 0);
-    }
-
-    public static final int SEED_PK_OFFSET = 8;
-    public static final int SEED_ID_OFFSET = 40;
-    public static final int BUMP_OFFSET = 48;
-    public static final int SCOPE_CHAINS_OFFSET = 49;
-
-    public static CreateMintMapIxData read(final byte[] _data, final int _offset) {
-      if (_data == null || _data.length == 0) {
-        return null;
-      }
-      final var discriminator = createAnchorDiscriminator(_data, _offset);
-      int i = _offset + discriminator.length();
-      final var seedPk = readPubKey(_data, i);
-      i += 32;
-      final var seedId = getInt64LE(_data, i);
-      i += 8;
-      final var bump = _data[i] & 0xFF;
-      ++i;
-      final var scopeChains = SerDeUtil.readMultiDimensionUnsignedShortVectorArray(4, 4, _data, i);
-      return new CreateMintMapIxData(discriminator,
-                                     seedPk,
-                                     seedId,
-                                     bump,
-                                     scopeChains);
-    }
-
-    @Override
-    public int write(final byte[] _data, final int _offset) {
-      int i = _offset + discriminator.write(_data, _offset);
-      seedPk.write(_data, i);
-      i += 32;
-      putInt64LE(_data, i, seedId);
-      i += 8;
-      _data[i] = (byte) bump;
-      ++i;
-      i += SerDeUtil.writeUnsignedShortVectorArrayChecked(4, scopeChains, 4, _data, i);
-      return i - _offset;
-    }
-
-    @Override
-    public int l() {
-      return 8 + 32 + 8 + 1 + SerDeUtil.lenUnsignedShortVectorArray(4, scopeChains);
-    }
-  }
-
-  public static final Discriminator CLOSE_MINT_MAP_DISCRIMINATOR = toDiscriminator(146, 212, 203, 239, 191, 104, 38, 102);
-
-  public static List<AccountMeta> closeMintMapKeys(final PublicKey adminKey,
-                                                   final PublicKey configurationKey,
-                                                   final PublicKey mappingsKey,
-                                                   final PublicKey systemProgramKey) {
-    return List.of(
-      createWritableSigner(adminKey),
-      createRead(configurationKey),
-      createWrite(mappingsKey),
-      createRead(systemProgramKey)
-    );
-  }
-
-  public static Instruction closeMintMap(final AccountMeta invokedScopeProgramMeta,
-                                         final PublicKey adminKey,
-                                         final PublicKey configurationKey,
-                                         final PublicKey mappingsKey,
-                                         final PublicKey systemProgramKey) {
-    final var keys = closeMintMapKeys(
-      adminKey,
-      configurationKey,
-      mappingsKey,
-      systemProgramKey
-    );
-    return closeMintMap(invokedScopeProgramMeta, keys);
-  }
-
-  public static Instruction closeMintMap(final AccountMeta invokedScopeProgramMeta,
-                                         final List<AccountMeta> keys) {
-    return Instruction.createInstruction(invokedScopeProgramMeta, keys, CLOSE_MINT_MAP_DISCRIMINATOR);
-  }
-
-  public static final Discriminator RESUME_SUSPENDED_PRICE_V_2_DISCRIMINATOR = toDiscriminator(159, 237, 209, 194, 252, 121, 43, 140);
-
-  public static List<AccountMeta> resumeSuspendedPriceV2Keys(final PublicKey authorityKey,
-                                                             final PublicKey configurationKey,
-                                                             final PublicKey oraclePricesKey,
-                                                             final PublicKey oracleMappingsKey,
-                                                             final PublicKey tokensMetadataKey) {
+  /// Deprecated: use `resume_suspended_price_v2` instead. This one names no multiplier to
+  /// approve, so it now errors instead of resuming.
+  ///
+  public static List<AccountMeta> resumeChainlinkxPriceKeys(final PublicKey authorityKey,
+                                                            final PublicKey configurationKey,
+                                                            final PublicKey oraclePricesKey,
+                                                            final PublicKey oracleMappingsKey,
+                                                            final PublicKey tokensMetadataKey) {
     return List.of(
       createReadOnlySigner(authorityKey),
       createRead(configurationKey),
@@ -936,70 +1007,61 @@ public final class ScopeProgram {
     );
   }
 
+  /// Deprecated: use `resume_suspended_price_v2` instead. This one names no multiplier to
+  /// approve, so it now errors instead of resuming.
+  ///
   /// @param token: u16
-  public static Instruction resumeSuspendedPriceV2(final AccountMeta invokedScopeProgramMeta,
-                                                   final PublicKey authorityKey,
-                                                   final PublicKey configurationKey,
-                                                   final PublicKey oraclePricesKey,
-                                                   final PublicKey oracleMappingsKey,
-                                                   final PublicKey tokensMetadataKey,
-                                                   final int token,
-                                                   final String feedName,
-                                                   final double approvedMultiplier) {
-    final var keys = resumeSuspendedPriceV2Keys(
+  public static Instruction resumeChainlinkxPrice(final AccountMeta invokedScopeProgramMeta,
+                                                  final PublicKey authorityKey,
+                                                  final PublicKey configurationKey,
+                                                  final PublicKey oraclePricesKey,
+                                                  final PublicKey oracleMappingsKey,
+                                                  final PublicKey tokensMetadataKey,
+                                                  final int token,
+                                                  final String feedName) {
+    final var keys = resumeChainlinkxPriceKeys(
       authorityKey,
       configurationKey,
       oraclePricesKey,
       oracleMappingsKey,
       tokensMetadataKey
     );
-    return resumeSuspendedPriceV2(
-      invokedScopeProgramMeta,
-      keys,
-      token,
-      feedName,
-      approvedMultiplier
-    );
+    return resumeChainlinkxPrice(invokedScopeProgramMeta, keys, token, feedName);
   }
 
+  /// Deprecated: use `resume_suspended_price_v2` instead. This one names no multiplier to
+  /// approve, so it now errors instead of resuming.
+  ///
   /// @param token: u16
-  public static Instruction resumeSuspendedPriceV2(final AccountMeta invokedScopeProgramMeta,
-                                                   final List<AccountMeta> keys,
-                                                   final int token,
-                                                   final String feedName,
-                                                   final double approvedMultiplier) {
+  public static Instruction resumeChainlinkxPrice(final AccountMeta invokedScopeProgramMeta,
+                                                  final List<AccountMeta> keys,
+                                                  final int token,
+                                                  final String feedName) {
     final byte[] _feedName = SerDeUtil.encodeString(feedName);
-    final byte[] _data = new byte[22 + _feedName.length];
-    int i = RESUME_SUSPENDED_PRICE_V_2_DISCRIMINATOR.write(_data, 0);
+    final byte[] _data = new byte[14 + _feedName.length];
+    int i = RESUME_CHAINLINKX_PRICE_DISCRIMINATOR.write(_data, 0);
     putInt16LE(_data, i, token);
     i += 2;
-    i += SerDeUtil.writeVector(4, _feedName, _data, i);
-    putFloat64LE(_data, i, approvedMultiplier);
+    SerDeUtil.writeVector(4, _feedName, _data, i);
 
     return Instruction.createInstruction(invokedScopeProgramMeta, keys, _data);
   }
 
   /// @param token: u16
-  public record ResumeSuspendedPriceV2IxData(Discriminator discriminator,
-                                             int token,
-                                             String feedName, byte[] _feedName,
-                                             double approvedMultiplier) implements SerDe {
+  public record ResumeChainlinkxPriceIxData(Discriminator discriminator, int token, String feedName, byte[] _feedName) implements SerDe {
 
-    public static ResumeSuspendedPriceV2IxData read(final Instruction instruction) {
+    public static ResumeChainlinkxPriceIxData read(final Instruction instruction) {
       return read(instruction.copyData(), 0);
     }
 
     public static final int TOKEN_OFFSET = 8;
     public static final int FEED_NAME_OFFSET = 10;
 
-    public static ResumeSuspendedPriceV2IxData createRecord(final Discriminator discriminator,
-                                                            final int token,
-                                                            final String feedName,
-                                                            final double approvedMultiplier) {
-      return new ResumeSuspendedPriceV2IxData(discriminator, token, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName), approvedMultiplier);
+    public static ResumeChainlinkxPriceIxData createRecord(final Discriminator discriminator, final int token, final String feedName) {
+      return new ResumeChainlinkxPriceIxData(discriminator, token, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName));
     }
 
-    public static ResumeSuspendedPriceV2IxData read(final byte[] _data, final int _offset) {
+    public static ResumeChainlinkxPriceIxData read(final byte[] _data, final int _offset) {
       if (_data == null || _data.length == 0) {
         return null;
       }
@@ -1009,9 +1071,7 @@ public final class ScopeProgram {
       i += 2;
       final byte[] _feedName = SerDeUtil.readbyteVector(4, _data, i);
       final var feedName = SerDeUtil.decodeString(_feedName);
-      i += 4 + _feedName.length;
-      final var approvedMultiplier = getFloat64LE(_data, i);
-      return new ResumeSuspendedPriceV2IxData(discriminator, token, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName), approvedMultiplier);
+      return new ResumeChainlinkxPriceIxData(discriminator, token, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName));
     }
 
     @Override
@@ -1020,14 +1080,12 @@ public final class ScopeProgram {
       putInt16LE(_data, i, token);
       i += 2;
       i += SerDeUtil.writeVector(4, _feedName, _data, i);
-      putFloat64LE(_data, i, approvedMultiplier);
-      i += 8;
       return i - _offset;
     }
 
     @Override
     public int l() {
-      return 8 + 2 + 4 + _feedName.length + 8;
+      return 8 + 2 + 4 + _feedName.length;
     }
   }
 
@@ -1152,16 +1210,13 @@ public final class ScopeProgram {
     }
   }
 
-  public static final Discriminator RESUME_CHAINLINKX_PRICE_DISCRIMINATOR = toDiscriminator(136, 48, 103, 146, 227, 97, 87, 108);
+  public static final Discriminator RESUME_SUSPENDED_PRICE_V_2_DISCRIMINATOR = toDiscriminator(159, 237, 209, 194, 252, 121, 43, 140);
 
-  /// Deprecated: use `resume_suspended_price_v2` instead. This one names no multiplier to
-  /// approve, so it now errors instead of resuming.
-  ///
-  public static List<AccountMeta> resumeChainlinkxPriceKeys(final PublicKey authorityKey,
-                                                            final PublicKey configurationKey,
-                                                            final PublicKey oraclePricesKey,
-                                                            final PublicKey oracleMappingsKey,
-                                                            final PublicKey tokensMetadataKey) {
+  public static List<AccountMeta> resumeSuspendedPriceV2Keys(final PublicKey authorityKey,
+                                                             final PublicKey configurationKey,
+                                                             final PublicKey oraclePricesKey,
+                                                             final PublicKey oracleMappingsKey,
+                                                             final PublicKey tokensMetadataKey) {
     return List.of(
       createReadOnlySigner(authorityKey),
       createRead(configurationKey),
@@ -1171,160 +1226,70 @@ public final class ScopeProgram {
     );
   }
 
-  /// Deprecated: use `resume_suspended_price_v2` instead. This one names no multiplier to
-  /// approve, so it now errors instead of resuming.
-  ///
   /// @param token: u16
-  public static Instruction resumeChainlinkxPrice(final AccountMeta invokedScopeProgramMeta,
-                                                  final PublicKey authorityKey,
-                                                  final PublicKey configurationKey,
-                                                  final PublicKey oraclePricesKey,
-                                                  final PublicKey oracleMappingsKey,
-                                                  final PublicKey tokensMetadataKey,
-                                                  final int token,
-                                                  final String feedName) {
-    final var keys = resumeChainlinkxPriceKeys(
+  public static Instruction resumeSuspendedPriceV2(final AccountMeta invokedScopeProgramMeta,
+                                                   final PublicKey authorityKey,
+                                                   final PublicKey configurationKey,
+                                                   final PublicKey oraclePricesKey,
+                                                   final PublicKey oracleMappingsKey,
+                                                   final PublicKey tokensMetadataKey,
+                                                   final int token,
+                                                   final String feedName,
+                                                   final double approvedMultiplier) {
+    final var keys = resumeSuspendedPriceV2Keys(
       authorityKey,
       configurationKey,
       oraclePricesKey,
       oracleMappingsKey,
       tokensMetadataKey
     );
-    return resumeChainlinkxPrice(invokedScopeProgramMeta, keys, token, feedName);
-  }
-
-  /// Deprecated: use `resume_suspended_price_v2` instead. This one names no multiplier to
-  /// approve, so it now errors instead of resuming.
-  ///
-  /// @param token: u16
-  public static Instruction resumeChainlinkxPrice(final AccountMeta invokedScopeProgramMeta,
-                                                  final List<AccountMeta> keys,
-                                                  final int token,
-                                                  final String feedName) {
-    final byte[] _feedName = SerDeUtil.encodeString(feedName);
-    final byte[] _data = new byte[14 + _feedName.length];
-    int i = RESUME_CHAINLINKX_PRICE_DISCRIMINATOR.write(_data, 0);
-    putInt16LE(_data, i, token);
-    i += 2;
-    SerDeUtil.writeVector(4, _feedName, _data, i);
-
-    return Instruction.createInstruction(invokedScopeProgramMeta, keys, _data);
-  }
-
-  /// @param token: u16
-  public record ResumeChainlinkxPriceIxData(Discriminator discriminator, int token, String feedName, byte[] _feedName) implements SerDe {
-
-    public static ResumeChainlinkxPriceIxData read(final Instruction instruction) {
-      return read(instruction.copyData(), 0);
-    }
-
-    public static final int TOKEN_OFFSET = 8;
-    public static final int FEED_NAME_OFFSET = 10;
-
-    public static ResumeChainlinkxPriceIxData createRecord(final Discriminator discriminator, final int token, final String feedName) {
-      return new ResumeChainlinkxPriceIxData(discriminator, token, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName));
-    }
-
-    public static ResumeChainlinkxPriceIxData read(final byte[] _data, final int _offset) {
-      if (_data == null || _data.length == 0) {
-        return null;
-      }
-      final var discriminator = createAnchorDiscriminator(_data, _offset);
-      int i = _offset + discriminator.length();
-      final var token = Short.toUnsignedInt(getInt16LE(_data, i));
-      i += 2;
-      final byte[] _feedName = SerDeUtil.readbyteVector(4, _data, i);
-      final var feedName = SerDeUtil.decodeString(_feedName);
-      return new ResumeChainlinkxPriceIxData(discriminator, token, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName));
-    }
-
-    @Override
-    public int write(final byte[] _data, final int _offset) {
-      int i = _offset + discriminator.write(_data, _offset);
-      putInt16LE(_data, i, token);
-      i += 2;
-      i += SerDeUtil.writeVector(4, _feedName, _data, i);
-      return i - _offset;
-    }
-
-    @Override
-    public int l() {
-      return 8 + 2 + 4 + _feedName.length;
-    }
-  }
-
-  public static final Discriminator FREEZE_PRICE_DISCRIMINATOR = toDiscriminator(82, 182, 166, 239, 171, 188, 133, 14);
-
-  public static List<AccountMeta> freezePriceKeys(final PublicKey authorityKey,
-                                                  final PublicKey configurationKey,
-                                                  final PublicKey oracleMappingsKey) {
-    return List.of(
-      createReadOnlySigner(authorityKey),
-      createRead(configurationKey),
-      createWrite(oracleMappingsKey)
-    );
-  }
-
-  /// @param token: u16
-  public static Instruction freezePrice(final AccountMeta invokedScopeProgramMeta,
-                                        final PublicKey authorityKey,
-                                        final PublicKey configurationKey,
-                                        final PublicKey oracleMappingsKey,
-                                        final int token,
-                                        final String feedName,
-                                        final boolean freeze) {
-    final var keys = freezePriceKeys(
-      authorityKey,
-      configurationKey,
-      oracleMappingsKey
-    );
-    return freezePrice(
+    return resumeSuspendedPriceV2(
       invokedScopeProgramMeta,
       keys,
       token,
       feedName,
-      freeze
+      approvedMultiplier
     );
   }
 
   /// @param token: u16
-  public static Instruction freezePrice(final AccountMeta invokedScopeProgramMeta,
-                                        final List<AccountMeta> keys,
-                                        final int token,
-                                        final String feedName,
-                                        final boolean freeze) {
+  public static Instruction resumeSuspendedPriceV2(final AccountMeta invokedScopeProgramMeta,
+                                                   final List<AccountMeta> keys,
+                                                   final int token,
+                                                   final String feedName,
+                                                   final double approvedMultiplier) {
     final byte[] _feedName = SerDeUtil.encodeString(feedName);
-    final byte[] _data = new byte[15 + _feedName.length];
-    int i = FREEZE_PRICE_DISCRIMINATOR.write(_data, 0);
+    final byte[] _data = new byte[22 + _feedName.length];
+    int i = RESUME_SUSPENDED_PRICE_V_2_DISCRIMINATOR.write(_data, 0);
     putInt16LE(_data, i, token);
     i += 2;
     i += SerDeUtil.writeVector(4, _feedName, _data, i);
-    _data[i] = (byte) (freeze ? 1 : 0);
+    putFloat64LE(_data, i, approvedMultiplier);
 
     return Instruction.createInstruction(invokedScopeProgramMeta, keys, _data);
   }
 
   /// @param token: u16
-  public record FreezePriceIxData(Discriminator discriminator,
-                                  int token,
-                                  String feedName, byte[] _feedName,
-                                  boolean freeze) implements SerDe {
+  public record ResumeSuspendedPriceV2IxData(Discriminator discriminator,
+                                             int token,
+                                             String feedName, byte[] _feedName,
+                                             double approvedMultiplier) implements SerDe {
 
-    public static FreezePriceIxData read(final Instruction instruction) {
+    public static ResumeSuspendedPriceV2IxData read(final Instruction instruction) {
       return read(instruction.copyData(), 0);
     }
 
     public static final int TOKEN_OFFSET = 8;
     public static final int FEED_NAME_OFFSET = 10;
 
-    public static FreezePriceIxData createRecord(final Discriminator discriminator,
-                                                 final int token,
-                                                 final String feedName,
-                                                 final boolean freeze) {
-      return new FreezePriceIxData(discriminator, token, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName), freeze);
+    public static ResumeSuspendedPriceV2IxData createRecord(final Discriminator discriminator,
+                                                            final int token,
+                                                            final String feedName,
+                                                            final double approvedMultiplier) {
+      return new ResumeSuspendedPriceV2IxData(discriminator, token, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName), approvedMultiplier);
     }
 
-    public static FreezePriceIxData read(final byte[] _data, final int _offset) {
+    public static ResumeSuspendedPriceV2IxData read(final byte[] _data, final int _offset) {
       if (_data == null || _data.length == 0) {
         return null;
       }
@@ -1335,8 +1300,8 @@ public final class ScopeProgram {
       final byte[] _feedName = SerDeUtil.readbyteVector(4, _data, i);
       final var feedName = SerDeUtil.decodeString(_feedName);
       i += 4 + _feedName.length;
-      final var freeze = _data[i] == 1;
-      return new FreezePriceIxData(discriminator, token, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName), freeze);
+      final var approvedMultiplier = getFloat64LE(_data, i);
+      return new ResumeSuspendedPriceV2IxData(discriminator, token, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName), approvedMultiplier);
     }
 
     @Override
@@ -1345,14 +1310,91 @@ public final class ScopeProgram {
       putInt16LE(_data, i, token);
       i += 2;
       i += SerDeUtil.writeVector(4, _feedName, _data, i);
-      _data[i] = (byte) (freeze ? 1 : 0);
-      ++i;
+      putFloat64LE(_data, i, approvedMultiplier);
+      i += 8;
       return i - _offset;
     }
 
     @Override
     public int l() {
-      return 8 + 2 + 4 + _feedName.length + 1;
+      return 8 + 2 + 4 + _feedName.length + 8;
+    }
+  }
+
+  public static final Discriminator SET_ADMIN_CACHED_DISCRIMINATOR = toDiscriminator(114, 14, 105, 205, 216, 148, 30, 75);
+
+  public static List<AccountMeta> setAdminCachedKeys(final PublicKey adminKey,
+                                                     final PublicKey configurationKey) {
+    return List.of(
+      createReadOnlySigner(adminKey),
+      createWrite(configurationKey)
+    );
+  }
+
+  public static Instruction setAdminCached(final AccountMeta invokedScopeProgramMeta,
+                                           final PublicKey adminKey,
+                                           final PublicKey configurationKey,
+                                           final PublicKey newAdmin,
+                                           final String feedName) {
+    final var keys = setAdminCachedKeys(
+      adminKey,
+      configurationKey
+    );
+    return setAdminCached(invokedScopeProgramMeta, keys, newAdmin, feedName);
+  }
+
+  public static Instruction setAdminCached(final AccountMeta invokedScopeProgramMeta,
+                                           final List<AccountMeta> keys,
+                                           final PublicKey newAdmin,
+                                           final String feedName) {
+    final byte[] _feedName = SerDeUtil.encodeString(feedName);
+    final byte[] _data = new byte[44 + _feedName.length];
+    int i = SET_ADMIN_CACHED_DISCRIMINATOR.write(_data, 0);
+    newAdmin.write(_data, i);
+    i += 32;
+    SerDeUtil.writeVector(4, _feedName, _data, i);
+
+    return Instruction.createInstruction(invokedScopeProgramMeta, keys, _data);
+  }
+
+  public record SetAdminCachedIxData(Discriminator discriminator, PublicKey newAdmin, String feedName, byte[] _feedName) implements SerDe {
+
+    public static SetAdminCachedIxData read(final Instruction instruction) {
+      return read(instruction.copyData(), 0);
+    }
+
+    public static final int NEW_ADMIN_OFFSET = 8;
+    public static final int FEED_NAME_OFFSET = 40;
+
+    public static SetAdminCachedIxData createRecord(final Discriminator discriminator, final PublicKey newAdmin, final String feedName) {
+      return new SetAdminCachedIxData(discriminator, newAdmin, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName));
+    }
+
+    public static SetAdminCachedIxData read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      final var discriminator = createAnchorDiscriminator(_data, _offset);
+      int i = _offset + discriminator.length();
+      final var newAdmin = readPubKey(_data, i);
+      i += 32;
+      final byte[] _feedName = SerDeUtil.readbyteVector(4, _data, i);
+      final var feedName = SerDeUtil.decodeString(_feedName);
+      return new SetAdminCachedIxData(discriminator, newAdmin, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName));
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + discriminator.write(_data, _offset);
+      newAdmin.write(_data, i);
+      i += 32;
+      i += SerDeUtil.writeVector(4, _feedName, _data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return 8 + 32 + 4 + _feedName.length;
     }
   }
 
@@ -1507,6 +1549,100 @@ public final class ScopeProgram {
     @Override
     public int l() {
       return 8 + 32 + 4 + _feedName.length;
+    }
+  }
+
+  public static final Discriminator UPDATE_MAPPING_AND_METADATA_DISCRIMINATOR = toDiscriminator(158, 81, 149, 146, 206, 154, 91, 56);
+
+  /// @param oraclePricesKey Price entry will be reset if the corresponding mapping changes
+  /// @param oracleTwapsKey Twap entry will be reset if the corresponding mapping changes
+  public static List<AccountMeta> updateMappingAndMetadataKeys(final PublicKey adminKey,
+                                                               final PublicKey configurationKey,
+                                                               final PublicKey oracleMappingsKey,
+                                                               final PublicKey tokensMetadataKey,
+                                                               final PublicKey oraclePricesKey,
+                                                               final PublicKey oracleTwapsKey) {
+    return List.of(
+      createReadOnlySigner(adminKey),
+      createRead(configurationKey),
+      createWrite(oracleMappingsKey),
+      createWrite(tokensMetadataKey),
+      createWrite(oraclePricesKey),
+      createWrite(oracleTwapsKey)
+    );
+  }
+
+  /// @param oraclePricesKey Price entry will be reset if the corresponding mapping changes
+  /// @param oracleTwapsKey Twap entry will be reset if the corresponding mapping changes
+  public static Instruction updateMappingAndMetadata(final AccountMeta invokedScopeProgramMeta,
+                                                     final PublicKey adminKey,
+                                                     final PublicKey configurationKey,
+                                                     final PublicKey oracleMappingsKey,
+                                                     final PublicKey tokensMetadataKey,
+                                                     final PublicKey oraclePricesKey,
+                                                     final PublicKey oracleTwapsKey,
+                                                     final String feedName,
+                                                     final UpdateOracleMappingAndMetadataEntriesWithId[] updates) {
+    final var keys = updateMappingAndMetadataKeys(
+      adminKey,
+      configurationKey,
+      oracleMappingsKey,
+      tokensMetadataKey,
+      oraclePricesKey,
+      oracleTwapsKey
+    );
+    return updateMappingAndMetadata(invokedScopeProgramMeta, keys, feedName, updates);
+  }
+
+  public static Instruction updateMappingAndMetadata(final AccountMeta invokedScopeProgramMeta,
+                                                     final List<AccountMeta> keys,
+                                                     final String feedName,
+                                                     final UpdateOracleMappingAndMetadataEntriesWithId[] updates) {
+    final byte[] _feedName = SerDeUtil.encodeString(feedName);
+    final byte[] _data = new byte[12 + _feedName.length + SerDeUtil.lenVector(4, updates)];
+    int i = UPDATE_MAPPING_AND_METADATA_DISCRIMINATOR.write(_data, 0);
+    i += SerDeUtil.writeVector(4, _feedName, _data, i);
+    SerDeUtil.writeVector(4, updates, _data, i);
+
+    return Instruction.createInstruction(invokedScopeProgramMeta, keys, _data);
+  }
+
+  public record UpdateMappingAndMetadataIxData(Discriminator discriminator, String feedName, byte[] _feedName, UpdateOracleMappingAndMetadataEntriesWithId[] updates) implements SerDe {
+
+    public static UpdateMappingAndMetadataIxData read(final Instruction instruction) {
+      return read(instruction.copyData(), 0);
+    }
+
+    public static final int FEED_NAME_OFFSET = 8;
+
+    public static UpdateMappingAndMetadataIxData createRecord(final Discriminator discriminator, final String feedName, final UpdateOracleMappingAndMetadataEntriesWithId[] updates) {
+      return new UpdateMappingAndMetadataIxData(discriminator, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName), updates);
+    }
+
+    public static UpdateMappingAndMetadataIxData read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      final var discriminator = createAnchorDiscriminator(_data, _offset);
+      int i = _offset + discriminator.length();
+      final byte[] _feedName = SerDeUtil.readbyteVector(4, _data, i);
+      final var feedName = SerDeUtil.decodeString(_feedName);
+      i += 4 + _feedName.length;
+      final var updates = SerDeUtil.readVector(4, UpdateOracleMappingAndMetadataEntriesWithId.class, UpdateOracleMappingAndMetadataEntriesWithId::read, _data, i);
+      return new UpdateMappingAndMetadataIxData(discriminator, feedName, feedName == null ? null : SerDeUtil.encodeString(feedName), updates);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + discriminator.write(_data, _offset);
+      i += SerDeUtil.writeVector(4, _feedName, _data, i);
+      i += SerDeUtil.writeVector(4, updates, _data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return 8 + 4 + _feedName.length + SerDeUtil.lenVector(4, updates);
     }
   }
 

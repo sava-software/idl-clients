@@ -9,7 +9,6 @@ import java.util.Set;
 
 public record Chainlink(int index,
                         PublicKey oracle,
-                        long confidenceFactor,
                         Set<EmaType> emaTypes,
                         ScopeEntry refPrice,
                         OptionalInt refPriceToleranceBps) implements ReferencesEntry {

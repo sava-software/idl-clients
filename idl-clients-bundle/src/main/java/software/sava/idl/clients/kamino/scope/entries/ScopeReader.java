@@ -12,6 +12,9 @@ import software.sava.rpc.json.http.response.AccountInfo;
 
 import java.math.BigDecimal;
 
+/// Kamino's published IDL does not describe the configuration that some oracle types, such as
+/// `DiscountToMaturity`, keep in a mapping's generic data, so their entries do not carry it.
+/// [OracleMappings#generic()] has the raw bytes.
 public interface ScopeReader {
 
   /// Resolve a raw `OracleMappings.price_types` byte to its oracle type, or `null`

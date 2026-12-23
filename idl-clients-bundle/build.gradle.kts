@@ -203,7 +203,6 @@ hardening {
     mutators = "STRONGER,EXPERIMENTAL_NAKED_RECEIVER"
     targetClasses = listOf("software.sava.idl.clients.kamino.scope.*")
     excludedClasses = notMutated
-    // 51 kamino.scope.gen.* classes
     declineExclusionAudit("software.sava.idl.clients.*.gen.*", generatedDecline)
     targetTests = "software.sava.idl.clients.kamino.*Test*"
   }

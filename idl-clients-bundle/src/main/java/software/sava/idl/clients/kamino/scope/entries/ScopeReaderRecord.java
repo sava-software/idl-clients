@@ -228,18 +228,11 @@ record ScopeReaderRecord(ScopeEntry[] entries,
         final var capEntry = entry(cappedMostRecentOf.capEntry());
         yield new CappedMostRecentOf(i, sources, cappedMostRecentOf.maxDivergenceBps(), cappedMostRecentOf.sourcesMaxAgeS(), capEntry);
       }
-      case ChainlinkRWA -> {
-        final var cfg = V8.read(generic[i], 0);
-        yield new ChainlinkRWA(i, priceAccount, cfg.marketStatusBehavior(), emaTypes);
-      }
-      case ChainlinkX -> {
-        final var cfg = ChainlinkXMappingData.read(generic[i], 0);
-        yield new ChainlinkX(i, priceAccount, cfg.marketStatusBehavior(), emaTypes, cfg.dailyAutoApprovalBps());
-      }
+      case ChainlinkRWA -> new ChainlinkRWA(i, priceAccount, emaTypes);
+      case ChainlinkX -> new ChainlinkX(i, priceAccount, emaTypes);
       case Chainlink -> {
-        final var cfg = V3.read(generic[i], 0);
         final var band = band(i);
-        yield new Chainlink(i, priceAccount, cfg.confidenceFactor(), emaTypes, band.refPrice(), band.toleranceBps());
+        yield new Chainlink(i, priceAccount, emaTypes, band.refPrice(), band.toleranceBps());
       }
       case ChainlinkExchangeRate -> new ChainlinkExchangeRate(i, priceAccount, emaTypes);
       case Conditional -> {
@@ -257,14 +250,8 @@ record ScopeReaderRecord(ScopeEntry[] entries,
         yield new Conditional(i, condition, data.toleranceBps(), sources);
       }
       case ChainlinkNAV -> new ChainlinkNAV(i, priceAccount, emaTypes);
-      case DiscountToMaturity -> {
-        final var dtm = DiscountToMaturityData.read(generic[i], 0);
-        yield new DiscountToMaturity(i, dtm.discountPerYearBps(), dtm.maturityTimestamp());
-      }
-      case ExponentTranching -> {
-        final var data = ExponentTranchingData.read(generic[i], 0);
-        yield new ExponentTranching(i, priceAccount, data.trancheSide(), emaTypes);
-      }
+      case DiscountToMaturity -> new DiscountToMaturity(i);
+      case ExponentTranching -> new ExponentTranching(i, priceAccount, emaTypes);
       case FixedPrice -> {
         final var price = Price.read(generic[i], 0);
         yield software.sava.idl.clients.kamino.scope.entries.FixedPrice.createEntry(i, price.value(), price.exp());
@@ -320,10 +307,7 @@ record ScopeReaderRecord(ScopeEntry[] entries,
       case SplBalance -> new SplBalance(i, priceAccount);
       case SplStake -> new SplStake(i, priceAccount);
       case StakedSolBalance -> new StakedSolBalance(i, priceAccount);
-      case Token2022Multiplier -> {
-        final var mappingData = Token2022MultiplierMappingData.read(generic[i], 0);
-        yield new Token2022Multiplier(i, priceAccount, emaTypes, mappingData.dailyAutoApprovalBps());
-      }
+      case Token2022Multiplier -> new Token2022Multiplier(i, priceAccount, emaTypes);
       case TotalMintSupply -> new TotalMintSupply(i, priceAccount, emaTypes);
       case Unused -> new Unused(i);
       // Exhaustive, like ScopeProgramClient.refreshPriceListExtraAccounts: a constant a

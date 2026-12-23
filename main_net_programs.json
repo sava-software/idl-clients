@@ -300,7 +300,6 @@
       "module": "bundle",
       "package": "kamino.scope",
       "program": "HFn8GnPADiny6XqUoWE8uRPPxb29ikn4yTuPa9MF2fWJ",
-      "idlFile": "idls/kamino_scope_0.45.0.json",
       "vcs": {
         "repo": "Kamino-Finance/scope-sdk",
         "path": "src/idl/scope.json",
@@ -308,7 +307,7 @@
       },
       "review": {
         "deploySlot": 485044736,
-        "verdict": "The 947824-byte image deployed at slot 485044736 (2026-12-23 15:14:18 UTC), reread at finalized slot 485094510 from ProgramData DuKtB88SQGJbow5jxmUSwgJWmC7zma8mX3Nodz1Gsjs2 under the unchanged authority 4R33WT7isNgzALNyvpZKiZQARtZNAXarWB3prUbPkXX7, is byte-identical to Kamino-Finance/scope release/v0.46.0's scope-0.46.0.so (tag eff5d61b35f21246c02c263087c57f80238f52e7), sha256 abb1548ff4876e4a72231329b416a162046d23d547ded6160151147c426a79e0. v0.46.0 moves Scope to Anchor 1.2.2. Its 16 instructions keep their discriminators, arguments and account lists, its accounts their discriminators and its 88 errors their codes; the types the entry readers decode keep their encoding. The anchor IDL account is closed and the IDL is published at the metadata PDA instead, but that document leaves out types no instruction or account refers to, eight of which the entry readers decode, and declares idl_missing_types, which exists only under the idl-build feature and which the deployed program does not dispatch. The client is therefore generated from the complete 0.45.0 document, as converted from the closed account (idls/kamino_scope_0.45.0.json), until Kamino publishes one with the missing types."
+        "verdict": "The 947824-byte image deployed at slot 485044736 (2026-12-23 15:14:18 UTC), reread at finalized slot 485094510 from ProgramData DuKtB88SQGJbow5jxmUSwgJWmC7zma8mX3Nodz1Gsjs2 under the unchanged authority 4R33WT7isNgzALNyvpZKiZQARtZNAXarWB3prUbPkXX7, is byte-identical to Kamino-Finance/scope release/v0.46.0's scope-0.46.0.so (tag eff5d61b35f21246c02c263087c57f80238f52e7), sha256 abb1548ff4876e4a72231329b416a162046d23d547ded6160151147c426a79e0. v0.46.0 moves Scope to Anchor 1.2.2. Its 16 instructions keep their discriminators, arguments and account lists, its accounts their discriminators and its 88 errors their codes; the types it still declares keep their encoding. The anchor IDL account is closed and the IDL is published at the metadata PDA instead, but that document leaves out types no instruction or account refers to, and declares idl_missing_types, which exists only under the idl-build feature and which the deployed program does not dispatch. Among the types left out are the ones that describe the generic data of Chainlink, ChainlinkRWA, ChainlinkX, DiscountToMaturity, ExponentTranching and Token2022Multiplier mappings, so the entry readers no longer decode it (Jim, 2026-12-23)."
       }
     },
     {

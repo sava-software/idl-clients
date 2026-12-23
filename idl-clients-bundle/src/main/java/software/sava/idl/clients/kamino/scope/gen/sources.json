@@ -1,6 +1,6 @@
 {
   "program": "HFn8GnPADiny6XqUoWE8uRPPxb29ikn4yTuPa9MF2fWJ",
-  "deployed": null,
+  "deployed": "metadata",
   "lastDeploySlot": 485044736,
   "programDataState": "upgradeable",
   "programDataStateSlot": 440077852,
@@ -10,9 +10,8 @@
     "metadata": {
       "origin": "HMg25YLSAY5gfDgAvuv7vA1cbZ71FkHQ9pEkzArNQbgf",
       "hash": "6ff3a729854545276b9c41534bd498f3289be13621016acd5556b54a721d85aa",
-      "matchesDeployed": false,
-      "file": "metadata.json",
-      "verbatim": "metadata.json"
+      "matchesDeployed": true,
+      "verbatim": "idl.json"
     },
     "vcs": {
       "origin": "github:Kamino-Finance/scope-sdk@master/src/idl/scope.json",
