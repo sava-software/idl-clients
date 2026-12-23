@@ -30,27 +30,57 @@ public record ScopeFeedAccounts(PublicKey oraclePrices,
       "575gnsnEyHBitEqjnWcXPFsJFiJ5dH5i9twxqpgCfeJF"
   );
 
-  /// A fourth live feed. No klend reserve refers to it today; it is here so
-  /// [#MAINNET_FEEDS] is the complete set rather than the subset klend happens to use.
+  /// A fourth live feed, which the SDK's constants do not list either.
   public static final ScopeFeedAccounts SCOPE_MAINNET_FOURTH_FEED = createAccounts(
       "AMjqm5S4QaAHWLv52jJiRpFNW1qo23F6ZM5ChCF5tYgc",
       "CX3u7L7HbBknwDdkHmzkKiMex6oF35s5NjGNZFUFCxpH",
       "6YnHNqmhsSJATKyX3aFMcXHeVmWasUkpYmEpF3Pyv3WM"
   );
 
-  /// Every scope feed that exists on mainnet: the program owns exactly four
-  /// `Configuration` accounts, and these are them.
+  /// The scope feeds on mainnet, read from the program's `Configuration` accounts on
+  /// 2026-12-23. Anyone can create a feed, so newer ones can be missing here, and a listed
+  /// feed is not necessarily run by Kamino.
   ///
   /// The feed accounts cannot be derived from the price feed a reserve stores — the
   /// `Configuration` PDA seeds on the feed's *name* (`["conf", name]`, see
   /// `KaminoAccounts.scopeFeedConfiguration`), which the reserve does not carry — so the
   /// mapping is enumerated instead. The first two are the SDK's `hubble` and `klend`
-  /// feeds; the other two were read off chain, and their names are not published.
+  /// feeds; the names of the others are not published.
   public static final List<ScopeFeedAccounts> MAINNET_FEEDS = List.of(
       SCOPE_MAINNET_HUBBLE_FEED,
       SCOPE_MAINNET_KLEND_FEED,
       SCOPE_MAINNET_THIRD_FEED,
-      SCOPE_MAINNET_FOURTH_FEED
+      SCOPE_MAINNET_FOURTH_FEED,
+      createAccounts(
+          "HbdKwCarPi9iN7xEXfjRULpUF1fgLyczcvEQZbk7J7bn",
+          "BJFsFi5ZZnUvmkiAQ5MUBV5MQ7KZ3TAfDpDqbvBdUH5t",
+          "BoEpzkzMRLePueVL6Me7gKKkn4yPtxkxompVPfnMgptN"
+      ),
+      createAccounts(
+          "5wzyHbhE1GBLWX6Uu4EbXmipovVcHwgCvaJL1cT8pXXz",
+          "8wA2ts8kwRRxd1nQ6CoP184GPtua7bR3U3YX75uctbSf",
+          "GNjJdBfJ5xkGeaArVAbgupHgmMRGVpReKrz9Fm5avKbx"
+      ),
+      createAccounts(
+          "6j7GLwiESj5SmFjJb64Gdho5kCN7uZinnZTn7hopHhv",
+          "Gam7CniPoKNTiZPaDrApr2zTQiXKEKtRufKbBg8izXDU",
+          "EHm6NH4NtYQCPYDQK2xW6wFjuTwKsAmym12aLoeW6ALN"
+      ),
+      createAccounts(
+          "8p9ovGz1sM2xiQZPKa2mK4Y8CRjRL94XYDt5LzDySAmp",
+          "A4z6B9F978ho2wn6wzHSjwRESZbEkUcmMCcps5uxqp66",
+          "CjhggtfpQDBDBZbFkfUdnxCmNGTApkpfjMF44zmGU8Nx"
+      ),
+      createAccounts(
+          "CmkuipXurYARumqbcWvwZmR9eur9gCs6XaHjW6Jt8sv8",
+          "DMTW9oqpJo8toJHWCZyiPXw45aLaxEQwY4WpjyeydzGr",
+          "4wTVVUiHLbYXPEv6yAnaVCpRK2xSeS3BAyWJVp6K67jV"
+      ),
+      createAccounts(
+          "Fi3upe6sAyt1QHEQ3ZLZRmeWqCgYbUatPSE5SgUbWfzX",
+          "H284H8eJCc4RQ36H88jC2JcWJ2RJp6XSvZU19RA5hWJM",
+          "CbenN63S597N8UZRJ6287XFHpBkcTHMGy4pMRLEnNXJT"
+      )
   );
 
   public static ScopeFeedAccounts createAccounts(final String oraclePrices,

@@ -128,6 +128,15 @@ final class KaminoAccountsTests {
         ScopeFeedAccounts.SCOPE_MAINNET_THIRD_FEED,
         ACCOUNTS.scopeFeed(PublicKey.fromBase58Encoded("82tcZDwUSGnmekst8cU4TCgQ4KLFGdtgbVkekHeibN7V"))
     );
+    // nine live klend reserves point at this one (slot 485188477)
+    assertEquals(
+        ScopeFeedAccounts.createAccounts(
+            "HbdKwCarPi9iN7xEXfjRULpUF1fgLyczcvEQZbk7J7bn",
+            "BJFsFi5ZZnUvmkiAQ5MUBV5MQ7KZ3TAfDpDqbvBdUH5t",
+            "BoEpzkzMRLePueVL6Me7gKKkn4yPtxkxompVPfnMgptN"
+        ),
+        ACCOUNTS.scopeFeed(PublicKey.fromBase58Encoded("HbdKwCarPi9iN7xEXfjRULpUF1fgLyczcvEQZbk7J7bn"))
+    );
 
     // the map is keyed on the prices account; the mappings and configuration are distinct
     // accounts and must not be usable as keys
@@ -136,16 +145,15 @@ final class KaminoAccountsTests {
       assertNull(ACCOUNTS.scopeFeed(feed.configuration()));
     }
 
-    // four feeds, twelve distinct accounts
-    assertEquals(4, ScopeFeedAccounts.MAINNET_FEEDS.size());
-    assertEquals(12, ScopeFeedAccounts.MAINNET_FEEDS.stream()
+    // no account is listed twice
+    assertEquals(3L * ScopeFeedAccounts.MAINNET_FEEDS.size(), ScopeFeedAccounts.MAINNET_FEEDS.stream()
         .flatMap(feed -> Stream.of(feed.oraclePrices(), feed.oracleMappings(), feed.configuration()))
         .distinct().count()
     );
   }
 
   /// The two feeds whose names the scope SDK publishes are reachable from the name alone,
-  /// which is what `["conf", name]` claims — and is the reason the other two, whose names
+  /// which is what `["conf", name]` claims — and is the reason the others, whose names
   /// are not published, have to be enumerated instead of derived.
   @Test
   void namedScopeFeedConfigurationsDeriveFromTheirFeedName() {

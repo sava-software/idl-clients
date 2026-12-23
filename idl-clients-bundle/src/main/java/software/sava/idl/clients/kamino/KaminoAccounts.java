@@ -377,10 +377,10 @@ public interface KaminoAccounts {
   /// in `config.tokenInfo.scopeConfiguration.priceFeed`, and the account klend checks the
   /// passed `scopePrices` against.
   ///
-  /// Covers every feed on mainnet ([ScopeFeedAccounts#MAINNET_FEEDS]), not only the two the
-  /// scope SDK names. Returns null for anything else, including the null sentinel and the
-  /// default key a reserve carries when its scope feed is disabled — around a fifth of live
-  /// reserves — so callers must handle a null rather than treat it as a lookup failure.
+  /// Covers [ScopeFeedAccounts#MAINNET_FEEDS], not only the two feeds the scope SDK names.
+  /// Returns null for anything else, including a feed created since that list was read, and
+  /// the null sentinel and the default key a reserve carries when its scope feed is disabled,
+  /// so callers must handle a null rather than treat it as a lookup failure.
   ///
   /// A handful of reserves store a scope *configuration* address here instead of an
   /// oracle-prices one. That is upstream configuration, not a gap in this map: klend only
