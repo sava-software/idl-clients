@@ -273,7 +273,8 @@ final class MeteoraPDATests {
     assertEquals(preset.publicKey(), MeteoraPDAs.presetParameterPDA(3, DLMM_PROGRAM).publicKey());
     assertNotEquals(preset.publicKey(), MeteoraPDAs.presetParameterPDA(4, DLMM_PROGRAM).publicKey());
     assertNotEquals(preset.publicKey(), MeteoraPDAs.presetParameterPDA(0, DLMM_PROGRAM).publicKey(),
-        "a dropped index encoding collapses every index onto zero");
+        "a dropped index encoding collapses every index onto zero"
+    );
     assertNotEquals(
         MeteoraPDAs.presetParameterPDA(0x0100, DLMM_PROGRAM).publicKey(),
         MeteoraPDAs.presetParameterPDA(0x0001, DLMM_PROGRAM).publicKey(),

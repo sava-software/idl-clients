@@ -131,9 +131,9 @@ public final class MeteoraDlmmRemainingAccounts {
 
     /// `rewardIndex` identifies which reward slot the transfer-hook applies to (0..n).
     public TransferHookExtras addTransferHookMultiReward(final int rewardIndex,
-                                                        final PublicKey hookProgramId,
-                                                        final PublicKey extraAccountMetasPda,
-                                                        final List<AccountMeta> resolvedExtras) {
+                                                         final PublicKey hookProgramId,
+                                                         final PublicKey extraAccountMetasPda,
+                                                         final List<AccountMeta> resolvedExtras) {
       return add(new AccountsType.TransferHookMultiReward(rewardIndex), hookProgramId, extraAccountMetasPda, resolvedExtras);
     }
 

@@ -55,6 +55,7 @@ final class MeteoraAccountsTests {
     assertEquals(ACCOUNTS.lbPairDiscriminator(), fromStrings.lbPairDiscriminator());
     assertEquals(
         ACCOUNTS.invokedMercurialStableSwapProgram().publicKey(),
-        fromStrings.invokedMercurialStableSwapProgram().publicKey());
+        fromStrings.invokedMercurialStableSwapProgram().publicKey()
+    );
   }
 }
