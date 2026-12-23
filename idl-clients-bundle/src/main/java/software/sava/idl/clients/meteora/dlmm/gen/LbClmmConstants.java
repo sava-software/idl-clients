@@ -47,7 +47,7 @@ public final class LbClmmConstants {
 
   public static final long MAX_REWARD_DURATION = 31536000;
 
-  public static final BigInteger MINIMUM_LIQUIDITY = new BigInteger("1000000");
+  public static final BigInteger MINIMUM_LIQUIDITY = new BigInteger("18446744073709551616");
 
   public static final BigInteger MIN_BASE_FEE = new BigInteger("100000");
 

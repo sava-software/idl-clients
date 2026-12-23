@@ -8,6 +8,7 @@ public sealed interface LbClmmEvent extends SerDe permits
     CancelLimitOrderEvt,
     ClaimFee,
     ClaimFee2,
+    ClaimProtocolFee2Evt,
     ClaimReward,
     ClaimReward2,
     CloseLimitOrderEvt,
@@ -29,6 +30,7 @@ public sealed interface LbClmmEvent extends SerDe permits
     SetPositionPermissionlessOperationBitsEvt,
     Swap,
     Swap2Evt,
+    Swap3Evt,
     UpdatePositionLockReleasePoint,
     UpdatePositionOperator,
     UpdateRewardDuration,
@@ -44,6 +46,8 @@ public sealed interface LbClmmEvent extends SerDe permits
       return ClaimFee.read(_data, _offset);
     } else if (ClaimFee2.DISCRIMINATOR.equals(_data, _offset)) {
       return ClaimFee2.read(_data, _offset);
+    } else if (ClaimProtocolFee2Evt.DISCRIMINATOR.equals(_data, _offset)) {
+      return ClaimProtocolFee2Evt.read(_data, _offset);
     } else if (ClaimReward.DISCRIMINATOR.equals(_data, _offset)) {
       return ClaimReward.read(_data, _offset);
     } else if (ClaimReward2.DISCRIMINATOR.equals(_data, _offset)) {
@@ -86,6 +90,8 @@ public sealed interface LbClmmEvent extends SerDe permits
       return Swap.read(_data, _offset);
     } else if (Swap2Evt.DISCRIMINATOR.equals(_data, _offset)) {
       return Swap2Evt.read(_data, _offset);
+    } else if (Swap3Evt.DISCRIMINATOR.equals(_data, _offset)) {
+      return Swap3Evt.read(_data, _offset);
     } else if (UpdatePositionLockReleasePoint.DISCRIMINATOR.equals(_data, _offset)) {
       return UpdatePositionLockReleasePoint.read(_data, _offset);
     } else if (UpdatePositionOperator.DISCRIMINATOR.equals(_data, _offset)) {

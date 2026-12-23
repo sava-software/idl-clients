@@ -251,6 +251,22 @@ final class MeteoraPDATests {
     );
   }
 
+  /// Read from the event CPIs of mainnet transaction
+  /// 3JRBycFBMGmXBqXmCSBATAKRuxk45WygCrH8QDmuahvKhGTgWbPDYLmWvRamfUwr5X8guestvyXGsoeeq5dBHzLW, where
+  /// each program signs a call to itself with its event authority. Jupiter's, derived from the same
+  /// Anchor seed, shows that the program passed in decides the address.
+  @Test
+  void eventAuthorityPDAIsTheAccountEachProgramSignsItsEventsWith() {
+    assertEquals(
+        PublicKey.fromBase58Encoded("D1ZN9Wj1fRSUQfCjhvnu1hqDMT7hzjzBBpi12nVniYD6"),
+        MeteoraPDAs.eventAuthorityPDA(DLMM_PROGRAM).publicKey()
+    );
+    assertEquals(
+        PublicKey.fromBase58Encoded("D8cy77BBepLMngZx6ZukaTff5hCt1HrWyKk3Hnd9oitf"),
+        MeteoraPDAs.eventAuthorityPDA(PublicKey.fromBase58Encoded("JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4")).publicKey()
+    );
+  }
+
   @Test
   void presetParameterPDABindsTheIndex() {
     final var preset = MeteoraPDAs.presetParameterPDA(3, DLMM_PROGRAM);

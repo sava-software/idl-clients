@@ -114,7 +114,11 @@ public sealed interface LbClmmError extends ProgramError permits
     LbClmmError.InvalidCancelLimitOrderParameters,
     LbClmmError.CannotFindLimitOrderByBinId,
     LbClmmError.CancelNonEmptyLimitOrder,
-    LbClmmError.InvalidCollectFeeMode {
+    LbClmmError.InvalidCollectFeeMode,
+    LbClmmError.InvalidClaimProtocolFeeAccounts,
+    LbClmmError.TransferFeeExcludedAmountIsZero,
+    LbClmmError.InvalidRentReceiver,
+    LbClmmError.Deprecated {
 
   static LbClmmError getInstance(final int errorCode) {
     return switch (errorCode) {
@@ -229,6 +233,10 @@ public sealed interface LbClmmError extends ProgramError permits
       case 6108 -> CannotFindLimitOrderByBinId.INSTANCE;
       case 6109 -> CancelNonEmptyLimitOrder.INSTANCE;
       case 6110 -> InvalidCollectFeeMode.INSTANCE;
+      case 6111 -> InvalidClaimProtocolFeeAccounts.INSTANCE;
+      case 6112 -> TransferFeeExcludedAmountIsZero.INSTANCE;
+      case 6113 -> InvalidRentReceiver.INSTANCE;
+      case 6114 -> Deprecated.INSTANCE;
       default -> null;
     };
   }
@@ -1007,6 +1015,34 @@ public sealed interface LbClmmError extends ProgramError permits
 
     public static final InvalidCollectFeeMode INSTANCE = new InvalidCollectFeeMode(
         6110, "Invalid collect fee mode"
+    );
+  }
+
+  record InvalidClaimProtocolFeeAccounts(int code, String msg) implements LbClmmError {
+
+    public static final InvalidClaimProtocolFeeAccounts INSTANCE = new InvalidClaimProtocolFeeAccounts(
+        6111, "Invalid claim protocol fee accounts"
+    );
+  }
+
+  record TransferFeeExcludedAmountIsZero(int code, String msg) implements LbClmmError {
+
+    public static final TransferFeeExcludedAmountIsZero INSTANCE = new TransferFeeExcludedAmountIsZero(
+        6112, "Transfer fee excluded amount is zero"
+    );
+  }
+
+  record InvalidRentReceiver(int code, String msg) implements LbClmmError {
+
+    public static final InvalidRentReceiver INSTANCE = new InvalidRentReceiver(
+        6113, "Rent receiver must be the admin"
+    );
+  }
+
+  record Deprecated(int code, String msg) implements LbClmmError {
+
+    public static final Deprecated INSTANCE = new Deprecated(
+        6114, "Deprecated"
     );
   }
 }

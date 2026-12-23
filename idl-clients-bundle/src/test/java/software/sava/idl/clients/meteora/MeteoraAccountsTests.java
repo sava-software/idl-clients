@@ -1,7 +1,6 @@
 package software.sava.idl.clients.meteora;
 
 import org.junit.jupiter.api.Test;
-import software.sava.idl.clients.meteora.dlmm.gen.LbClmmPDAs;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,7 +30,7 @@ final class MeteoraAccountsTests {
     assertEquals(ACCOUNTS.dlmmProgram(), fromKeys.dlmmProgram());
     assertEquals(ACCOUNTS.dlmmProgram(), fromKeys.invokedDlmmProgram().publicKey());
     assertEquals(
-        LbClmmPDAs.eventAuthorityPDA(ACCOUNTS.dlmmProgram()).publicKey(),
+        MeteoraPDAs.eventAuthorityPDA(ACCOUNTS.dlmmProgram()).publicKey(),
         fromKeys.eventAuthority().publicKey(),
         "the event authority is derived from the DLMM program"
     );

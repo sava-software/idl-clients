@@ -29,12 +29,6 @@ public final class LbClmmPDAs {
     ), program);
   }
 
-  public static ProgramDerivedAddress eventAuthorityPDA(final PublicKey program) {
-    return PublicKey.findProgramAddress(List.of(
-      "__event_authority".getBytes(US_ASCII)
-    ), program);
-  }
-
   public static ProgramDerivedAddress operatorPDA(final PublicKey program,
                                                   final PublicKey whitelistedSignerAccount) {
     return PublicKey.findProgramAddress(List.of(

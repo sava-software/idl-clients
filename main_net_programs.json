@@ -300,14 +300,15 @@
       "module": "bundle",
       "package": "kamino.scope",
       "program": "HFn8GnPADiny6XqUoWE8uRPPxb29ikn4yTuPa9MF2fWJ",
+      "idlFile": "idls/kamino_scope_0.45.0.json",
       "vcs": {
         "repo": "Kamino-Finance/scope-sdk",
         "path": "src/idl/scope.json",
         "ref": "master"
       },
       "review": {
-        "deploySlot": 467682419,
-        "verdict": "The image deployed at slot 467682419 (2026-11-10 10:12:27 UTC), reread at finalized slot 467772393 from ProgramData DuKtB88SQGJbow5jxmUSwgJWmC7zma8mX3Nodz1Gsjs2 under authority 4R33WT7isNgzALNyvpZKiZQARtZNAXarWB3prUbPkXX7, is byte-identical to Kamino-Finance/scope release/v0.45.0's scope-0.45.0.so (tag a09283d8dd94a96947e4eaef2903b3fad4c3bc26) padded with zeros to 10485715 bytes; its payload sha256 is 0d4a3bcdb27b245b9a6b6fd4ecf151fc55de0fc78fbb8b7f90de143a36d400ce. Against the previously reviewed v0.44.0, v0.45.0 appends OracleType::CanaryBreakers at ordinal 53, preserving every existing ordinal, instruction signature and fixed account list, discriminator, account layout and error code. CanaryBreakers reuses Canary's feed validation and CPI, then requires the converted Scope price to be exactly 0 or 1 at exponent 0; zero is permitted, and other prices return existing PriceNotValid. Refresh consumes the mapped feed then the Canary program, both readonly; Scope-side validation failures fail a single-entry refresh or skip that entry in a batch, retaining its prior price, while a Canary CPI failure aborts the transaction. Such CPI entries should be refreshed alone. Generic mapping data is unused and the CU estimate remains 20000. The anchor IDL at AWUuZ6o4ZJX2fDqjUqDaA1pfHenZ6XEbmuTamMgM911E, reread at finalized slot 467772688, is byte-identical to gen/anchor.original.json, version 0.45.0; its only semantic interface change is the new enum variant, matching the source. GroundTruth compared 12 builders with 12 matches; manual checks cover the four unmatched instruction/context names, and all 54 enum names and ordinals match Rust. Relevant framework behavior was checked against the pinned Anchor 0.28.0 source. The hand-written layer parses ordinal 53 as its own CanaryBreakers entry and, as for Canary, rejects it in ScopeProgramClient.refreshPriceListExtraAccounts, naming the canary program its refresh consumes. At finalized slot 467777391 none of the six OracleMappings accounts holds a Canary or CanaryBreakers entry. No additional actionable regression was found in this targeted source/interface review; no Rust build, transaction simulation or full security audit was performed."
+        "deploySlot": 485044736,
+        "verdict": "The 947824-byte image deployed at slot 485044736 (2026-12-23 15:14:18 UTC), reread at finalized slot 485094510 from ProgramData DuKtB88SQGJbow5jxmUSwgJWmC7zma8mX3Nodz1Gsjs2 under the unchanged authority 4R33WT7isNgzALNyvpZKiZQARtZNAXarWB3prUbPkXX7, is byte-identical to Kamino-Finance/scope release/v0.46.0's scope-0.46.0.so (tag eff5d61b35f21246c02c263087c57f80238f52e7), sha256 abb1548ff4876e4a72231329b416a162046d23d547ded6160151147c426a79e0. v0.46.0 moves Scope to Anchor 1.2.2. Its 16 instructions keep their discriminators, arguments and account lists, its accounts their discriminators and its 88 errors their codes; the types the entry readers decode keep their encoding. The anchor IDL account is closed and the IDL is published at the metadata PDA instead, but that document leaves out types no instruction or account refers to, eight of which the entry readers decode, and declares idl_missing_types, which exists only under the idl-build feature and which the deployed program does not dispatch. The client is therefore generated from the complete 0.45.0 document, as converted from the closed account (idls/kamino_scope_0.45.0.json), until Kamino publishes one with the missing types."
       }
     },
     {
@@ -414,6 +415,10 @@
       "vcs": {
         "repo": "MeteoraAg/dlmm-sdk",
         "path": "idls/dlmm.json"
+      },
+      "review": {
+        "deploySlot": 484841302,
+        "verdict": "Closed source, so reviewed from outside. The 1769016-byte image deployed at slot 484841302 (2026-12-23 03:00:55 UTC), read at finalized slot 485094372 from ProgramData HZcJwcJ2njPDxZtpPoKnF8v2w9QAx2rS7TdJPSRkbEhu, has sha256 54a3415532ebe838778ff29383f6ea3f2e063cb250d39ed1981e8858210e567a. In simulations at slots 485094270 to 485094368 it dispatches 74 of the 75 instructions the 0.13.1 anchor IDL declares, claim_protocol_fee2 and patch_bin_array_bitmap_extension among them; the other, for_idl_type_generation_do_not_call, 0.12.0 declared too. The removed withdraw_protocol_fee, zap_protocol_fee and close_bin_array fail as an unknown key does. Every instruction 0.13.1 keeps has the arguments, discriminator and account order it had in 0.12.0. Liquidity mining is deprecated: initialize_customizable_permissionless_lb_pair fails with 6114 Deprecated for concrete_function_type 1 and succeeds for 0, limit orders (simulated at slot 485123817); fund_reward fails with 6114 too (simulated at slot 485100459); and dlmm-sdk's changelog says initialize_reward and update_reward_duration are rejected, as are deposits that leave a bin share below MINIMUM_LIQUIDITY. close_operator_account now takes only the program admin 3YyYuJDv6nxq94DLioHnh6dizBDy5vjhnbipUTNU4z6r as rent_receiver; the on-chain IDL names bossj3JvwiNK7pvjr149DqdtJxf2gdygbcmEPTkb2F1 there, which the program refuses with 6113 InvalidRentReceiver (both simulated at slots 485100448 to 485100450). The IDL no longer gives event_authority's seeds, so MeteoraPDAs derives it as dlmm-sdk's commons/src/pda.rs does, matching the account a DLMM swap at slot 485095473 signs its event with."
       }
     },
     {

@@ -9,6 +9,8 @@ import software.sava.idl.clients.meteora.dlmm.gen.LbClmmPDAs;
 import java.util.Arrays;
 import java.util.List;
 
+import static java.nio.charset.StandardCharsets.US_ASCII;
+
 public final class MeteoraPDAs {
 
   // Every LbPair flavour seeds its two mints as min then max, and the program orders them as Rust
@@ -156,6 +158,12 @@ public final class MeteoraPDAs {
             maxKey.toByteArray()
         ), programId
     );
+  }
+
+  /// The account the program signs its events with; its IDL declares no seeds for it
+  /// (`derive_event_authority_pda` in dlmm-sdk's commons/src/pda.rs).
+  public static ProgramDerivedAddress eventAuthorityPDA(final PublicKey programId) {
+    return PublicKey.findProgramAddress(List.of("__event_authority".getBytes(US_ASCII)), programId);
   }
 
   private MeteoraPDAs() {

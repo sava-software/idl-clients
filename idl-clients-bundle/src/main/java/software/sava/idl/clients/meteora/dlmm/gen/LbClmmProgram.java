@@ -1519,6 +1519,108 @@ public final class LbClmmProgram {
     }
   }
 
+  public static final Discriminator CLAIM_PROTOCOL_FEE_2_DISCRIMINATOR = toDiscriminator(235, 194, 54, 69, 65, 10, 236, 112);
+
+  public static List<AccountMeta> claimProtocolFee2Keys(final PublicKey receiverTokenAccountKey,
+                                                        final PublicKey tokenXMintKey,
+                                                        final PublicKey tokenYMintKey,
+                                                        final PublicKey tokenXProgramKey,
+                                                        final PublicKey tokenYProgramKey,
+                                                        final PublicKey lbPairKey,
+                                                        final PublicKey reserveXKey,
+                                                        final PublicKey reserveYKey,
+                                                        final PublicKey signerKey) {
+    return List.of(
+      createWrite(receiverTokenAccountKey),
+      createRead(tokenXMintKey),
+      createRead(tokenYMintKey),
+      createRead(tokenXProgramKey),
+      createRead(tokenYProgramKey),
+      createWrite(lbPairKey),
+      createWrite(reserveXKey),
+      createWrite(reserveYKey),
+      createReadOnlySigner(signerKey)
+    );
+  }
+
+  /// @param maxAmount: u64
+  public static Instruction claimProtocolFee2(final AccountMeta invokedLbClmmProgramMeta,
+                                              final PublicKey receiverTokenAccountKey,
+                                              final PublicKey tokenXMintKey,
+                                              final PublicKey tokenYMintKey,
+                                              final PublicKey tokenXProgramKey,
+                                              final PublicKey tokenYProgramKey,
+                                              final PublicKey lbPairKey,
+                                              final PublicKey reserveXKey,
+                                              final PublicKey reserveYKey,
+                                              final PublicKey signerKey,
+                                              final long maxAmount,
+                                              final RemainingAccountsInfo remainingAccountsInfo) {
+    final var keys = claimProtocolFee2Keys(
+      receiverTokenAccountKey,
+      tokenXMintKey,
+      tokenYMintKey,
+      tokenXProgramKey,
+      tokenYProgramKey,
+      lbPairKey,
+      reserveXKey,
+      reserveYKey,
+      signerKey
+    );
+    return claimProtocolFee2(invokedLbClmmProgramMeta, keys, maxAmount, remainingAccountsInfo);
+  }
+
+  /// @param maxAmount: u64
+  public static Instruction claimProtocolFee2(final AccountMeta invokedLbClmmProgramMeta,
+                                              final List<AccountMeta> keys,
+                                              final long maxAmount,
+                                              final RemainingAccountsInfo remainingAccountsInfo) {
+    final byte[] _data = new byte[16 + remainingAccountsInfo.l()];
+    int i = CLAIM_PROTOCOL_FEE_2_DISCRIMINATOR.write(_data, 0);
+    putInt64LE(_data, i, maxAmount);
+    i += 8;
+    remainingAccountsInfo.write(_data, i);
+
+    return Instruction.createInstruction(invokedLbClmmProgramMeta, keys, _data);
+  }
+
+  /// @param maxAmount: u64
+  public record ClaimProtocolFee2IxData(Discriminator discriminator, long maxAmount, RemainingAccountsInfo remainingAccountsInfo) implements SerDe {
+
+    public static ClaimProtocolFee2IxData read(final Instruction instruction) {
+      return read(instruction.copyData(), 0);
+    }
+
+    public static final int MAX_AMOUNT_OFFSET = 8;
+    public static final int REMAINING_ACCOUNTS_INFO_OFFSET = 16;
+
+    public static ClaimProtocolFee2IxData read(final byte[] _data, final int _offset) {
+      if (_data == null || _data.length == 0) {
+        return null;
+      }
+      final var discriminator = createAnchorDiscriminator(_data, _offset);
+      int i = _offset + discriminator.length();
+      final var maxAmount = getInt64LE(_data, i);
+      i += 8;
+      final var remainingAccountsInfo = RemainingAccountsInfo.read(_data, i);
+      return new ClaimProtocolFee2IxData(discriminator, maxAmount, remainingAccountsInfo);
+    }
+
+    @Override
+    public int write(final byte[] _data, final int _offset) {
+      int i = _offset + discriminator.write(_data, _offset);
+      putInt64LE(_data, i, maxAmount);
+      i += 8;
+      i += remainingAccountsInfo.write(_data, i);
+      return i - _offset;
+    }
+
+    @Override
+    public int l() {
+      return 8 + 8 + remainingAccountsInfo.l();
+    }
+  }
+
   public static final Discriminator CLAIM_REWARD_DISCRIMINATOR = toDiscriminator(149, 95, 181, 242, 94, 90, 158, 162);
 
   public static List<AccountMeta> claimRewardKeys(final PublicKey lbPairKey,
@@ -1760,39 +1862,6 @@ public final class LbClmmProgram {
     public int l() {
       return 8 + 8 + 4 + 4 + remainingAccountsInfo.l();
     }
-  }
-
-  public static final Discriminator CLOSE_BIN_ARRAY_DISCRIMINATOR = toDiscriminator(68, 174, 88, 80, 181, 204, 19, 224);
-
-  public static List<AccountMeta> closeBinArrayKeys(final PublicKey lbPairKey,
-                                                    final PublicKey binArrayKey,
-                                                    final PublicKey rentReceiverKey,
-                                                    final PublicKey signerKey) {
-    return List.of(
-      createRead(lbPairKey),
-      createWrite(binArrayKey),
-      createWritableSigner(rentReceiverKey),
-      createReadOnlySigner(signerKey)
-    );
-  }
-
-  public static Instruction closeBinArray(final AccountMeta invokedLbClmmProgramMeta,
-                                          final PublicKey lbPairKey,
-                                          final PublicKey binArrayKey,
-                                          final PublicKey rentReceiverKey,
-                                          final PublicKey signerKey) {
-    final var keys = closeBinArrayKeys(
-      lbPairKey,
-      binArrayKey,
-      rentReceiverKey,
-      signerKey
-    );
-    return closeBinArray(invokedLbClmmProgramMeta, keys);
-  }
-
-  public static Instruction closeBinArray(final AccountMeta invokedLbClmmProgramMeta,
-                                          final List<AccountMeta> keys) {
-    return Instruction.createInstruction(invokedLbClmmProgramMeta, keys, CLOSE_BIN_ARRAY_DISCRIMINATOR);
   }
 
   public static final Discriminator CLOSE_CLAIM_FEE_OPERATOR_ACCOUNT_DISCRIMINATOR = toDiscriminator(184, 213, 88, 31, 179, 101, 130, 36);
@@ -4253,6 +4322,31 @@ public final class LbClmmProgram {
   public static Instruction initializeTokenBadge(final AccountMeta invokedLbClmmProgramMeta,
                                                  final List<AccountMeta> keys) {
     return Instruction.createInstruction(invokedLbClmmProgramMeta, keys, INITIALIZE_TOKEN_BADGE_DISCRIMINATOR);
+  }
+
+  public static final Discriminator PATCH_BIN_ARRAY_BITMAP_EXTENSION_DISCRIMINATOR = toDiscriminator(48, 181, 199, 148, 47, 168, 223, 212);
+
+  public static List<AccountMeta> patchBinArrayBitmapExtensionKeys(final PublicKey lbPairKey,
+                                                                   final PublicKey binArrayBitmapExtensionKey) {
+    return List.of(
+      createRead(lbPairKey),
+      createWrite(binArrayBitmapExtensionKey)
+    );
+  }
+
+  public static Instruction patchBinArrayBitmapExtension(final AccountMeta invokedLbClmmProgramMeta,
+                                                         final PublicKey lbPairKey,
+                                                         final PublicKey binArrayBitmapExtensionKey) {
+    final var keys = patchBinArrayBitmapExtensionKeys(
+      lbPairKey,
+      binArrayBitmapExtensionKey
+    );
+    return patchBinArrayBitmapExtension(invokedLbClmmProgramMeta, keys);
+  }
+
+  public static Instruction patchBinArrayBitmapExtension(final AccountMeta invokedLbClmmProgramMeta,
+                                                         final List<AccountMeta> keys) {
+    return Instruction.createInstruction(invokedLbClmmProgramMeta, keys, PATCH_BIN_ARRAY_BITMAP_EXTENSION_DISCRIMINATOR);
   }
 
   public static final Discriminator PLACE_LIMIT_ORDER_DISCRIMINATOR = toDiscriminator(108, 176, 33, 186, 146, 229, 1, 197);
@@ -7083,239 +7177,6 @@ public final class LbClmmProgram {
     public int write(final byte[] _data, final int _offset) {
       int i = _offset + discriminator.write(_data, _offset);
       putInt64LE(_data, i, rewardIndex);
-      i += 8;
-      i += remainingAccountsInfo.write(_data, i);
-      return i - _offset;
-    }
-
-    @Override
-    public int l() {
-      return 8 + 8 + remainingAccountsInfo.l();
-    }
-  }
-
-  public static final Discriminator WITHDRAW_PROTOCOL_FEE_DISCRIMINATOR = toDiscriminator(158, 201, 158, 189, 33, 93, 162, 103);
-
-  /// @param signerKey operator
-  public static List<AccountMeta> withdrawProtocolFeeKeys(final PublicKey lbPairKey,
-                                                          final PublicKey reserveXKey,
-                                                          final PublicKey reserveYKey,
-                                                          final PublicKey tokenXMintKey,
-                                                          final PublicKey tokenYMintKey,
-                                                          final PublicKey receiverTokenXKey,
-                                                          final PublicKey receiverTokenYKey,
-                                                          final PublicKey operatorKey,
-                                                          final PublicKey signerKey,
-                                                          final PublicKey tokenXProgramKey,
-                                                          final PublicKey tokenYProgramKey) {
-    return List.of(
-      createWrite(lbPairKey),
-      createWrite(reserveXKey),
-      createWrite(reserveYKey),
-      createRead(tokenXMintKey),
-      createRead(tokenYMintKey),
-      createWrite(receiverTokenXKey),
-      createWrite(receiverTokenYKey),
-      createRead(operatorKey),
-      createReadOnlySigner(signerKey),
-      createRead(tokenXProgramKey),
-      createRead(tokenYProgramKey)
-    );
-  }
-
-  /// @param signerKey operator
-  /// @param maxAmountX: u64
-  /// @param maxAmountY: u64
-  public static Instruction withdrawProtocolFee(final AccountMeta invokedLbClmmProgramMeta,
-                                                final PublicKey lbPairKey,
-                                                final PublicKey reserveXKey,
-                                                final PublicKey reserveYKey,
-                                                final PublicKey tokenXMintKey,
-                                                final PublicKey tokenYMintKey,
-                                                final PublicKey receiverTokenXKey,
-                                                final PublicKey receiverTokenYKey,
-                                                final PublicKey operatorKey,
-                                                final PublicKey signerKey,
-                                                final PublicKey tokenXProgramKey,
-                                                final PublicKey tokenYProgramKey,
-                                                final long maxAmountX,
-                                                final long maxAmountY,
-                                                final RemainingAccountsInfo remainingAccountsInfo) {
-    final var keys = withdrawProtocolFeeKeys(
-      lbPairKey,
-      reserveXKey,
-      reserveYKey,
-      tokenXMintKey,
-      tokenYMintKey,
-      receiverTokenXKey,
-      receiverTokenYKey,
-      operatorKey,
-      signerKey,
-      tokenXProgramKey,
-      tokenYProgramKey
-    );
-    return withdrawProtocolFee(
-      invokedLbClmmProgramMeta,
-      keys,
-      maxAmountX,
-      maxAmountY,
-      remainingAccountsInfo
-    );
-  }
-
-  /// @param maxAmountX: u64
-  /// @param maxAmountY: u64
-  public static Instruction withdrawProtocolFee(final AccountMeta invokedLbClmmProgramMeta,
-                                                final List<AccountMeta> keys,
-                                                final long maxAmountX,
-                                                final long maxAmountY,
-                                                final RemainingAccountsInfo remainingAccountsInfo) {
-    final byte[] _data = new byte[24 + remainingAccountsInfo.l()];
-    int i = WITHDRAW_PROTOCOL_FEE_DISCRIMINATOR.write(_data, 0);
-    putInt64LE(_data, i, maxAmountX);
-    i += 8;
-    putInt64LE(_data, i, maxAmountY);
-    i += 8;
-    remainingAccountsInfo.write(_data, i);
-
-    return Instruction.createInstruction(invokedLbClmmProgramMeta, keys, _data);
-  }
-
-  /// @param maxAmountX: u64
-  /// @param maxAmountY: u64
-  public record WithdrawProtocolFeeIxData(Discriminator discriminator,
-                                          long maxAmountX,
-                                          long maxAmountY,
-                                          RemainingAccountsInfo remainingAccountsInfo) implements SerDe {
-
-    public static WithdrawProtocolFeeIxData read(final Instruction instruction) {
-      return read(instruction.copyData(), 0);
-    }
-
-    public static final int MAX_AMOUNT_X_OFFSET = 8;
-    public static final int MAX_AMOUNT_Y_OFFSET = 16;
-    public static final int REMAINING_ACCOUNTS_INFO_OFFSET = 24;
-
-    public static WithdrawProtocolFeeIxData read(final byte[] _data, final int _offset) {
-      if (_data == null || _data.length == 0) {
-        return null;
-      }
-      final var discriminator = createAnchorDiscriminator(_data, _offset);
-      int i = _offset + discriminator.length();
-      final var maxAmountX = getInt64LE(_data, i);
-      i += 8;
-      final var maxAmountY = getInt64LE(_data, i);
-      i += 8;
-      final var remainingAccountsInfo = RemainingAccountsInfo.read(_data, i);
-      return new WithdrawProtocolFeeIxData(discriminator, maxAmountX, maxAmountY, remainingAccountsInfo);
-    }
-
-    @Override
-    public int write(final byte[] _data, final int _offset) {
-      int i = _offset + discriminator.write(_data, _offset);
-      putInt64LE(_data, i, maxAmountX);
-      i += 8;
-      putInt64LE(_data, i, maxAmountY);
-      i += 8;
-      i += remainingAccountsInfo.write(_data, i);
-      return i - _offset;
-    }
-
-    @Override
-    public int l() {
-      return 8 + 8 + 8 + remainingAccountsInfo.l();
-    }
-  }
-
-  public static final Discriminator ZAP_PROTOCOL_FEE_DISCRIMINATOR = toDiscriminator(213, 155, 187, 34, 56, 182, 91, 240);
-
-  /// @param signerKey operator
-  public static List<AccountMeta> zapProtocolFeeKeys(final SolanaAccounts solanaAccounts,
-                                                     final PublicKey lbPairKey,
-                                                     final PublicKey reserveKey,
-                                                     final PublicKey tokenMintKey,
-                                                     final PublicKey receiverTokenKey,
-                                                     final PublicKey operatorKey,
-                                                     final PublicKey signerKey,
-                                                     final PublicKey tokenProgramKey) {
-    return List.of(
-      createWrite(lbPairKey),
-      createWrite(reserveKey),
-      createRead(tokenMintKey),
-      createWrite(receiverTokenKey),
-      createRead(operatorKey),
-      createReadOnlySigner(signerKey),
-      createRead(tokenProgramKey),
-      createRead(solanaAccounts.instructionsSysVar())
-    );
-  }
-
-  /// @param signerKey operator
-  /// @param maxAmount: u64
-  public static Instruction zapProtocolFee(final AccountMeta invokedLbClmmProgramMeta,
-                                           final SolanaAccounts solanaAccounts,
-                                           final PublicKey lbPairKey,
-                                           final PublicKey reserveKey,
-                                           final PublicKey tokenMintKey,
-                                           final PublicKey receiverTokenKey,
-                                           final PublicKey operatorKey,
-                                           final PublicKey signerKey,
-                                           final PublicKey tokenProgramKey,
-                                           final long maxAmount,
-                                           final RemainingAccountsInfo remainingAccountsInfo) {
-    final var keys = zapProtocolFeeKeys(
-      solanaAccounts,
-      lbPairKey,
-      reserveKey,
-      tokenMintKey,
-      receiverTokenKey,
-      operatorKey,
-      signerKey,
-      tokenProgramKey
-    );
-    return zapProtocolFee(invokedLbClmmProgramMeta, keys, maxAmount, remainingAccountsInfo);
-  }
-
-  /// @param maxAmount: u64
-  public static Instruction zapProtocolFee(final AccountMeta invokedLbClmmProgramMeta,
-                                           final List<AccountMeta> keys,
-                                           final long maxAmount,
-                                           final RemainingAccountsInfo remainingAccountsInfo) {
-    final byte[] _data = new byte[16 + remainingAccountsInfo.l()];
-    int i = ZAP_PROTOCOL_FEE_DISCRIMINATOR.write(_data, 0);
-    putInt64LE(_data, i, maxAmount);
-    i += 8;
-    remainingAccountsInfo.write(_data, i);
-
-    return Instruction.createInstruction(invokedLbClmmProgramMeta, keys, _data);
-  }
-
-  /// @param maxAmount: u64
-  public record ZapProtocolFeeIxData(Discriminator discriminator, long maxAmount, RemainingAccountsInfo remainingAccountsInfo) implements SerDe {
-
-    public static ZapProtocolFeeIxData read(final Instruction instruction) {
-      return read(instruction.copyData(), 0);
-    }
-
-    public static final int MAX_AMOUNT_OFFSET = 8;
-    public static final int REMAINING_ACCOUNTS_INFO_OFFSET = 16;
-
-    public static ZapProtocolFeeIxData read(final byte[] _data, final int _offset) {
-      if (_data == null || _data.length == 0) {
-        return null;
-      }
-      final var discriminator = createAnchorDiscriminator(_data, _offset);
-      int i = _offset + discriminator.length();
-      final var maxAmount = getInt64LE(_data, i);
-      i += 8;
-      final var remainingAccountsInfo = RemainingAccountsInfo.read(_data, i);
-      return new ZapProtocolFeeIxData(discriminator, maxAmount, remainingAccountsInfo);
-    }
-
-    @Override
-    public int write(final byte[] _data, final int _offset) {
-      int i = _offset + discriminator.write(_data, _offset);
-      putInt64LE(_data, i, maxAmount);
       i += 8;
       i += remainingAccountsInfo.write(_data, i);
       return i - _offset;
