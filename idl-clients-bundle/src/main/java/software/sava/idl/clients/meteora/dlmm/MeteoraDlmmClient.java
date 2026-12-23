@@ -849,7 +849,8 @@ public interface MeteoraDlmmClient {
 
   /// Rebalance an existing position by atomically removing and re-depositing liquidity at a new
   /// range. Used by the official market-making crate. The `RebalanceLiquidityParams` arg encodes
-  /// the new range / strategy; bin arrays for both legs go in via `extraAccounts(...)`.
+  /// the new range / strategy; bin arrays for both legs go in via `extraAccounts(...)`, followed
+  /// by the reward accounts when `shouldClaimReward` is set (see [MeteoraDlmmRemainingAccounts]).
   Instruction rebalanceLiquidity(final PublicKey positionKey,
                                  final PublicKey lbPairKey,
                                  final PublicKey binArrayBitmapExtensionKey,

@@ -30,9 +30,15 @@ import java.util.stream.IntStream;
 ///    - every account listed by that PDA (resolved against any seed-based metas).
 ///
 ///    Transfer-hook slices are described by `RemainingAccountsInfo` and must
-///    appear **after** any bin-array accounts in the on-chain `remaining_accounts`
-///    order. The `RemainingAccountsInfo` arg passed to the builder describes only
-///    the transfer-hook tail; the bin arrays are implicit.
+///    appear **before** any bin-array accounts: the program takes the slices off the
+///    front of `remaining_accounts` and reads the bin arrays after them (the order of
+///    dlmm-sdk's `cli/src/instructions/swap_exact_in.rs`).
+///
+/// 3. **Reward accounts of a rebalance** — `rebalanceLiquidity` with `shouldClaimReward`
+///    reads, **after** the bin arrays, the DLMM program id as a separator and then four
+///    accounts for each initialized reward: its vault (writable), the owner's token
+///    account for it (writable), its mint and its token program (`rebalancePosition` in
+///    dlmm-sdk's `ts-client/src/dlmm/index.ts`).
 ///
 /// Writability / signer flags follow the upstream Rust handler:
 /// - bin arrays — writable, no signer;
@@ -46,7 +52,7 @@ public final class MeteoraDlmmRemainingAccounts {
   }
 
   /// Append the writable bin-array metas covering `[lowerBinId, upperBinId]` to
-  /// `instruction`. Bin arrays must always come **first** in `remaining_accounts`.
+  /// `instruction`. Append any transfer-hook accounts first.
   public static Instruction appendBinAccounts(final Instruction instruction,
                                               final PublicKey programId,
                                               final PublicKey lbPairKey,
@@ -74,7 +80,7 @@ public final class MeteoraDlmmRemainingAccounts {
         .toList();
   }
 
-  /// Builder for the transfer-hook tail. Each `add*` call pairs a `RemainingAccountsSlice`
+  /// Builder for the transfer-hook accounts. Each `add*` call pairs a `RemainingAccountsSlice`
   /// (kind + length) with the matching ordered list of `AccountMeta`s so the on-chain
   /// `for_idx` walker sees the same counts the arg encodes.
   ///
@@ -84,8 +90,8 @@ public final class MeteoraDlmmRemainingAccounts {
   /// b.addTransferHookX(hookProgramId, extraMetasPda, resolvedExtras);
   /// b.addTransferHookY(hookProgramId, extraMetasPda, resolvedExtras);
   /// var ix = LbClmmProgram.swap2(..., b.info());
-  /// ix = MeteoraDlmmRemainingAccounts.appendBinAccounts(ix, programId, lbPair, lo, hi);
   /// ix = b.append(ix);
+  /// ix = MeteoraDlmmRemainingAccounts.appendBinAccounts(ix, programId, lbPair, lo, hi);
   /// ```
   public static TransferHookExtras transferHooks() {
     return new TransferHookExtras();
@@ -154,7 +160,7 @@ public final class MeteoraDlmmRemainingAccounts {
     }
 
     /// Append the accumulated transfer-hook metas to `instruction`. Must be called
-    /// **after** any bin-array metas have been appended.
+    /// **before** any bin-array metas are appended.
     public Instruction append(final Instruction instruction) {
       return metas.isEmpty() ? instruction : instruction.extraAccounts(metas);
     }
