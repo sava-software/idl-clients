@@ -1,5 +1,30 @@
 # Changelog
 
+## [25.21.1](https://github.com/sava-software/idl-clients/compare/25.21.0...25.21.1) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* **scope:** these entry fields are removed: Chainlink.confidenceFactor, ChainlinkRWA.marketStatusBehavior, ChainlinkX.marketStatusBehavior and dailyAutoApprovalBps, DiscountToMaturity.discountPerYearBps and maturityTimestamp, ExponentTranching.trancheSide, and Token2022Multiplier.dailyAutoApprovalBps. ChainlinkStatusEntry is removed too: match ChainlinkRWA and ChainlinkX instead. The generated types the IDL leaves out are gone: ChainlinkStandardPriceData, ChainlinkXMappingData, DiscountToMaturityData, ExponentTrancheSide, ExponentTranchingData, Fee, LiqPool, List, MarketStatusBehavior, PriceRefreshOutcome, PriceUpdateResult, PythLazerStoredData, RefPriceToleranceOrTwapSource, ReportDataMarketStatus, ReportDataV9RipcordFlag, ScopeChainError, StakeSystem, State, Token2022MultiplierMappingData, V3, V8 and ValidatorSystem. ChainlinkStandardPriceData and PythLazerStoredData described a price, not a mapping: callers who used them decode DatedPrice.genericData() themselves. ScopeProgram's initialize, refreshPriceList, refreshPythLazerPrice, resetTwap, createMintMap and closeMintMap, and their key lists, take SolanaAccounts instead of the system program and instructions sysvar keys; ScopeProgramClient's methods do not change. Do not send idlMissingTypes: it exists only in the IDL, and the program refuses it.
+* **memo:** createMemo(solanaAccounts, ...) and createMemoFromAccounts(solanaAccounts, ...) invoke Memo v4 instead of the program at MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr. Pass solanaAccounts.invokedMemoProgramV2() to keep invoking that one. That is needed where Memo v4 is not deployed, and where Token-2022 is older than 11.1.0, which rejects a v4 memo for a transfer that requires one: LiteSVM, and a local validator of any agave release so far.
+
+### Features
+
+* **jupiter-swap:** support the Magpi swap and Manifest candidate variants ([cb0a618](https://github.com/sava-software/idl-clients/commit/cb0a618167ff78651947c575f7af0c791e49004e))
+* **memo:** build memos for the Memo v4 program by default ([051440c](https://github.com/sava-software/idl-clients/commit/051440cf11f7330cdece4c42c9347f5a00c72eb3))
+* **metaplex:** sync Metaplex Token Metadata IDL ([1d6e5ae](https://github.com/sava-software/idl-clients/commit/1d6e5aec1d8c5d11d48e8a26ba5c4e24ef07274c))
+* **meteora:** follow the Meteora DLMM 0.13.1 deploy ([256b37e](https://github.com/sava-software/idl-clients/commit/256b37e3884877b6f6fc6800c6cddb11a9ee4407))
+* **phoenix:** follow Phoenix Eternal's republished IDL ([d87fc00](https://github.com/sava-software/idl-clients/commit/d87fc003b3945fa78668dd20184153e9e30339ce))
+* **scope:** follow the IDL Kamino publishes for Scope ([052e8fa](https://github.com/sava-software/idl-clients/commit/052e8fa93851e9d9a99514766118d703c81c50ce))
+
+
+### Bug Fixes
+
+* **kamino:** map six more Scope feeds ([8afbb7a](https://github.com/sava-software/idl-clients/commit/8afbb7a6bb07f80a2caabc11498a765f60fec673))
+* **meteora:** correct the documented order of DLMM remaining accounts ([5ac9cf9](https://github.com/sava-software/idl-clients/commit/5ac9cf903fe4fd73d0d83df33e5601acaa693500))
+* **spl:** follow the mainnet Token IDL for Associated Token ([bdf45af](https://github.com/sava-software/idl-clients/commit/bdf45afa1f90bb3d0726f424aeec715acf6b8f5d))
+* **token-2022:** zero the rest of a fixed-size field when a value is shorter ([62d78e9](https://github.com/sava-software/idl-clients/commit/62d78e90f32bc10559aed9112e2a8d1528af5174))
+
 ## [25.21.0](https://github.com/sava-software/idl-clients/compare/25.20.3...25.21.0) (2026-12-11)
 
 
