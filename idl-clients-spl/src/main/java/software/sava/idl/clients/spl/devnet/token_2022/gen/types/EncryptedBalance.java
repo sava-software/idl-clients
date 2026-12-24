@@ -37,6 +37,7 @@ public record EncryptedBalance(byte[] val) implements SerDe {
       ));
     }
     System.arraycopy(val, 0, _data, i, val.length);
+    Arrays.fill(_data, i + val.length, i + 64, (byte) 0);
     i += 64;
 
     return i - _offset;

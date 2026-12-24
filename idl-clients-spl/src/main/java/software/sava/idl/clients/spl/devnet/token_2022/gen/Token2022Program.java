@@ -11084,6 +11084,7 @@ public final class Token2022Program {
         ));
       }
       System.arraycopy(discriminator, 0, _data, i, discriminator.length);
+      Arrays.fill(_data, i + discriminator.length, i + 8, (byte) 0);
       i += 8;
 
       putInt32LE(_data, i, (int) _name.length);
@@ -11252,6 +11253,7 @@ public final class Token2022Program {
         ));
       }
       System.arraycopy(discriminator, 0, _data, i, discriminator.length);
+      Arrays.fill(_data, i + discriminator.length, i + 8, (byte) 0);
       i += 8;
 
       i += field.write(_data, i);
@@ -11398,6 +11400,7 @@ public final class Token2022Program {
         ));
       }
       System.arraycopy(discriminator, 0, _data, i, discriminator.length);
+      Arrays.fill(_data, i + discriminator.length, i + 8, (byte) 0);
       i += 8;
 
       _data[i] = (byte) (idempotent ? 1 : 0);
@@ -11498,6 +11501,7 @@ public final class Token2022Program {
         ));
       }
       System.arraycopy(discriminator, 0, _data, i, discriminator.length);
+      Arrays.fill(_data, i + discriminator.length, i + 8, (byte) 0);
       i += 8;
 
       if (newUpdateAuthority != null) {
@@ -11652,6 +11656,7 @@ public final class Token2022Program {
         ));
       }
       System.arraycopy(discriminator, 0, _data, i, discriminator.length);
+      Arrays.fill(_data, i + discriminator.length, i + 8, (byte) 0);
       i += 8;
 
       i += SerDeUtil.writeOptional(1, start, _data, i);
@@ -11776,6 +11781,7 @@ public final class Token2022Program {
         ));
       }
       System.arraycopy(discriminator, 0, _data, i, discriminator.length);
+      Arrays.fill(_data, i + discriminator.length, i + 8, (byte) 0);
       i += 8;
 
       if (updateAuthority != null) {
@@ -11873,6 +11879,7 @@ public final class Token2022Program {
         ));
       }
       System.arraycopy(discriminator, 0, _data, i, discriminator.length);
+      Arrays.fill(_data, i + discriminator.length, i + 8, (byte) 0);
       i += 8;
 
       putInt64LE(_data, i, maxSize);
@@ -11971,6 +11978,7 @@ public final class Token2022Program {
         ));
       }
       System.arraycopy(discriminator, 0, _data, i, discriminator.length);
+      Arrays.fill(_data, i + discriminator.length, i + 8, (byte) 0);
       i += 8;
 
       if (newUpdateAuthority != null) {
@@ -12079,6 +12087,7 @@ public final class Token2022Program {
         ));
       }
       System.arraycopy(discriminator, 0, _data, i, discriminator.length);
+      Arrays.fill(_data, i + discriminator.length, i + 8, (byte) 0);
       i += 8;
 
       return i - _offset;

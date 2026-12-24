@@ -430,6 +430,25 @@ final class Token2022ReferenceEncodingTests {
     }
   }
 
+  /// A value shorter than its field is padded with zeros, as `fixEncoderSize` in `@solana/kit` pads
+  /// it, whatever the buffer held. The vectors cannot show this: every ciphertext in them is whole.
+  @Test
+  void aShortCiphertextIsPaddedWithZeros() {
+    final byte[] used = new byte[3 + 36 + 64 + 3];
+    Arrays.fill(used, (byte) 0x55);
+    final byte[] expected = used.clone();
+    Arrays.fill(expected, 3, 103, (byte) 0);
+    Arrays.fill(expected, 3, 3 + 30, (byte) 0x11);
+    Arrays.fill(expected, 39, 39 + 60, (byte) 0x22);
+    final byte[] decryptable = new byte[30];
+    Arrays.fill(decryptable, (byte) 0x11);
+    final byte[] encrypted = new byte[60];
+    Arrays.fill(encrypted, (byte) 0x22);
+    assertEquals(36, new DecryptableBalance(decryptable).write(used, 3));
+    assertEquals(64, new EncryptedBalance(encrypted).write(used, 39));
+    assertArrayEquals(expected, used);
+  }
+
   /// The account list is where the optional accounts live, and omitting one shortens the list
   /// rather than substituting a placeholder.
   ///
@@ -970,8 +989,15 @@ final class Token2022ReferenceEncodingTests {
     try {
       final var decoded = type.getMethod("read", byte[].class, int.class).invoke(null, new Object[]{data, 0});
       final int length = (int) type.getMethod("l").invoke(decoded);
-      final byte[] rewritten = new byte[length];
-      type.getMethod("write", byte[].class, int.class).invoke(decoded, new Object[]{rewritten, 0});
+      // into the middle of a used buffer, so a byte the record skips or writes out of place shows
+      final byte[] used = new byte[length + 8];
+      Arrays.fill(used, (byte) 0x55);
+      final byte[] expected = used.clone();
+      final var write = type.getMethod("write", byte[].class, int.class);
+      assertEquals(length, write.invoke(decoded, used, 5), simpleName);
+      final byte[] rewritten = Arrays.copyOfRange(used, 5, 5 + length);
+      System.arraycopy(rewritten, 0, expected, 5, length);
+      assertArrayEquals(expected, used, simpleName + " wrote outside its own bytes");
       return rewritten;
     } catch (final ReflectiveOperationException e) {
       throw new IllegalStateException(simpleName + " could not read and rewrite the reference bytes", e);
