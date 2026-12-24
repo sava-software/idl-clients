@@ -68,7 +68,7 @@ so local drivers cannot change the mutant population and need no recompile or cl
 
 ## Mutator sets and their trials
 
-Every suite runs PIT's `STRONGER` group, which `StandardMutatorGroups` in the PIT 1.30.2 jar
+Every suite runs PIT's `STRONGER` group, which `StandardMutatorGroups` in the PIT 1.31.1 jar
 defines as `DEFAULTS` (`CONDITIONALS_BOUNDARY`, `INCREMENTS`, `INVERT_NEGS`, `MATH`, `RETURNS`,
 `VOID_METHOD_CALLS`, `REMOVE_CONDITIONALS_ORDER_ELSE` and `REMOVE_CONDITIONALS_EQUAL_ELSE`) plus
 `REMOVE_CONDITIONALS_ORDER_IF`, `REMOVE_CONDITIONALS_EQUAL_IF` and `EXPERIMENTAL_SWITCH`. Neither
@@ -595,28 +595,14 @@ The trials behind the set are under "Mutator sets and their trials".
   `MeteoraDlmmClient.deriveBinAccounts(programId, lbPairKey, lowerBinId, upperBinId)` and
   `MeteoraDlmmRemainingAccounts.deriveBinAccounts`, each the single-array shortcut forced false.
 - `# callee-subsumed-guard family` — a hand-written guard forced not to fire, where the callee it
-  hands the value to performs the same check or substitution.
-  `MeteoraDlmmClientImpl.hostFeeInOrSentinel` puts `dlmmProgram()` in place of an absent host-fee
-  account, the Anchor convention for an absent optional account (the invoked program's id, which
-  keeps the positional account list intact). Its callers, `swap`, `swapExactOut` and
-  `swapWithPriceImpact`, pass the key to the generated `LbClmmProgram.swap2`, `swapExactOut2` and
-  `swapWithPriceImpact2`, whose key builders already write
-  `requireNonNullElse(hostFeeInKey, invokedLbClmmProgramMeta.publicKey())`, and the invoked meta
-  they receive is `meteoraAccounts.invokedDlmmProgram()`, which `MeteoraAccounts.createAccounts`
-  builds as `AccountMeta.createInvoked(dlmmProgram)`. With the null test forced false the null
-  reaches the generated builder, which substitutes the same key:
-  `MeteoraDlmmClientTests.absentHostFeeSubstitutesTheDlmmProgram` finds the program id in the
-  host-fee slot either way, and kills the test forced true.
+  hands the value to performs the same check.
   `MeteoraDlmmRemainingAccounts$TransferHookExtras.append` returns the instruction unchanged when no
   transfer-hook metas were added; forced past that test it calls `instruction.extraAccounts` with
   the empty list, and sava-core's `InstructionRecord.extraAccounts` (25.11.2) returns the same
   instruction for an empty list.
   `MeteoraDlmmRemainingAccountsTests.transferHookSlicesPairWithTheirMetasInOrder` kills the test
-  forced true. Escape: for the host fee, a `MeteoraAccounts` whose `invokedDlmmProgram()` names
-  another key than `dlmmProgram()`, which `MeteoraAccountsRecord`'s public constructor allows, or a
-  regenerated `LbClmmProgram` that stops substituting; for `append`, an `Instruction` whose
-  `extraAccounts` does not return itself for an empty list. Covers:
-  `MeteoraDlmmClientImpl.hostFeeInOrSentinel`, the `hostFeeInKey == null` test forced false;
+  forced true. Escape: an `Instruction` whose `extraAccounts` does not return itself for an empty
+  list. Covers:
   `MeteoraDlmmRemainingAccounts$TransferHookExtras.append`, the `metas.isEmpty()` test forced false.
 
 #### `# domain-guard family` — `DlmmUtils` fee, Q64.64 `pow` and bin-index bounds
