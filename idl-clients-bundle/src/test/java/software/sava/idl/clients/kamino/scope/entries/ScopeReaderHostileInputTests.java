@@ -88,7 +88,8 @@ final class ScopeReaderHostileInputTests {
 
     final var entries = assertTimeoutPreemptively(
         Duration.ofSeconds(10),
-        () -> ScopeReader.parseEntries(-1L, mappings(priceTypes, generic)));
+        () -> ScopeReader.parseEntries(-1L, mappings(priceTypes, generic))
+    );
 
     assertEquals(SLOTS, entries.numEntries());
     final var fixedPrice = assertInstanceOf(FixedPrice.class, entries.scopeEntry(0));
@@ -121,7 +122,8 @@ final class ScopeReaderHostileInputTests {
 
     final var entries = assertTimeoutPreemptively(
         Duration.ofSeconds(10),
-        () -> ScopeReader.parseEntries(-1L, cappedFlooredChain(SLOTS)));
+        () -> ScopeReader.parseEntries(-1L, cappedFlooredChain(SLOTS))
+    );
 
     assertEquals(SLOTS, entries.numEntries());
     final var head = assertInstanceOf(CappedFloored.class, entries.scopeEntry(0));
@@ -147,23 +149,27 @@ final class ScopeReaderHostileInputTests {
     final var memo = new CountingMemo();
     assertTrue(EntryGraph.equal(rung, ScopeReader.parseEntries(-1L, cappedFlooredChain(8)).scopeEntry(0), memo));
     assertTrue(memo.lookups <= 30, () -> memo.lookups + " memo lookups");
-    // Each composite is spelled out once: 80 characters of its own, then its source in full and
-    // its cap and floor as CappedFloored#n, 15 each. The last one prints the leaf, Unused[index=7],
-    // three times. That is 6 * 110 + 125 = 785 characters. Path by path it renders
-    // (3^7 - 1) / 2 = 1,093 composites at 80 characters or more each.
-    assertTrue(rung.toString().length() < 2_000, () -> rung.toString().length() + " characters");
 
     final var head = ScopeReader.parseEntries(-1L, cappedFlooredChain(SLOTS)).scopeEntry(0);
     final var twin = ScopeReader.parseEntries(-1L, cappedFlooredChain(SLOTS)).scopeEntry(0);
     final var farEndDiffers = ScopeReader.parseEntries(-1L, cappedFlooredChain(SLOTS, 60L)).scopeEntry(0);
 
     assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
-      assertEquals(head, twin);
-      assertEquals(head.hashCode(), twin.hashCode());
-      assertNotEquals(head, farEndDiffers);
-      // each of the 511 composites once, ~100 characters apiece, rather than 3^511 copies
-      assertTrue(head.toString().length() < 200_000, () -> head.toString().length() + " characters");
-    });
+          // On this thread, as the full graph below: a set that an earlier rendering left behind on the
+          // test's own thread would let the rung pass, and the full graph would then run out of memory.
+          //
+          // Each composite is spelled out once: 80 characters of its own, then its source in full and
+          // its cap and floor as CappedFloored#n, 15 each. The last one prints the leaf, Unused[index=7],
+          // three times. That is 6 * 110 + 125 = 785 characters. Path by path it renders
+          // (3^7 - 1) / 2 = 1,093 composites at 80 characters or more each.
+          assertTrue(rung.toString().length() < 2_000, () -> rung.toString().length() + " characters");
+          assertEquals(head, twin);
+          assertEquals(head.hashCode(), twin.hashCode());
+          assertNotEquals(head, farEndDiffers);
+          // each of the 511 composites once, ~100 characters apiece, rather than 3^511 copies
+          assertTrue(head.toString().length() < 200_000, () -> head.toString().length() + " characters");
+        }
+    );
   }
 
   /// A MultiplicationChain may list one slot several times, which the program's source check
@@ -179,21 +185,22 @@ final class ScopeReaderHostileInputTests {
     final var memo = new CountingMemo();
     assertTrue(EntryGraph.equal(rung, ScopeReader.parseEntries(-1L, repeatedMultiplicationChain(4)).scopeEntry(0), memo));
     assertTrue(memo.lookups <= 30, () -> memo.lookups + " memo lookups");
-    // Each composite is spelled out once: 74 characters of its own, its first source in full and
-    // five MultiplicationChain#n of 21. The last one prints the leaf,
-    // FixedPrice[index=4, value=1, exp=0, decimal=1] (46), six times. That is
-    // 3 * 179 + 350 = 887 characters. Path by path it renders 1 + 6 + 36 + 216 = 259 composites at
-    // 74 characters or more each, and 1,296 copies of the leaf.
-    assertTrue(rung.toString().length() < 2_000, () -> rung.toString().length() + " characters");
 
     final var head = ScopeReader.parseEntries(-1L, repeatedMultiplicationChain(20)).scopeEntry(0);
     final var twin = ScopeReader.parseEntries(-1L, repeatedMultiplicationChain(20)).scopeEntry(0);
 
     assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
-      assertEquals(head, twin);
-      assertEquals(head.hashCode(), twin.hashCode());
-      assertTrue(head.toString().length() < 20_000, () -> head.toString().length() + " characters");
-    });
+          // Each composite is spelled out once: 74 characters of its own, its first source in full and
+          // five MultiplicationChain#n of 21. The last one prints the leaf,
+          // FixedPrice[index=4, value=1, exp=0, decimal=1] (46), six times. That is
+          // 3 * 179 + 350 = 887 characters. Path by path it renders 1 + 6 + 36 + 216 = 259 composites at
+          // 74 characters or more each, and 1,296 copies of the leaf.
+          assertTrue(rung.toString().length() < 2_000, () -> rung.toString().length() + " characters");
+          assertEquals(head, twin);
+          assertEquals(head.hashCode(), twin.hashCode());
+          assertTrue(head.toString().length() < 20_000, () -> head.toString().length() + " characters");
+        }
+    );
   }
 
   /// A band reaches the slot it references through the banded record's own equals, and the
@@ -214,18 +221,19 @@ final class ScopeReaderHostileInputTests {
     assertTrue(EntryGraph.equal(rung, ScopeReader.parseEntries(-1L, bandedChain(8)).scopeEntry(0), memo));
     assertEquals(24, memo.size());
     assertTrue(memo.lookups <= 56, () -> memo.lookups + " memo lookups");
-    // Each composite is spelled out once: under 90 characters of its own and two Securitize records of
-    // about 125 each, the second band naming the next composite as CappedFloored#n, so under 400
-    // a level. Path by path the rendering spells out those 255 composites.
-    assertTrue(rung.toString().length() < 5_000, () -> rung.toString().length() + " characters");
 
     final var head = ScopeReader.parseEntries(-1L, bandedChain(170)).scopeEntry(0);
     final var twin = ScopeReader.parseEntries(-1L, bandedChain(170)).scopeEntry(0);
     assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
-      assertEquals(head, twin);
-      assertEquals(head.hashCode(), twin.hashCode());
-      assertTrue(head.toString().length() < 200_000, () -> head.toString().length() + " characters");
-    });
+          // Each composite is spelled out once: under 90 characters of its own and two Securitize records of
+          // about 125 each, the second band naming the next composite as CappedFloored#n, so under 400
+          // a level. Path by path the rendering spells out those 255 composites.
+          assertTrue(rung.toString().length() < 5_000, () -> rung.toString().length() + " characters");
+          assertEquals(head, twin);
+          assertEquals(head.hashCode(), twin.hashCode());
+          assertTrue(head.toString().length() < 200_000, () -> head.toString().length() + " characters");
+        }
+    );
   }
 
   /// `levels` CappedFloored slots at 3k, each with the Securitize at 3k + 1 as its source and the one
