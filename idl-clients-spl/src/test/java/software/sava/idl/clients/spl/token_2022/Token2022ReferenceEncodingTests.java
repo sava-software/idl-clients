@@ -430,22 +430,26 @@ final class Token2022ReferenceEncodingTests {
     }
   }
 
-  /// A value shorter than its field is padded with zeros, as `fixEncoderSize` in `@solana/kit` pads
-  /// it, whatever the buffer held. The vectors cannot show this: every ciphertext in them is whole.
+  /// A value shorter than its field is padded with zeros, whatever the buffer held. The vectors
+  /// cannot show this: every fixed-size value in them is whole.
   @Test
-  void aShortCiphertextIsPaddedWithZeros() {
-    final byte[] used = new byte[3 + 36 + 64 + 3];
+  void aShortValueIsPaddedWithZeros() {
+    final byte[] used = new byte[3 + 36 + 64 + 8 + 3];
     Arrays.fill(used, (byte) 0x55);
     final byte[] expected = used.clone();
-    Arrays.fill(expected, 3, 103, (byte) 0);
+    Arrays.fill(expected, 3, 3 + 36 + 64 + 8, (byte) 0);
     Arrays.fill(expected, 3, 3 + 30, (byte) 0x11);
     Arrays.fill(expected, 39, 39 + 60, (byte) 0x22);
+    Arrays.fill(expected, 103, 103 + 5, (byte) 0x33);
     final byte[] decryptable = new byte[30];
     Arrays.fill(decryptable, (byte) 0x11);
     final byte[] encrypted = new byte[60];
     Arrays.fill(encrypted, (byte) 0x22);
+    final byte[] discriminator = new byte[5];
+    Arrays.fill(discriminator, (byte) 0x33);
     assertEquals(36, new DecryptableBalance(decryptable).write(used, 3));
     assertEquals(64, new EncryptedBalance(encrypted).write(used, 39));
+    assertEquals(8, new Token2022Program.InitializeTokenGroupMemberIxData(discriminator).write(used, 103));
     assertArrayEquals(expected, used);
   }
 
