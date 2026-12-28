@@ -15,12 +15,11 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /// Price-chain resolution over a parsed entry set, plus the price scaling
-/// helpers. A chain is a list of entry indices terminated by the first index at
-/// or past the mappings capacity; resolving it wrong yields a wrong price
-/// chain, not a failure.
+/// helpers. Resolving a chain wrong yields a wrong price chain, not a failure.
 final class ScopeEntriesRecordTests {
 
-  private static final int CHAIN_END = OracleMappings.PRICE_INFO_ACCOUNTS_LEN; // 512
+  private static final int SLOTS = OracleMappings.PRICE_INFO_ACCOUNTS_LEN; // 512
+  private static final int CHAIN_END = 0xFFFF;
 
   private static PublicKey key(final int fill) {
     final byte[] publicKey = new byte[PublicKey.PUBLIC_KEY_LENGTH];
@@ -29,7 +28,7 @@ final class ScopeEntriesRecordTests {
   }
 
   private static ScopeEntries entries() {
-    final var scopeEntries = new ScopeEntry[CHAIN_END];
+    final var scopeEntries = new ScopeEntry[SLOTS];
     for (int i = 0; i < 8; ++i) {
       scopeEntries[i] = FixedPrice.createEntry(i, 100L + i, 2);
     }
@@ -45,7 +44,7 @@ final class ScopeEntriesRecordTests {
   @Test
   void chainsRefuseAReserveFromADifferentFeed() {
     final var prices = key(0x50);
-    final var scopeEntries = new ScopeEntry[CHAIN_END];
+    final var scopeEntries = new ScopeEntry[SLOTS];
     for (int i = 0; i < 8; ++i) {
       scopeEntries[i] = FixedPrice.createEntry(i, 100L + i, 2);
     }
@@ -64,9 +63,8 @@ final class ScopeEntriesRecordTests {
     assertTrue(ex.getMessage().contains(otherFeed.toBase58()), ex.getMessage());
     assertTrue(ex.getMessage().contains(prices.toBase58()), ex.getMessage());
 
-    // scope pricing disabled: `is_enabled` is false on-chain and the program prices
-    // the reserve from elsewhere, so there is no chain to hand back — and a disabled
-    // config is allowed to keep stale indices, which resolving would turn into a price
+    // scope pricing disabled: there is no chain to hand back, and a disabled config can
+    // keep stale indices, which resolving would turn into a price
     assertNull(bound.readPriceChains(key(9), new ScopeConfiguration(PublicKey.NONE, chain, noTwap)));
     assertNull(bound.readPriceChains(key(9), new ScopeConfiguration(KaminoAccounts.NULL_KEY, chain, noTwap)));
     assertNull(entries().readPriceChains(key(9), new ScopeConfiguration(PublicKey.NONE, chain, noTwap)));
@@ -103,6 +101,65 @@ final class ScopeEntriesRecordTests {
 
     assertEquals(4, priceChains.priceChain().length);
     assertEquals(0, priceChains.twapChain().length);
+  }
+
+  /// The chains klend's `ScopeConfiguration::is_chain_valid` refuses.
+  private static final List<int[]> REFUSED_CHAINS = List.of(
+      new int[]{CHAIN_END, CHAIN_END, CHAIN_END, CHAIN_END},
+      new int[]{0, 0, 0, 0},
+      // only 65535 is padding: any other index past the mappings refuses the whole chain
+      new int[]{3, 1, SLOTS, SLOTS},
+      new int[]{3, 1, SLOTS, CHAIN_END},
+      new int[]{3, 1, CHAIN_END - 1, CHAIN_END},
+      new int[]{SLOTS, CHAIN_END, CHAIN_END, CHAIN_END},
+      new int[]{0, 1, 2, SLOTS},
+      // nothing follows the padding
+      new int[]{3, CHAIN_END, 1, CHAIN_END},
+      new int[]{3, CHAIN_END, CHAIN_END, 0},
+      new int[]{CHAIN_END, 3, 1, CHAIN_END}
+  );
+
+  /// klend treats a reserve whose price chain it refuses as one with no feed at all, so a
+  /// valid TWAP chain beside it prices nothing either.
+  @Test
+  void aRefusedPriceChainResolvesToNull() {
+    final int[] twapChain = {5, CHAIN_END, CHAIN_END, CHAIN_END};
+    for (final int[] priceChain : REFUSED_CHAINS) {
+      assertNull(
+          entries().readPriceChains(key(9), new ScopeConfiguration(key(2), priceChain, twapChain)),
+          () -> Arrays.toString(priceChain)
+      );
+    }
+  }
+
+  /// A refused TWAP chain is no TWAP; the price chain beside it still resolves.
+  @Test
+  void aRefusedTwapChainResolvesToEmpty() {
+    final int[] priceChain = {3, CHAIN_END, CHAIN_END, CHAIN_END};
+    for (final int[] twapChain : REFUSED_CHAINS) {
+      final var priceChains = entries().readPriceChains(key(9), new ScopeConfiguration(key(2), priceChain, twapChain));
+      assertNotNull(priceChains, () -> Arrays.toString(twapChain));
+      assertEquals(1, priceChains.priceChain().length, () -> Arrays.toString(twapChain));
+      assertEquals(0, priceChains.twapChain().length, () -> Arrays.toString(twapChain));
+    }
+  }
+
+  /// The first and last slots are ordinary indices: only four zeros read as an unset chain.
+  @Test
+  void theFirstAndLastSlotsResolve() {
+    final var scopeEntries = new ScopeEntry[SLOTS];
+    scopeEntries[0] = FixedPrice.createEntry(0, 100L, 2);
+    scopeEntries[SLOTS - 1] = FixedPrice.createEntry(SLOTS - 1, 200L, 2);
+    final var priceChains = entriesRecord(key(1), 42L, scopeEntries).readPriceChains(
+        key(9),
+        new ScopeConfiguration(key(2), new int[]{0, CHAIN_END, CHAIN_END, CHAIN_END}, new int[]{0, 0, 0, SLOTS - 1})
+    );
+
+    assertArrayEquals(new ScopeEntry[]{scopeEntries[0]}, priceChains.priceChain());
+    assertArrayEquals(
+        new ScopeEntry[]{scopeEntries[0], scopeEntries[0], scopeEntries[0], scopeEntries[SLOTS - 1]},
+        priceChains.twapChain()
+    );
   }
 
   /// A chain index inside the capacity must resolve to a parsed entry; a hole
@@ -249,7 +306,7 @@ final class ScopeEntriesRecordTests {
     final var liquidity = new ReserveLiquidity(
         mint, null, null, 0, null, null, 0, 0, 0, 0, null, null, null, null, null, null, 0, null, null);
     final var tokenInfo = new TokenInfo(
-        null, null, 0, 0, 0, scopeConfiguration, null, null, 0, null, null);
+        null, null, 0, 0, 0, scopeConfiguration, null, 0, null, null);
     final var config = new ReserveConfig(
         0, 0, 0, 0, 0, 0, 0, 0, null, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, null, 0, 0, 0,
         tokenInfo, null, null, null, 0, 0, 0, 0, 0, null, 0, 0, 0, 0, 0

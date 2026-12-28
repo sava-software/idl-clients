@@ -275,8 +275,8 @@
         "ref": "master"
       },
       "review": {
-        "deploySlot": 478596751,
-        "verdict": "At finalized slot 478657567, the 10485715-byte ProgramData payload (sha256 c235324633af2f4e0eced4cc7cbe557716df61150de7625673b37c90b582981f) matches Kamino-Finance/klend release/v1.28.1's kamino_lending.so at c3258aa, padded with zeros. Squads executed the upgrade at slot 478596751 and IdlSetBuffer at 478597035. The 1.28.1 Anchor IDL matches anchor.original.json byte for byte. It catches the client up with 1.28.0's obligation orders. set_obligation_order is 153 bytes, with a trailing u128 minimum for the order being replaced at byte 137. Zero accepts any prior opportunity parameter. execute_obligation_order takes 28 fixed accounts followed by every active deposit reserve, every active borrow reserve, then one referrer token state per borrow for a referred obligation, all writable. Reserves are in obligation order. With referral fees on, the handler reads a referrer state only for a borrow whose reserve holds a nonzero absolute_referral_rate_sf at execution, so those states come first, in borrow order, and the others follow to make up the count. Absent optional referrer and farm accounts are a read-only program ID in the generated Java builder, as in Anchor 0.29 and Kamino's CPI builder. The changed state types retain their sizes and offsets for surrounding fields, including both 128-byte ObligationOrder slots. All 195 error codes, names and messages match the release. In 1.28.1 both liquidation instructions keep the fee receiver at account index 12 as an unused optional slot. The fee accrues to the reserve on all withdrawn collateral, including collateral retained as cTokens. Market byte 125 is reserved and update mode 12 is deprecated. A later-slot refresh without a new price clears price status. Instruction and account behavior was checked against the release source."
+        "deploySlot": 487055247,
+        "verdict": "The 2100960-byte image deployed at slot 487055247 (2026-12-28), read at finalized slot 487096097 under the authority GzFgdRJXmawPhGeBsyRCDLx4jAKPsvbUqoqitzppkzkW, is byte-identical to Kamino-Finance/klend release/v1.29.0's kamino_lending.so (tag commit 412225a7feb01dde9eca7bb282279b21228ae595), sha256 a1d0daf6d680d6ec1003f855f5be117e000469355bc236c0d249f3d54468936c. The otter-verify PDA 6yibvdYm4a7ntYQR1p7chKAp79szEDRez353vQsMed9E names that commit but records deploy slot 478596751, the previous deploy. The anchor IDL account is closed and the IDL is published at the metadata PDA. v1.29.0 prices reserves from Scope only and moves to Anchor 1.2.2. The 66 instructions the program dispatches keep their discriminators, arguments and account lists, and GroundTruth finds no account out of order in the 61 builders it compares. The IDL also declares idl_missing_types, which exists only under the idl-build feature and fails as an unknown key does (101, slot 487097861). Accounts keep their sizes and offsets. The 96 bytes of Switchboard and Pyth configuration in TokenInfo are now padding_1, which every refresh zeroes, and errors 6037, 6054 and 6055 and three UpdateConfigMode values keep their numbers under a Deprecated name; update_reserve_config now panics on those three modes. refresh_reserve keeps its three Pyth and Switchboard slots and refresh_reserves_batch, when it updates prices, its three per reserve, and neither reads them: in simulations at slots 487097863 to 487097866 on the SOL reserve, both succeed with those slots empty, refresh_reserve also with unrelated accounts in them, and the batch fails when they are left out (6006). A reserve without a valid Scope configuration, which includes one priced from Pyth or Switchboard alone until now, refreshes with its price status cleared and takes no collateral deposits (6029). With a valid one, a missing Scope account fails the refresh (6056) unless the reserve is in emergency mode. Anchor 1.2.2 refuses the same token account or mint in two writable slots (2040) unless the handler marks one dup, as klend does on seven."
       }
     },
     {
@@ -320,6 +320,7 @@
         "url": "https://cdn.jsdelivr.net/npm/@kamino-finance/klend-sdk@13.0.1/src/idl/kvault.json"
       },
       "deployed": "vcs",
+      "excludeTypes": ["PythConfiguration", "SwitchboardConfiguration"],
       "typeRefs": [
         {
           "refProgram": "KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD",
@@ -331,7 +332,8 @@
           ],
           "explicitRules": [
             {"refType": "LastUpdate", "localType": "LastUpdate", "srcMismatch": "WARN_KEEP_REF"},
-            {"refType": "ReserveConfig", "localType": "ReserveConfig", "srcMismatch": "WARN_KEEP_REF"}
+            {"refType": "ReserveConfig", "localType": "ReserveConfig", "srcMismatch": "WARN_KEEP_REF"},
+            {"refType": "TokenInfo", "localType": "TokenInfo", "srcMismatch": "WARN_KEEP_REF"}
           ]
         }
       ],

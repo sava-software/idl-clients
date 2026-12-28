@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /// Pins the remaining KaminoLendClient builders to the generated
 /// `KaminoLendingProgram`/`FarmsProgram` calls they delegate to, with the
 /// client-supplied values (owner, fee payer, the owner's user-metadata PDA,
-/// the wired program ids and sysvars) spelled out on the mirror side. Reserve
+/// the wired program ids and SolanaAccounts) spelled out on the mirror side. Reserve
 /// PDAs ride through `KaminoReservePDAs`, so a builder reaching for the wrong
 /// component (the withdrawReferrerFees bug's shape) changes the compared list.
 final class KaminoLendClientWiringTests {
@@ -69,9 +69,7 @@ final class KaminoLendClientWiringTests {
   private static final AccountMeta INVOKED = KAMINO_ACCOUNTS.invokedKLendProgram();
   private static final PublicKey K_LEND = KAMINO_ACCOUNTS.kLendProgram();
   private static final PublicKey FARMS = KAMINO_ACCOUNTS.farmProgram();
-  private static final PublicKey RENT = SOLANA_ACCOUNTS.rentSysVar();
   private static final PublicKey SYSTEM = SOLANA_ACCOUNTS.systemProgram();
-  private static final PublicKey IX_SYSVAR = SOLANA_ACCOUNTS.instructionsSysVar();
   private static final PublicKey OWNER_METADATA =
       KaminoAccounts.userMetadataPda(OWNER, K_LEND).publicKey();
 
@@ -101,26 +99,26 @@ final class KaminoLendClientWiringTests {
     assertEquals(OWNER, CLIENT.user());
 
     assertIx(
-        KaminoLendingProgram.initReferrerTokenState(INVOKED, FEE_PAYER, MARKET, RESERVE,
-            REFERRER, REFERRER_TOKEN_STATE, RENT, SYSTEM
+        KaminoLendingProgram.initReferrerTokenState(INVOKED, SOLANA_ACCOUNTS, FEE_PAYER, MARKET, RESERVE,
+            REFERRER, REFERRER_TOKEN_STATE
         ),
         CLIENT.initReferrerTokenState(MARKET, RESERVE, REFERRER, REFERRER_TOKEN_STATE)
     );
     assertIx(
-        KaminoLendingProgram.initReferrerStateAndShortUrl(INVOKED, REFERRER, REFERRER_STATE,
-            SHORT_URL, REFERRER_METADATA, RENT, SYSTEM, "ref"
+        KaminoLendingProgram.initReferrerStateAndShortUrl(INVOKED, SOLANA_ACCOUNTS, REFERRER, REFERRER_STATE,
+            SHORT_URL, REFERRER_METADATA, "ref"
         ),
         CLIENT.initReferrerStateAndShortUrl(REFERRER, REFERRER_STATE, SHORT_URL, REFERRER_METADATA, "ref")
     );
     assertIx(
-        KaminoLendingProgram.deleteReferrerStateAndShortUrl(INVOKED, REFERRER, REFERRER_STATE,
-            SHORT_URL, RENT, SYSTEM
+        KaminoLendingProgram.deleteReferrerStateAndShortUrl(INVOKED, SOLANA_ACCOUNTS, REFERRER, REFERRER_STATE,
+            SHORT_URL
         ),
         CLIENT.deleteReferrerStateAndShortUrl(REFERRER, REFERRER_STATE, SHORT_URL)
     );
     assertIx(
-        KaminoLendingProgram.initUserMetadata(INVOKED, OWNER, FEE_PAYER, OWNER_METADATA,
-            REFERRER_METADATA, RENT, SYSTEM, LOOKUP_TABLE
+        KaminoLendingProgram.initUserMetadata(INVOKED, SOLANA_ACCOUNTS, OWNER, FEE_PAYER, OWNER_METADATA,
+            REFERRER_METADATA, LOOKUP_TABLE
         ),
         CLIENT.initUserMetadata(REFERRER_METADATA, LOOKUP_TABLE)
     );
@@ -129,17 +127,17 @@ final class KaminoLendClientWiringTests {
   @Test
   void obligationLifecycleBindings() {
     assertIx(
-        KaminoLendingProgram.initObligation(INVOKED, OWNER, FEE_PAYER, OBLIGATION, MARKET,
-            SYSTEM, SYSTEM, OWNER_METADATA, RENT, SYSTEM, new InitObligationArgs(0, 1)
+        KaminoLendingProgram.initObligation(INVOKED, SOLANA_ACCOUNTS, OWNER, FEE_PAYER, OBLIGATION, MARKET,
+            SYSTEM, SYSTEM, OWNER_METADATA, new InitObligationArgs(0, 1)
         ),
         CLIENT.initObligation(MARKET, OBLIGATION, new InitObligationArgs(0, 1))
     );
 
     // the Reserve overload reads the address and collateral farm off the account
     assertIx(
-        KaminoLendingProgram.initObligationFarmsForReserve(INVOKED, FEE_PAYER, OWNER, OBLIGATION,
+        KaminoLendingProgram.initObligationFarmsForReserve(INVOKED, SOLANA_ACCOUNTS, FEE_PAYER, OWNER, OBLIGATION,
             RESERVE_PDAS.marketAuthority(), RESERVE, RESERVE_FARM_STATE, OBLIGATION_FARM,
-            RESERVE_PDAS.market(), FARMS, RENT, SYSTEM, 1
+            RESERVE_PDAS.market(), FARMS, 1
         ),
         CLIENT.initObligationFarmsForReserve(reserve(), RESERVE_PDAS, OBLIGATION, OBLIGATION_FARM, 1)
     );
@@ -153,9 +151,9 @@ final class KaminoLendClientWiringTests {
         CLIENT.refreshObligation(MARKET, OBLIGATION)
     );
     assertIx(
-        KaminoLendingProgram.refreshObligationFarmsForReserve(INVOKED, OWNER, OBLIGATION,
+        KaminoLendingProgram.refreshObligationFarmsForReserve(INVOKED, SOLANA_ACCOUNTS, OWNER, OBLIGATION,
             KAMINO_ACCOUNTS.lendingMarketAuthPda(MARKET).publicKey(), RESERVE, RESERVE_FARM_STATE,
-            OBLIGATION_FARM, MARKET, FARMS, RENT, SYSTEM, 1
+            OBLIGATION_FARM, MARKET, FARMS, 1
         ),
         CLIENT.refreshObligationFarmsForReserve(OBLIGATION, RESERVE, RESERVE_FARM_STATE,
             OBLIGATION_FARM, MARKET, 1
@@ -168,17 +166,16 @@ final class KaminoLendClientWiringTests {
     );
 
     assertIx(
-        KaminoLendingProgram.initiateObligationOwnershipTransfer(INVOKED, OWNER, OBLIGATION,
-            IX_SYSVAR, NEW_OWNER
+        KaminoLendingProgram.initiateObligationOwnershipTransfer(INVOKED, SOLANA_ACCOUNTS, OWNER, OBLIGATION, NEW_OWNER
         ),
         CLIENT.initiateObligationOwnershipTransfer(OBLIGATION, NEW_OWNER)
     );
     assertIx(
-        KaminoLendingProgram.acceptObligationOwnership(INVOKED, OWNER, OBLIGATION, IX_SYSVAR),
+        KaminoLendingProgram.acceptObligationOwnership(INVOKED, SOLANA_ACCOUNTS, OWNER, OBLIGATION),
         CLIENT.acceptObligationOwnership(OBLIGATION)
     );
     assertIx(
-        KaminoLendingProgram.abortObligationOwnershipTransfer(INVOKED, OWNER, OBLIGATION, IX_SYSVAR),
+        KaminoLendingProgram.abortObligationOwnershipTransfer(INVOKED, SOLANA_ACCOUNTS, OWNER, OBLIGATION),
         CLIENT.abortObligationOwnershipTransfer(OBLIGATION)
     );
   }
@@ -218,22 +215,22 @@ final class KaminoLendClientWiringTests {
   @Test
   void depositWithdrawAndRedeemBindings() {
     assertIx(
-        KaminoLendingProgram.depositReserveLiquidityAndObligationCollateral(INVOKED, OWNER,
+        KaminoLendingProgram.depositReserveLiquidityAndObligationCollateral(INVOKED, SOLANA_ACCOUNTS, OWNER,
             OBLIGATION, RESERVE_PDAS.market(), RESERVE_PDAS.marketAuthority(), RESERVE,
             RESERVE_PDAS.mint(), RESERVE_PDAS.liquiditySupplyVault(), RESERVE_PDAS.collateralMint(),
             RESERVE_PDAS.collateralSupplyVault(), SOURCE_TOKEN_ACCOUNT, K_LEND,
-            RESERVE_PDAS.tokenProgram(), RESERVE_PDAS.tokenProgram(), IX_SYSVAR, 1_000L
+            RESERVE_PDAS.tokenProgram(), RESERVE_PDAS.tokenProgram(), 1_000L
         ),
         CLIENT.depositReserveLiquidityAndObligationCollateral(OBLIGATION, RESERVE, RESERVE_PDAS,
             SOURCE_TOKEN_ACCOUNT, 1_000L
         )
     );
     assertIx(
-        KaminoLendingProgram.depositReserveLiquidityAndObligationCollateralV2(INVOKED, OWNER,
+        KaminoLendingProgram.depositReserveLiquidityAndObligationCollateralV2(INVOKED, SOLANA_ACCOUNTS, OWNER,
             OBLIGATION, RESERVE_PDAS.market(), RESERVE_PDAS.marketAuthority(), RESERVE,
             RESERVE_PDAS.mint(), RESERVE_PDAS.liquiditySupplyVault(), RESERVE_PDAS.collateralMint(),
             RESERVE_PDAS.collateralSupplyVault(), SOURCE_TOKEN_ACCOUNT, K_LEND,
-            RESERVE_PDAS.tokenProgram(), RESERVE_PDAS.tokenProgram(), IX_SYSVAR,
+            RESERVE_PDAS.tokenProgram(), RESERVE_PDAS.tokenProgram(),
             OBLIGATION_FARM, RESERVE_FARM_STATE, FARMS, 1_000L
         ),
         CLIENT.depositReserveLiquidityAndObligationCollateralV2(OBLIGATION, RESERVE, RESERVE_PDAS,
@@ -241,11 +238,11 @@ final class KaminoLendClientWiringTests {
         )
     );
     assertIx(
-        KaminoLendingProgram.withdrawObligationCollateralAndRedeemReserveCollateralV2(INVOKED, OWNER,
+        KaminoLendingProgram.withdrawObligationCollateralAndRedeemReserveCollateralV2(INVOKED, SOLANA_ACCOUNTS, OWNER,
             OBLIGATION, RESERVE_PDAS.market(), RESERVE_PDAS.marketAuthority(), RESERVE,
             RESERVE_PDAS.mint(), RESERVE_COLLATERAL_ACCOUNT, RESERVE_PDAS.collateralMint(),
             RESERVE_PDAS.liquiditySupplyVault(), DESTINATION_TOKEN_ACCOUNT, K_LEND,
-            RESERVE_PDAS.tokenProgram(), RESERVE_PDAS.tokenProgram(), IX_SYSVAR,
+            RESERVE_PDAS.tokenProgram(), RESERVE_PDAS.tokenProgram(),
             OBLIGATION_FARM, RESERVE_FARM_STATE, FARMS, 500L
         ),
         CLIENT.withdrawObligationCollateralAndRedeemReserveCollateralV2(OBLIGATION, RESERVE,
@@ -254,11 +251,11 @@ final class KaminoLendClientWiringTests {
         )
     );
     assertIx(
-        KaminoLendingProgram.depositReserveLiquidity(INVOKED, OWNER, RESERVE,
+        KaminoLendingProgram.depositReserveLiquidity(INVOKED, SOLANA_ACCOUNTS, OWNER, RESERVE,
             RESERVE_PDAS.market(), RESERVE_PDAS.marketAuthority(), RESERVE_PDAS.mint(),
             RESERVE_PDAS.liquiditySupplyVault(), RESERVE_PDAS.collateralMint(),
             SOURCE_TOKEN_ACCOUNT, DESTINATION_TOKEN_ACCOUNT,
-            RESERVE_PDAS.tokenProgram(), RESERVE_PDAS.tokenProgram(), IX_SYSVAR, 1_000L
+            RESERVE_PDAS.tokenProgram(), RESERVE_PDAS.tokenProgram(), 1_000L
         ),
         CLIENT.depositReserveLiquidity(RESERVE, RESERVE_PDAS, SOURCE_TOKEN_ACCOUNT,
             DESTINATION_TOKEN_ACCOUNT, 1_000L
@@ -266,11 +263,11 @@ final class KaminoLendClientWiringTests {
     );
     // redeem swaps the (market, reserve) leading pair relative to deposit
     assertIx(
-        KaminoLendingProgram.redeemReserveCollateral(INVOKED, OWNER, RESERVE_PDAS.market(),
+        KaminoLendingProgram.redeemReserveCollateral(INVOKED, SOLANA_ACCOUNTS, OWNER, RESERVE_PDAS.market(),
             RESERVE, RESERVE_PDAS.marketAuthority(), RESERVE_PDAS.mint(),
             RESERVE_PDAS.collateralMint(), RESERVE_PDAS.liquiditySupplyVault(),
             SOURCE_TOKEN_ACCOUNT, DESTINATION_TOKEN_ACCOUNT,
-            RESERVE_PDAS.tokenProgram(), RESERVE_PDAS.tokenProgram(), IX_SYSVAR, 500L
+            RESERVE_PDAS.tokenProgram(), RESERVE_PDAS.tokenProgram(), 500L
         ),
         CLIENT.redeemReserveCollateral(RESERVE, RESERVE_PDAS, SOURCE_TOKEN_ACCOUNT,
             DESTINATION_TOKEN_ACCOUNT, 500L
@@ -278,18 +275,18 @@ final class KaminoLendClientWiringTests {
     );
 
     assertIx(
-        KaminoLendingProgram.depositObligationCollateral(INVOKED, OWNER, OBLIGATION,
+        KaminoLendingProgram.depositObligationCollateral(INVOKED, SOLANA_ACCOUNTS, OWNER, OBLIGATION,
             RESERVE_PDAS.market(), RESERVE, RESERVE_COLLATERAL_ACCOUNT, SOURCE_TOKEN_ACCOUNT,
-            RESERVE_PDAS.tokenProgram(), IX_SYSVAR, 500L
+            RESERVE_PDAS.tokenProgram(), 500L
         ),
         CLIENT.depositObligationCollateral(OBLIGATION, RESERVE, RESERVE_PDAS,
             RESERVE_COLLATERAL_ACCOUNT, SOURCE_TOKEN_ACCOUNT, 500L
         )
     );
     assertIx(
-        KaminoLendingProgram.depositObligationCollateralV2(INVOKED, OWNER, OBLIGATION,
+        KaminoLendingProgram.depositObligationCollateralV2(INVOKED, SOLANA_ACCOUNTS, OWNER, OBLIGATION,
             RESERVE_PDAS.market(), RESERVE, RESERVE_COLLATERAL_ACCOUNT, SOURCE_TOKEN_ACCOUNT,
-            RESERVE_PDAS.tokenProgram(), IX_SYSVAR, RESERVE_PDAS.marketAuthority(),
+            RESERVE_PDAS.tokenProgram(), RESERVE_PDAS.marketAuthority(),
             OBLIGATION_FARM, RESERVE_FARM_STATE, FARMS, 500L
         ),
         CLIENT.depositObligationCollateralV2(OBLIGATION, RESERVE, RESERVE_PDAS,
@@ -298,20 +295,20 @@ final class KaminoLendClientWiringTests {
         )
     );
     assertIx(
-        KaminoLendingProgram.withdrawObligationCollateral(INVOKED, OWNER, OBLIGATION,
+        KaminoLendingProgram.withdrawObligationCollateral(INVOKED, SOLANA_ACCOUNTS, OWNER, OBLIGATION,
             RESERVE_PDAS.market(), RESERVE_PDAS.marketAuthority(), RESERVE,
             RESERVE_COLLATERAL_ACCOUNT, DESTINATION_TOKEN_ACCOUNT,
-            RESERVE_PDAS.tokenProgram(), IX_SYSVAR, 500L
+            RESERVE_PDAS.tokenProgram(), 500L
         ),
         CLIENT.withdrawObligationCollateral(OBLIGATION, RESERVE, RESERVE_PDAS,
             RESERVE_COLLATERAL_ACCOUNT, DESTINATION_TOKEN_ACCOUNT, 500L
         )
     );
     assertIx(
-        KaminoLendingProgram.withdrawObligationCollateralV2(INVOKED, OWNER, OBLIGATION,
+        KaminoLendingProgram.withdrawObligationCollateralV2(INVOKED, SOLANA_ACCOUNTS, OWNER, OBLIGATION,
             RESERVE_PDAS.market(), RESERVE_PDAS.marketAuthority(), RESERVE,
             RESERVE_COLLATERAL_ACCOUNT, DESTINATION_TOKEN_ACCOUNT,
-            RESERVE_PDAS.tokenProgram(), IX_SYSVAR,
+            RESERVE_PDAS.tokenProgram(),
             OBLIGATION_FARM, RESERVE_FARM_STATE, FARMS, 500L
         ),
         CLIENT.withdrawObligationCollateralV2(OBLIGATION, RESERVE, RESERVE_PDAS,
@@ -320,11 +317,11 @@ final class KaminoLendClientWiringTests {
         )
     );
     assertIx(
-        KaminoLendingProgram.withdrawObligationCollateralAndRedeemReserveCollateral(INVOKED, OWNER,
+        KaminoLendingProgram.withdrawObligationCollateralAndRedeemReserveCollateral(INVOKED, SOLANA_ACCOUNTS, OWNER,
             OBLIGATION, RESERVE_PDAS.market(), RESERVE_PDAS.marketAuthority(), RESERVE,
             RESERVE_PDAS.mint(), RESERVE_COLLATERAL_ACCOUNT, RESERVE_PDAS.collateralMint(),
             RESERVE_PDAS.liquiditySupplyVault(), DESTINATION_TOKEN_ACCOUNT, K_LEND,
-            RESERVE_PDAS.tokenProgram(), RESERVE_PDAS.tokenProgram(), IX_SYSVAR, 500L
+            RESERVE_PDAS.tokenProgram(), RESERVE_PDAS.tokenProgram(), 500L
         ),
         CLIENT.withdrawObligationCollateralAndRedeemReserveCollateral(OBLIGATION, RESERVE,
             RESERVE_COLLATERAL_ACCOUNT, RESERVE_PDAS, DESTINATION_TOKEN_ACCOUNT, 500L
@@ -332,9 +329,8 @@ final class KaminoLendClientWiringTests {
     );
 
     assertIx(
-        KaminoLendingProgram.repayObligationLiquidityV2(INVOKED, OWNER, OBLIGATION, MARKET,
-            RESERVE, MINT, DESTINATION_TOKEN_ACCOUNT, SOURCE_TOKEN_ACCOUNT, TOKEN_PROGRAM,
-            IX_SYSVAR, OBLIGATION_FARM, RESERVE_FARM_STATE,
+        KaminoLendingProgram.repayObligationLiquidityV2(INVOKED, SOLANA_ACCOUNTS, OWNER, OBLIGATION, MARKET,
+            RESERVE, MINT, DESTINATION_TOKEN_ACCOUNT, SOURCE_TOKEN_ACCOUNT, TOKEN_PROGRAM, OBLIGATION_FARM, RESERVE_FARM_STATE,
             KAMINO_ACCOUNTS.lendingMarketAuthPda(MARKET).publicKey(), FARMS, 500L
         ),
         CLIENT.repayObligationLiquidityV2(OBLIGATION, MARKET, RESERVE, MINT,

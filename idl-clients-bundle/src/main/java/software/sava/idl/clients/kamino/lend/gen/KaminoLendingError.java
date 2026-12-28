@@ -41,7 +41,7 @@ public sealed interface KaminoLendingError extends ProgramError permits
     KaminoLendingError.FlashRepayCpi,
     KaminoLendingError.MultipleFlashBorrows,
     KaminoLendingError.FlashLoansDisabled,
-    KaminoLendingError.SwitchboardV2Error,
+    KaminoLendingError.DeprecatedSwitchboardV2Error,
     KaminoLendingError.CouldNotDeserializeScope,
     KaminoLendingError.PriceTooOld,
     KaminoLendingError.PriceTooDivergentFromTwap,
@@ -58,8 +58,8 @@ public sealed interface KaminoLendingError extends ProgramError permits
     KaminoLendingError.IncorrectInstructionInPosition,
     KaminoLendingError.NoPriceFound,
     KaminoLendingError.InvalidTwapConfig,
-    KaminoLendingError.InvalidPythPriceAccount,
-    KaminoLendingError.InvalidSwitchboardAccount,
+    KaminoLendingError.DeprecatedInvalidPythPriceAccount,
+    KaminoLendingError.DeprecatedInvalidSwitchboardAccount,
     KaminoLendingError.InvalidScopePriceAccount,
     KaminoLendingError.ObligationCollateralLtvZero,
     KaminoLendingError.InvalidObligationSeedsValue,
@@ -239,7 +239,7 @@ public sealed interface KaminoLendingError extends ProgramError permits
       case 6034 -> FlashRepayCpi.INSTANCE;
       case 6035 -> MultipleFlashBorrows.INSTANCE;
       case 6036 -> FlashLoansDisabled.INSTANCE;
-      case 6037 -> SwitchboardV2Error.INSTANCE;
+      case 6037 -> DeprecatedSwitchboardV2Error.INSTANCE;
       case 6038 -> CouldNotDeserializeScope.INSTANCE;
       case 6039 -> PriceTooOld.INSTANCE;
       case 6040 -> PriceTooDivergentFromTwap.INSTANCE;
@@ -256,8 +256,8 @@ public sealed interface KaminoLendingError extends ProgramError permits
       case 6051 -> IncorrectInstructionInPosition.INSTANCE;
       case 6052 -> NoPriceFound.INSTANCE;
       case 6053 -> InvalidTwapConfig.INSTANCE;
-      case 6054 -> InvalidPythPriceAccount.INSTANCE;
-      case 6055 -> InvalidSwitchboardAccount.INSTANCE;
+      case 6054 -> DeprecatedInvalidPythPriceAccount.INSTANCE;
+      case 6055 -> DeprecatedInvalidSwitchboardAccount.INSTANCE;
       case 6056 -> InvalidScopePriceAccount.INSTANCE;
       case 6057 -> ObligationCollateralLtvZero.INSTANCE;
       case 6058 -> InvalidObligationSeedsValue.INSTANCE;
@@ -660,10 +660,10 @@ public sealed interface KaminoLendingError extends ProgramError permits
     );
   }
 
-  record SwitchboardV2Error(int code, String msg) implements KaminoLendingError {
+  record DeprecatedSwitchboardV2Error(int code, String msg) implements KaminoLendingError {
 
-    public static final SwitchboardV2Error INSTANCE = new SwitchboardV2Error(
-        6037, "Switchboard error"
+    public static final DeprecatedSwitchboardV2Error INSTANCE = new DeprecatedSwitchboardV2Error(
+        6037, "[DEPRECATED] Switchboard error"
     );
   }
 
@@ -779,17 +779,17 @@ public sealed interface KaminoLendingError extends ProgramError permits
     );
   }
 
-  record InvalidPythPriceAccount(int code, String msg) implements KaminoLendingError {
+  record DeprecatedInvalidPythPriceAccount(int code, String msg) implements KaminoLendingError {
 
-    public static final InvalidPythPriceAccount INSTANCE = new InvalidPythPriceAccount(
-        6054, "Pyth price account does not match configuration"
+    public static final DeprecatedInvalidPythPriceAccount INSTANCE = new DeprecatedInvalidPythPriceAccount(
+        6054, "[DEPRECATED] Pyth price account does not match configuration"
     );
   }
 
-  record InvalidSwitchboardAccount(int code, String msg) implements KaminoLendingError {
+  record DeprecatedInvalidSwitchboardAccount(int code, String msg) implements KaminoLendingError {
 
-    public static final InvalidSwitchboardAccount INSTANCE = new InvalidSwitchboardAccount(
-        6055, "Switchboard account(s) do not match configuration"
+    public static final DeprecatedInvalidSwitchboardAccount INSTANCE = new DeprecatedInvalidSwitchboardAccount(
+        6055, "[DEPRECATED] Switchboard account(s) do not match configuration"
     );
   }
 

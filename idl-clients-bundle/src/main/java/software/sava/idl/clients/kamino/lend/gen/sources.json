@@ -1,18 +1,18 @@
 {
   "program": "KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD",
-  "deployed": "anchor",
-  "lastDeploySlot": 478596751,
+  "deployed": "metadata",
+  "lastDeploySlot": 487055247,
   "programDataState": "upgradeable",
   "programDataStateSlot": 440077852,
-  "programDataPayloadSha256": "c235324633af2f4e0eced4cc7cbe557716df61150de7625673b37c90b582981f",
-  "programDataPayloadLength": 10485715,
+  "programDataPayloadSha256": "a1d0daf6d680d6ec1003f855f5be117e000469355bc236c0d249f3d54468936c",
+  "programDataPayloadLength": 2100960,
   "noSizeFilter": {"Obligation":3344,"ReferrerState":72},
   "channels": {
-    "anchor": {
-      "origin": "8qLKwp1fk8WyqmzarkuMeZEX3AzL4VDSmA2UZTKT2aCJ",
-      "hash": "bfb9cf31a0e8cf4d6c7aa5eb6be3b6fce69458e1c73bb5500798c39e1464e968",
+    "metadata": {
+      "origin": "7foczkk5NMzePs7cnpXnWbwSXNMw4n66MN2PFNB4kfdt",
+      "hash": "bb982e65aee17d6ead6fc980d2581523a46af9446bb7fc68e69453b4f635385d",
       "matchesDeployed": true,
-      "verbatim": "anchor.original.json"
+      "verbatim": "idl.json"
     },
     "vcs": {
       "origin": "github:Kamino-Finance/klend-sdk@master/src/idl/klend.json",

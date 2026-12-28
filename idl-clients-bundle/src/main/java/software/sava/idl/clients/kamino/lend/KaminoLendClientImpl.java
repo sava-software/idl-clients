@@ -51,13 +51,12 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                             final PublicKey referrerTokenStateKey) {
     return KaminoLendingProgram.initReferrerTokenState(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         feePayer,
         lendingMarket,
         reserveKey,
         referrerKey,
-        referrerTokenStateKey,
-        solanaAccounts.rentSysVar(),
-        solanaAccounts.systemProgram()
+        referrerTokenStateKey
     );
   }
 
@@ -91,12 +90,11 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                   final String shortUrl) {
     return KaminoLendingProgram.initReferrerStateAndShortUrl(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         referrerKey,
         referrerStateKey,
         referrerShortUrlKey,
         referrerUserMetadataKey,
-        solanaAccounts.rentSysVar(),
-        solanaAccounts.systemProgram(),
         shortUrl
     );
   }
@@ -107,11 +105,10 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                     final PublicKey shortUrlKey) {
     return KaminoLendingProgram.deleteReferrerStateAndShortUrl(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         referrerKey,
         referrerStateKey,
-        shortUrlKey,
-        solanaAccounts.rentSysVar(),
-        solanaAccounts.systemProgram()
+        shortUrlKey
     );
   }
 
@@ -119,12 +116,11 @@ final class KaminoLendClientImpl implements KaminoLendClient {
   public Instruction initUserMetadata(final PublicKey referrerUserMetadataKey, final PublicKey userLookupTable) {
     return KaminoLendingProgram.initUserMetadata(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         feePayer,
         ownerMetadata,
         referrerUserMetadataKey,
-        solanaAccounts.rentSysVar(),
-        solanaAccounts.systemProgram(),
         userLookupTable
     );
   }
@@ -135,6 +131,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                     final InitObligationArgs initObligationArgs) {
     return KaminoLendingProgram.initObligation(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         feePayer,
         obligationKey,
@@ -142,8 +139,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         solanaAccounts.systemProgram(),
         solanaAccounts.systemProgram(),
         ownerMetadata,
-        solanaAccounts.rentSysVar(),
-        solanaAccounts.systemProgram(),
         initObligationArgs
     );
   }
@@ -172,6 +167,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                    final int mode) {
     return KaminoLendingProgram.initObligationFarmsForReserve(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         feePayer,
         owner,
         obligationKey,
@@ -181,8 +177,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         obligationFarmKey,
         reservePDAs.market(),
         kaminoAccounts.farmProgram(),
-        solanaAccounts.rentSysVar(),
-        solanaAccounts.systemProgram(),
         mode
     );
   }
@@ -190,19 +184,15 @@ final class KaminoLendClientImpl implements KaminoLendClient {
   @Override
   public Instruction refreshReserve(final PublicKey lendingMarket,
                                     final PublicKey reserveKey,
-                                    final PublicKey pythOracleKey,
-                                    final PublicKey switchboardPriceOracleKey,
-                                    final PublicKey switchboardTwapOracleKey,
                                     final PublicKey scopePricesKey) {
-    final var kLendProgram = kaminoAccounts.kLendProgram();
     return KaminoLendingProgram.refreshReserve(
         kaminoAccounts.invokedKLendProgram(),
         reserveKey,
         lendingMarket,
-        KaminoAccounts.isNullKey(pythOracleKey) ? kLendProgram : pythOracleKey,
-        KaminoAccounts.isNullKey(switchboardPriceOracleKey) ? kLendProgram : switchboardPriceOracleKey,
-        KaminoAccounts.isNullKey(switchboardTwapOracleKey) ? kLendProgram : switchboardTwapOracleKey,
-        KaminoAccounts.isNullKey(scopePricesKey) ? kLendProgram : scopePricesKey
+        null,
+        null,
+        null,
+        KaminoAccounts.isNullKey(scopePricesKey) ? kaminoAccounts.kLendProgram() : scopePricesKey
     );
   }
 
@@ -229,6 +219,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                                     final long liquidityAmount) {
     return KaminoLendingProgram.depositReserveLiquidityAndObligationCollateral(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         obligationKey,
         reservePDAs.market(),
@@ -242,7 +233,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         kaminoAccounts.kLendProgram(),
         solanaAccounts.tokenProgram(), // collateral: cTokens are always legacy SPL Token
         reservePDAs.tokenProgram(),
-        solanaAccounts.instructionsSysVar(),
         liquidityAmount
     );
   }
@@ -257,6 +247,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                                       final long liquidityAmount) {
     return KaminoLendingProgram.depositReserveLiquidityAndObligationCollateralV2(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         obligationKey,
         reservePDAs.market(),
@@ -270,7 +261,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         kaminoAccounts.kLendProgram(),
         solanaAccounts.tokenProgram(), // collateral: cTokens are always legacy SPL Token
         reservePDAs.tokenProgram(),
-        solanaAccounts.instructionsSysVar(),
         farmsAccountsObligationFarmUserStateKey,
         farmsAccountsReserveFarmStateKey,
         kaminoAccounts.farmProgram(),
@@ -289,6 +279,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                                               final long collateralAmount) {
     return KaminoLendingProgram.withdrawObligationCollateralAndRedeemReserveCollateralV2(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         obligationKey,
         reservePDAs.market(),
@@ -302,7 +293,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         kaminoAccounts.kLendProgram(),
         solanaAccounts.tokenProgram(), // collateral: cTokens are always legacy SPL Token
         reservePDAs.tokenProgram(),
-        solanaAccounts.instructionsSysVar(),
         farmsAccountsObligationFarmUserStateKey,
         farmsAccountsReserveFarmStateKey,
         kaminoAccounts.farmProgram(),
@@ -318,6 +308,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                              final long liquidityAmount) {
     return KaminoLendingProgram.depositReserveLiquidity(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         reserveKey,
         reservePDAs.market(),
@@ -329,7 +320,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         userDestinationCollateral,
         solanaAccounts.tokenProgram(), // collateral: cTokens are always legacy SPL Token
         reservePDAs.tokenProgram(),
-        solanaAccounts.instructionsSysVar(),
         liquidityAmount
     );
   }
@@ -342,6 +332,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                              final long collateralAmount) {
     return KaminoLendingProgram.redeemReserveCollateral(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         reservePDAs.market(),
         reserveKey,
@@ -353,7 +344,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         userDestinationLiquidity,
         solanaAccounts.tokenProgram(), // collateral: cTokens are always legacy SPL Token
         reservePDAs.tokenProgram(),
-        solanaAccounts.instructionsSysVar(),
         collateralAmount
     );
   }
@@ -367,6 +357,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                  final long collateralAmount) {
     return KaminoLendingProgram.depositObligationCollateral(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         obligationKey,
         reservePDAs.market(),
@@ -374,7 +365,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         reserveDestinationCollateral,
         userSourceCollateral,
         solanaAccounts.tokenProgram(), // collateral: cTokens are always legacy SPL Token
-        solanaAccounts.instructionsSysVar(),
         collateralAmount
     );
   }
@@ -390,6 +380,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                    final long collateralAmount) {
     return KaminoLendingProgram.depositObligationCollateralV2(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         obligationKey,
         reservePDAs.market(),
@@ -397,7 +388,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         reserveDestinationCollateral,
         userSourceCollateral,
         solanaAccounts.tokenProgram(), // collateral: cTokens are always legacy SPL Token
-        solanaAccounts.instructionsSysVar(),
         reservePDAs.marketAuthority(),
         farmsAccountsObligationFarmUserStateKey,
         farmsAccountsReserveFarmStateKey,
@@ -415,6 +405,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                   final long collateralAmount) {
     return KaminoLendingProgram.withdrawObligationCollateral(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         obligationKey,
         reservePDAs.market(),
@@ -423,7 +414,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         reserveSourceCollateral,
         userDestinationCollateral,
         solanaAccounts.tokenProgram(), // collateral: cTokens are always legacy SPL Token
-        solanaAccounts.instructionsSysVar(),
         collateralAmount
     );
   }
@@ -439,6 +429,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                     final long collateralAmount) {
     return KaminoLendingProgram.withdrawObligationCollateralV2(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         obligationKey,
         reservePDAs.market(),
@@ -447,7 +438,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         reserveSourceCollateral,
         userDestinationCollateral,
         solanaAccounts.tokenProgram(), // collateral: cTokens are always legacy SPL Token
-        solanaAccounts.instructionsSysVar(),
         farmsAccountsObligationFarmUserStateKey,
         farmsAccountsReserveFarmStateKey,
         kaminoAccounts.farmProgram(),
@@ -464,6 +454,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                                             final long collateralAmount) {
     return KaminoLendingProgram.withdrawObligationCollateralAndRedeemReserveCollateral(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         obligationKey,
         reservePDAs.market(),
@@ -477,7 +468,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         kaminoAccounts.kLendProgram(),
         solanaAccounts.tokenProgram(), // collateral: cTokens are always legacy SPL Token
         reservePDAs.tokenProgram(),
-        solanaAccounts.instructionsSysVar(),
         collateralAmount
     );
   }
@@ -495,6 +485,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                final long liquidityAmount) {
     return KaminoLendingProgram.borrowObligationLiquidity(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         obligationKey,
         lendingMarket,
@@ -506,7 +497,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         userDestinationLiquidity,
         nullIfAbsent(referrerTokenState),
         tokenProgram,
-        solanaAccounts.instructionsSysVar(),
         liquidityAmount
     );
   }
@@ -526,6 +516,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                  final long liquidityAmount) {
     return KaminoLendingProgram.borrowObligationLiquidityV2(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         obligationKey,
         lendingMarket,
@@ -537,7 +528,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         userDestinationLiquidity,
         nullIfAbsent(referrerTokenState),
         tokenProgram,
-        solanaAccounts.instructionsSysVar(),
         farmsAccountsObligationFarmUserStateKey,
         farmsAccountsReserveFarmStateKey,
         kaminoAccounts.farmProgram(),
@@ -556,6 +546,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                               final long liquidityAmount) {
     return KaminoLendingProgram.repayObligationLiquidity(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         obligationKey,
         lendingMarket,
@@ -564,7 +555,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         reserveDestinationLiquidity,
         userSourceLiquidity,
         tokenProgram,
-        solanaAccounts.instructionsSysVar(),
         liquidityAmount
     );
   }
@@ -582,6 +572,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                 final long liquidityAmount) {
     return KaminoLendingProgram.repayObligationLiquidityV2(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         obligationKey,
         lendingMarket,
@@ -590,7 +581,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         reserveDestinationLiquidity,
         userSourceLiquidity,
         tokenProgram,
-        solanaAccounts.instructionsSysVar(),
         farmsAccountsObligationFarmUserStateKey,
         farmsAccountsReserveFarmStateKey,
         kaminoAccounts.lendingMarketAuthPda(lendingMarket).publicKey(),
@@ -612,6 +602,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                  final long liquidityAmount) {
     return KaminoLendingProgram.flashBorrowReserveLiquidity(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         kaminoAccounts.lendingMarketAuthPda(lendingMarket).publicKey(),
         lendingMarket,
@@ -622,7 +613,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         reserveLiquidityFeeReceiver,
         nullIfAbsent(referrerTokenState),
         nullIfAbsent(referrerAccount),
-        solanaAccounts.instructionsSysVar(),
         tokenProgram,
         liquidityAmount
     );
@@ -642,6 +632,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                 final int borrowInstructionIndex) {
     return KaminoLendingProgram.flashRepayReserveLiquidity(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         kaminoAccounts.lendingMarketAuthPda(lendingMarket).publicKey(),
         lendingMarket,
@@ -652,7 +643,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         reserveLiquidityFeeReceiver,
         nullIfAbsent(referrerTokenState),
         nullIfAbsent(referrerAccount),
-        solanaAccounts.instructionsSysVar(),
         tokenProgram,
         liquidityAmount,
         borrowInstructionIndex
@@ -668,6 +658,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                       final int mode) {
     return KaminoLendingProgram.refreshObligationFarmsForReserve(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         obligationKey,
         kaminoAccounts.lendingMarketAuthPda(lendingMarket).publicKey(),
@@ -676,8 +667,6 @@ final class KaminoLendClientImpl implements KaminoLendClient {
         obligationFarmUserState,
         lendingMarket,
         kaminoAccounts.farmProgram(),
-        solanaAccounts.rentSysVar(),
-        solanaAccounts.systemProgram(),
         mode
     );
   }
@@ -716,9 +705,9 @@ final class KaminoLendClientImpl implements KaminoLendClient {
   public Instruction initiateObligationOwnershipTransfer(final PublicKey obligationKey, final PublicKey newOwner) {
     return KaminoLendingProgram.initiateObligationOwnershipTransfer(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
         obligationKey,
-        solanaAccounts.instructionsSysVar(),
         newOwner
     );
   }
@@ -727,9 +716,9 @@ final class KaminoLendClientImpl implements KaminoLendClient {
   public Instruction acceptObligationOwnership(final PublicKey obligationKey) {
     return KaminoLendingProgram.acceptObligationOwnership(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
-        obligationKey,
-        solanaAccounts.instructionsSysVar()
+        obligationKey
     );
   }
 
@@ -737,9 +726,9 @@ final class KaminoLendClientImpl implements KaminoLendClient {
   public Instruction abortObligationOwnershipTransfer(final PublicKey obligationKey) {
     return KaminoLendingProgram.abortObligationOwnershipTransfer(
         kaminoAccounts.invokedKLendProgram(),
+        solanaAccounts,
         owner,
-        obligationKey,
-        solanaAccounts.instructionsSysVar()
+        obligationKey
     );
   }
 

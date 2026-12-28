@@ -28,6 +28,10 @@ record ScopeEntriesRecord(PublicKey pubKey,
   /// the reference-price *index* is set, and read the tolerance as
   /// `unwrap_or(MAX_REF_RATIO_TOLERANCE_BPS)` — so "unset" is a default, never "no bound".
   private static final int DEFAULT_REF_PRICE_TOLERANCE_BPS = 500;
+  /// `u16::MAX` pads a price or TWAP chain shorter than four slots.
+  private static final int CHAIN_PADDING = 0xFFFF;
+  private static final int[] ZEROED_CHAIN = new int[4];
+  private static final ScopeEntry[] NO_ENTRIES = new ScopeEntry[0];
 
   @Override
   public PriceChains readPriceChains(final Reserve reserve) {
@@ -42,10 +46,9 @@ record ScopeEntriesRecord(PublicKey pubKey,
       return null;
     }
     // `ScopeConfiguration::is_enabled` is exactly this test, and the program consults
-    // the scope price path only when it passes — a disabled reserve is priced from
-    // elsewhere entirely. Its price chain is allowed to keep whatever stale indices it
-    // had (`is_valid` accepts any chain while disabled), so resolving them would invent
-    // a price the program never reads.
+    // the scope price path only when it passes. The price chain of a disabled reserve
+    // can keep whatever stale indices it had, so resolving them would invent a price
+    // the program never reads.
     final var priceFeed = scopeConfiguration.priceFeed();
     if (KaminoAccounts.isNullKey(priceFeed)) {
       return null;
@@ -60,9 +63,33 @@ record ScopeEntriesRecord(PublicKey pubKey,
           + " is not the feed these entries came from (" + oraclePrices
           + "); its price chain indexes a different mapping.");
     }
+    // `TokenInfo::is_scope_config_valid` joins this test to `is_enabled` above: the program
+    // invalidates the price of a reserve that fails either.
+    if (!isChainValid(scopeConfiguration.priceChain())) {
+      return null;
+    }
     final var priceChain = parseChain(scopeConfiguration.priceChain(), scopeEntries);
-    final var twapChain = parseChain(scopeConfiguration.twapChain(), scopeEntries);
+    // `ScopeConfiguration::has_twap`
+    final var twapChain = isChainValid(scopeConfiguration.twapChain())
+        ? parseChain(scopeConfiguration.twapChain(), scopeEntries)
+        : NO_ENTRIES;
     return new PriceChainsRecord(priceChain, twapChain);
+  }
+
+  /// `ScopeConfiguration::is_chain_valid`, as of Kamino Lend 1.29.0.
+  private static boolean isChainValid(final int[] chain) {
+    if (chain[0] == CHAIN_PADDING || Arrays.equals(chain, ZEROED_CHAIN)) {
+      return false;
+    }
+    boolean ended = false;
+    for (final int entryIndex : chain) {
+      if (entryIndex == CHAIN_PADDING) {
+        ended = true;
+      } else if (ended || entryIndex >= OracleMappings.PRICE_INFO_ACCOUNTS_LEN) {
+        return false;
+      }
+    }
+    return true;
   }
 
   @Override
@@ -127,7 +154,7 @@ record ScopeEntriesRecord(PublicKey pubKey,
     int j = 0;
     for (int i = 0, entryIndex; i < priceChain.length; ++i) {
       entryIndex = priceChain[i];
-      if (entryIndex >= OracleMappings.PRICE_INFO_ACCOUNTS_LEN) {
+      if (entryIndex == CHAIN_PADDING) {
         break;
       }
       final var entry = scopeEntries[entryIndex];

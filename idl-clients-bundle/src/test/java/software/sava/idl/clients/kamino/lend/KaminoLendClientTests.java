@@ -91,87 +91,37 @@ final class KaminoLendClientTests {
   }
 
   // ---------------------------------------------------------------------------
-  // refreshReserve: four independent oracle sentinels
+  // refreshReserve
   // ---------------------------------------------------------------------------
 
-  /// With all four oracles supplied, each lands in the account list under its
-  /// own distinct key.
+  /// The three slots before the prices account are Kamino Lend's deprecated oracles, which
+  /// stay in the list as the kLend program: an absent optional account.
   @Test
-  void refreshReserveCarriesEveryOracle() {
-    final var ix = CLIENT.refreshReserve(MARKET, RESERVE, PYTH, SWITCHBOARD_PRICE, SWITCHBOARD_TWAP, SCOPE_PRICES);
-    final var accounts = keys(ix);
+  void refreshReserveLeavesTheDeprecatedOraclesOut() {
+    final var absent = AccountMeta.createRead(KAMINO_ACCOUNTS.kLendProgram());
+    final var ix = CLIENT.refreshReserve(MARKET, RESERVE, SCOPE_PRICES);
 
     assertEquals(KAMINO_ACCOUNTS.invokedKLendProgram(), ix.programId());
-    assertTrue(accounts.contains(RESERVE));
-    assertTrue(accounts.contains(MARKET));
-    assertTrue(accounts.contains(PYTH));
-    assertTrue(accounts.contains(SWITCHBOARD_PRICE));
-    assertTrue(accounts.contains(SWITCHBOARD_TWAP));
-    assertTrue(accounts.contains(SCOPE_PRICES));
-
-    // the four oracles occupy four distinct positions
-    assertEquals(4, java.util.Set.of(
-            accounts.indexOf(PYTH),
-            accounts.indexOf(SWITCHBOARD_PRICE),
-            accounts.indexOf(SWITCHBOARD_TWAP),
-            accounts.indexOf(SCOPE_PRICES)
-        ).size()
+    assertEquals(
+        List.of(
+            AccountMeta.createWrite(RESERVE),
+            AccountMeta.createRead(MARKET),
+            absent, absent, absent,
+            AccountMeta.createRead(SCOPE_PRICES)
+        ),
+        ix.accounts()
     );
   }
 
-  /// Each oracle is substituted *independently*: dropping one must replace only
-  /// that slot with the kLend sentinel and leave the other three intact.
   @Test
-  void refreshReserveSubstitutesEachOracleIndependently() {
-    final var sentinel = KAMINO_ACCOUNTS.kLendProgram();
-    final var all = keys(CLIENT.refreshReserve(MARKET, RESERVE, PYTH, SWITCHBOARD_PRICE, SWITCHBOARD_TWAP, SCOPE_PRICES));
+  @SuppressWarnings("deprecation")
+  void theDeprecatedRefreshReserveIgnoresItsOracleKeys() {
+    final var expected = CLIENT.refreshReserve(MARKET, RESERVE, SCOPE_PRICES);
+    final var ix = CLIENT.refreshReserve(MARKET, RESERVE, PYTH, SWITCHBOARD_PRICE, SWITCHBOARD_TWAP, SCOPE_PRICES);
 
-    final int pythSlot = all.indexOf(PYTH);
-    final int priceSlot = all.indexOf(SWITCHBOARD_PRICE);
-    final int twapSlot = all.indexOf(SWITCHBOARD_TWAP);
-    final int scopeSlot = all.indexOf(SCOPE_PRICES);
-
-    final var noPyth = keys(CLIENT.refreshReserve(MARKET, RESERVE, null, SWITCHBOARD_PRICE, SWITCHBOARD_TWAP, SCOPE_PRICES));
-    assertEquals(sentinel, noPyth.get(pythSlot));
-    assertEquals(SWITCHBOARD_PRICE, noPyth.get(priceSlot));
-    assertEquals(SWITCHBOARD_TWAP, noPyth.get(twapSlot));
-    assertEquals(SCOPE_PRICES, noPyth.get(scopeSlot));
-
-    final var noPrice = keys(CLIENT.refreshReserve(MARKET, RESERVE, PYTH, null, SWITCHBOARD_TWAP, SCOPE_PRICES));
-    assertEquals(PYTH, noPrice.get(pythSlot));
-    assertEquals(sentinel, noPrice.get(priceSlot));
-    assertEquals(SWITCHBOARD_TWAP, noPrice.get(twapSlot));
-
-    final var noTwap = keys(CLIENT.refreshReserve(MARKET, RESERVE, PYTH, SWITCHBOARD_PRICE, null, SCOPE_PRICES));
-    assertEquals(SWITCHBOARD_PRICE, noTwap.get(priceSlot));
-    assertEquals(sentinel, noTwap.get(twapSlot));
-    assertEquals(SCOPE_PRICES, noTwap.get(scopeSlot));
-
-    final var noScope = keys(CLIENT.refreshReserve(MARKET, RESERVE, PYTH, SWITCHBOARD_PRICE, SWITCHBOARD_TWAP, null));
-    assertEquals(SWITCHBOARD_TWAP, noScope.get(twapSlot));
-    assertEquals(sentinel, noScope.get(scopeSlot));
-
-    // all absent: every oracle slot is the sentinel, and the list keeps its length
-    final var none = keys(CLIENT.refreshReserve(MARKET, RESERVE, null, null, null, null));
-    assertEquals(all.size(), none.size(), "the account list must not shrink");
-    assertEquals(sentinel, none.get(pythSlot));
-    assertEquals(sentinel, none.get(priceSlot));
-    assertEquals(sentinel, none.get(twapSlot));
-    assertEquals(sentinel, none.get(scopeSlot));
-  }
-
-  /// Both null-key sentinels are honoured, not just `null`: Kamino uses
-  /// `PublicKey.NONE` and its own `nu111...` key as absent markers too.
-  @Test
-  void refreshReserveTreatsBothNullSentinelsAsAbsent() {
-    final var sentinel = KAMINO_ACCOUNTS.kLendProgram();
-    final var slot = keys(CLIENT.refreshReserve(MARKET, RESERVE, PYTH, SWITCHBOARD_PRICE, SWITCHBOARD_TWAP, SCOPE_PRICES))
-        .indexOf(PYTH);
-
-    for (final var absent : new PublicKey[]{null, PublicKey.NONE, KaminoAccounts.NULL_KEY}) {
-      final var accounts = keys(CLIENT.refreshReserve(MARKET, RESERVE, absent, SWITCHBOARD_PRICE, SWITCHBOARD_TWAP, SCOPE_PRICES));
-      assertEquals(sentinel, accounts.get(slot), String.valueOf(absent));
-    }
+    assertEquals(expected.programId(), ix.programId());
+    assertEquals(expected.accounts(), ix.accounts());
+    assertArrayEquals(expected.copyData(), ix.copyData());
   }
 
   // ---------------------------------------------------------------------------
@@ -562,18 +512,8 @@ final class KaminoLendClientTests {
         ), AccountMeta.CREATE_WRITE, kLend
     );
 
-    // refreshReserve's four oracles all fall back to the kLend program
-    assertSubstitutes("refreshReserve.pyth",
-        k -> CLIENT.refreshReserve(MARKET, RESERVE, k, SWITCHBOARD_PRICE, SWITCHBOARD_TWAP, SCOPE_PRICES), AccountMeta.CREATE_READ, kLend
-    );
-    assertSubstitutes("refreshReserve.switchboardPrice",
-        k -> CLIENT.refreshReserve(MARKET, RESERVE, PYTH, k, SWITCHBOARD_TWAP, SCOPE_PRICES), AccountMeta.CREATE_READ, kLend
-    );
-    assertSubstitutes("refreshReserve.switchboardTwap",
-        k -> CLIENT.refreshReserve(MARKET, RESERVE, PYTH, SWITCHBOARD_PRICE, k, SCOPE_PRICES), AccountMeta.CREATE_READ, kLend
-    );
     assertSubstitutes("refreshReserve.scopePrices",
-        k -> CLIENT.refreshReserve(MARKET, RESERVE, PYTH, SWITCHBOARD_PRICE, SWITCHBOARD_TWAP, k), AccountMeta.CREATE_READ, kLend
+        k -> CLIENT.refreshReserve(MARKET, RESERVE, k), AccountMeta.CREATE_READ, kLend
     );
 
     // the two sentinels are genuinely different programs

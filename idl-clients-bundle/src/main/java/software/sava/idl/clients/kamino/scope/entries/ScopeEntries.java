@@ -25,10 +25,16 @@ public interface ScopeEntries {
 
   long slot();
 
+  /// Resolves the reserve's price and TWAP chains, as [#readPriceChains(PublicKey, ScopeConfiguration)] does.
+  ///
   /// @throws IllegalArgumentException when the reserve names a different price feed
   ///                                  and this parse knows which feed it came from
   PriceChains readPriceChains(final Reserve reserve);
 
+  /// Returns `null` when Kamino Lend would price nothing from the configuration: it names no
+  /// feed, or its price chain is one the program refuses. A TWAP chain that is unset or refused
+  /// is empty.
+  ///
   /// @throws IllegalArgumentException when the configuration names a different price
   ///                                  feed and this parse knows which feed it came from
   PriceChains readPriceChains(final PublicKey mintKey, final ScopeConfiguration scopeConfiguration);

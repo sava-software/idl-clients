@@ -138,10 +138,19 @@ public interface KaminoLendClient {
 
   Instruction refreshReserve(final PublicKey lendingMarket,
                              final PublicKey reserveKey,
-                             final PublicKey pythOracleKey,
-                             final PublicKey switchboardPriceOracleKey,
-                             final PublicKey switchboardTwapOracleKey,
                              final PublicKey scopePricesKey);
+
+  /// @deprecated Kamino Lend 1.29.0 does not read the Pyth and Switchboard accounts, and this
+  /// leaves them out. Use [#refreshReserve(PublicKey, PublicKey, PublicKey)].
+  @Deprecated
+  default Instruction refreshReserve(final PublicKey lendingMarket,
+                                     final PublicKey reserveKey,
+                                     final PublicKey pythOracleKey,
+                                     final PublicKey switchboardPriceOracleKey,
+                                     final PublicKey switchboardTwapOracleKey,
+                                     final PublicKey scopePricesKey) {
+    return refreshReserve(lendingMarket, reserveKey, scopePricesKey);
+  }
 
   Instruction refreshReservesBatch(final boolean skipPriceUpdates);
 
