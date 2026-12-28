@@ -9,6 +9,7 @@ import software.sava.idl.clients.kamino.lend.gen.KaminoLendingProgram;
 import software.sava.idl.clients.kamino.lend.gen.types.InitObligationArgs;
 import software.sava.idl.clients.kamino.lend.gen.types.ObligationOrder;
 import software.sava.idl.clients.kamino.lend.gen.types.Reserve;
+import software.sava.idl.clients.kamino.lend.gen.types.ReserveFarmKind;
 import software.sava.idl.clients.spl.SPLAccountClient;
 
 import java.math.BigInteger;
@@ -151,7 +152,7 @@ final class KaminoLendClientImpl implements KaminoLendClient {
                                                    final int mode) {
     return initObligationFarmsForReserve(
         reserve._address(),
-        reserve.farmCollateral(),
+        mode == ReserveFarmKind.Debt.ordinal() ? reserve.farmDebt() : reserve.farmCollateral(),
         reservePDAs,
         obligationKey,
         obligationFarmKey,

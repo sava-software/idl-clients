@@ -57,6 +57,7 @@ final class KaminoLendClientWiringTests {
   private static final PublicKey DESTINATION_TOKEN_ACCOUNT = key(0x1E);
   private static final PublicKey OBLIGATION_FARM = key(0x1F);
   private static final PublicKey RESERVE_FARM_STATE = key(0x20);
+  private static final PublicKey RESERVE_DEBT_FARM_STATE = key(0x29);
   private static final PublicKey RESERVE_COLLATERAL_ACCOUNT = key(0x21);
   private static final PublicKey NEW_OWNER = key(0x22);
   private static final PublicKey USER_STATE = key(0x23);
@@ -133,10 +134,17 @@ final class KaminoLendClientWiringTests {
         CLIENT.initObligation(MARKET, OBLIGATION, new InitObligationArgs(0, 1))
     );
 
-    // the Reserve overload reads the address and collateral farm off the account
+    // the Reserve overload reads the address and the mode's farm off the account
     assertIx(
         KaminoLendingProgram.initObligationFarmsForReserve(INVOKED, SOLANA_ACCOUNTS, FEE_PAYER, OWNER, OBLIGATION,
             RESERVE_PDAS.marketAuthority(), RESERVE, RESERVE_FARM_STATE, OBLIGATION_FARM,
+            RESERVE_PDAS.market(), FARMS, 0
+        ),
+        CLIENT.initObligationFarmsForReserve(reserve(), RESERVE_PDAS, OBLIGATION, OBLIGATION_FARM, 0)
+    );
+    assertIx(
+        KaminoLendingProgram.initObligationFarmsForReserve(INVOKED, SOLANA_ACCOUNTS, FEE_PAYER, OWNER, OBLIGATION,
+            RESERVE_PDAS.marketAuthority(), RESERVE, RESERVE_DEBT_FARM_STATE, OBLIGATION_FARM,
             RESERVE_PDAS.market(), FARMS, 1
         ),
         CLIENT.initObligationFarmsForReserve(reserve(), RESERVE_PDAS, OBLIGATION, OBLIGATION_FARM, 1)
@@ -354,7 +362,7 @@ final class KaminoLendClientWiringTests {
 
   /// Only the fields the Reserve overload reads are populated.
   private static Reserve reserve() {
-    return new Reserve(RESERVE, null, 0L, null, MARKET, RESERVE_FARM_STATE, null, null, null,
+    return new Reserve(RESERVE, null, 0L, null, MARKET, RESERVE_FARM_STATE, RESERVE_DEBT_FARM_STATE, null, null,
         null, null, null, null, 0L, null, null, null
     );
   }
