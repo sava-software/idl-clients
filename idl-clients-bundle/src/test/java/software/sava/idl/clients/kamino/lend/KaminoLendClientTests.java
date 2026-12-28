@@ -64,14 +64,16 @@ final class KaminoLendClientTests {
         software.sava.idl.clients.kamino.lend.KaminoMarketPDAs.createPDAs(KAMINO_ACCOUNTS.kLendProgram(), MARKET),
         key(0x41),
         SOLANA_ACCOUNTS.tokenProgram(),
-        key(0x51), key(0x52), key(0x53), key(0x54));
+        key(0x51), key(0x52), key(0x53), key(0x54)
+    );
 
     final var ix = CLIENT.withdrawReferrerFees(RESERVE, reservePDAs, key(0x42), key(0x43), key(0x44));
     final var accounts = keys(ix);
 
     assertTrue(accounts.contains(reservePDAs.mint()), "the liquidity mint must be present");
     assertFalse(accounts.contains(reservePDAs.collateralMint()),
-        "the collateral mint is a different account and has no slot here");
+        "the collateral mint is a different account and has no slot here"
+    );
     // and the two really are distinct, so the assertion above has teeth
     assertNotEquals(reservePDAs.mint(), reservePDAs.collateralMint());
     assertTrue(accounts.contains(reservePDAs.liquiditySupplyVault()));
@@ -109,10 +111,12 @@ final class KaminoLendClientTests {
 
     // the four oracles occupy four distinct positions
     assertEquals(4, java.util.Set.of(
-        accounts.indexOf(PYTH),
-        accounts.indexOf(SWITCHBOARD_PRICE),
-        accounts.indexOf(SWITCHBOARD_TWAP),
-        accounts.indexOf(SCOPE_PRICES)).size());
+            accounts.indexOf(PYTH),
+            accounts.indexOf(SWITCHBOARD_PRICE),
+            accounts.indexOf(SWITCHBOARD_TWAP),
+            accounts.indexOf(SCOPE_PRICES)
+        ).size()
+    );
   }
 
   /// Each oracle is substituted *independently*: dropping one must replace only
@@ -262,7 +266,8 @@ final class KaminoLendClientTests {
 
     final var withReferrer = keys(CLIENT.flashBorrowReserveLiquidity(
         MARKET, RESERVE, mint, source, destination, feeReceiver,
-        referrerTokenState, referrerAccount, SOLANA_ACCOUNTS.tokenProgram(), 1_000L));
+        referrerTokenState, referrerAccount, SOLANA_ACCOUNTS.tokenProgram(), 1_000L
+    ));
     assertTrue(withReferrer.contains(referrerTokenState));
     assertTrue(withReferrer.contains(referrerAccount));
 
@@ -272,13 +277,15 @@ final class KaminoLendClientTests {
     // each referrer slot is substituted independently
     final var noState = keys(CLIENT.flashBorrowReserveLiquidity(
         MARKET, RESERVE, mint, source, destination, feeReceiver,
-        null, referrerAccount, SOLANA_ACCOUNTS.tokenProgram(), 1_000L));
+        null, referrerAccount, SOLANA_ACCOUNTS.tokenProgram(), 1_000L
+    ));
     assertEquals(sentinel, noState.get(stateSlot));
     assertEquals(referrerAccount, noState.get(accountSlot));
 
     final var noAccount = keys(CLIENT.flashBorrowReserveLiquidity(
         MARKET, RESERVE, mint, source, destination, feeReceiver,
-        referrerTokenState, null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L));
+        referrerTokenState, null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L
+    ));
     assertEquals(referrerTokenState, noAccount.get(stateSlot));
     assertEquals(sentinel, noAccount.get(accountSlot));
 
@@ -300,10 +307,12 @@ final class KaminoLendClientTests {
 
     final var atZero = CLIENT.flashRepayReserveLiquidity(
         MARKET, RESERVE, mint, source, destination, feeReceiver,
-        null, null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L, 0);
+        null, null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L, 0
+    );
     final var atThree = CLIENT.flashRepayReserveLiquidity(
         MARKET, RESERVE, mint, source, destination, feeReceiver,
-        null, null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L, 3);
+        null, null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L, 3
+    );
 
     assertEquals(keys(atZero), keys(atThree), "the index is data, not an account");
     assertFalse(Arrays.equals(atZero.data(), atThree.data()));
@@ -331,7 +340,8 @@ final class KaminoLendClientTests {
 
     final var ix = CLIENT.borrowObligationLiquidity(
         obligation, MARKET, RESERVE, mint, source, feeReceiver, destination,
-        null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L);
+        null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L
+    );
 
     assertEquals(KAMINO_ACCOUNTS.invokedKLendProgram(), ix.programId());
     final var accounts = keys(ix);
@@ -341,7 +351,8 @@ final class KaminoLendClientTests {
     assertTrue(accounts.contains(feeReceiver), "the fee receiver");
     assertTrue(accounts.contains(destination), "the borrower's account");
     assertEquals(3, java.util.Set.of(
-        accounts.indexOf(source), accounts.indexOf(feeReceiver), accounts.indexOf(destination)).size());
+        accounts.indexOf(source), accounts.indexOf(feeReceiver), accounts.indexOf(destination)).size()
+    );
 
     // the owner signs, and the market authority is derived
     assertTrue(ix.accounts().stream().anyMatch(m -> m.publicKey().equals(OWNER) && m.signer()));
@@ -350,13 +361,15 @@ final class KaminoLendClientTests {
     // an absent referrer token state falls back to the kLend sentinel
     final int referrerSlot = keys(CLIENT.borrowObligationLiquidity(
         obligation, MARKET, RESERVE, mint, source, feeReceiver, destination,
-        key(0x56), SOLANA_ACCOUNTS.tokenProgram(), 1_000L)).indexOf(key(0x56));
+        key(0x56), SOLANA_ACCOUNTS.tokenProgram(), 1_000L
+    )).indexOf(key(0x56));
     assertEquals(KAMINO_ACCOUNTS.kLendProgram(), accounts.get(referrerSlot));
 
     // the amount is data
     final var larger = CLIENT.borrowObligationLiquidity(
         obligation, MARKET, RESERVE, mint, source, feeReceiver, destination,
-        null, SOLANA_ACCOUNTS.tokenProgram(), 2_000L);
+        null, SOLANA_ACCOUNTS.tokenProgram(), 2_000L
+    );
     assertEquals(accounts, keys(larger));
     assertFalse(Arrays.equals(ix.data(), larger.data()));
   }
@@ -375,10 +388,12 @@ final class KaminoLendClientTests {
 
     final var v1 = CLIENT.borrowObligationLiquidity(
         obligation, MARKET, RESERVE, mint, source, feeReceiver, destination,
-        null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L);
+        null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L
+    );
     final var v2 = CLIENT.borrowObligationLiquidityV2(
         obligation, MARKET, RESERVE, mint, source, feeReceiver, destination,
-        null, SOLANA_ACCOUNTS.tokenProgram(), obligationFarm, reserveFarm, 1_000L);
+        null, SOLANA_ACCOUNTS.tokenProgram(), obligationFarm, reserveFarm, 1_000L
+    );
 
     final var v1Keys = keys(v1);
     final var v2Keys = keys(v2);
@@ -387,7 +402,8 @@ final class KaminoLendClientTests {
     // then the farm pair and the farms program
     assertEquals(
         java.util.List.of(obligationFarm, reserveFarm, KAMINO_ACCOUNTS.farmProgram()),
-        v2Keys.subList(v1Keys.size(), v2Keys.size()));
+        v2Keys.subList(v1Keys.size(), v2Keys.size())
+    );
     // and it is a distinct instruction, not the same one with extra accounts
     assertNotEquals(v1.data()[0], v2.data()[0]);
   }
@@ -401,7 +417,8 @@ final class KaminoLendClientTests {
 
     final var ix = CLIENT.repayObligationLiquidity(
         obligation, MARKET, RESERVE, mint, reserveDestination, userSource,
-        SOLANA_ACCOUNTS.tokenProgram(), 1_000L);
+        SOLANA_ACCOUNTS.tokenProgram(), 1_000L
+    );
 
     assertEquals(KAMINO_ACCOUNTS.invokedKLendProgram(), ix.programId());
     final var accounts = keys(ix);
@@ -412,7 +429,8 @@ final class KaminoLendClientTests {
     // repay is the inverse of borrow: same reserve, opposite token flow
     final var borrow = CLIENT.borrowObligationLiquidity(
         obligation, MARKET, RESERVE, mint, reserveDestination, key(0x65), userSource,
-        null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L);
+        null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L
+    );
     assertNotEquals(borrow.data()[0], ix.data()[0]);
   }
 
@@ -427,10 +445,12 @@ final class KaminoLendClientTests {
 
     final var borrow = CLIENT.flashBorrowReserveLiquidity(
         MARKET, RESERVE, mint, source, destination, feeReceiver,
-        null, null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L);
+        null, null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L
+    );
     final var repay = CLIENT.flashRepayReserveLiquidity(
         MARKET, RESERVE, mint, source, destination, feeReceiver,
-        null, null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L, 0);
+        null, null, SOLANA_ACCOUNTS.tokenProgram(), 1_000L, 0
+    );
 
     assertEquals(KAMINO_ACCOUNTS.invokedKLendProgram(), borrow.programId());
     assertEquals(KAMINO_ACCOUNTS.invokedKLendProgram(), repay.programId());
@@ -439,7 +459,8 @@ final class KaminoLendClientTests {
     // the amount is data, so a different amount keeps the same accounts
     final var larger = CLIENT.flashBorrowReserveLiquidity(
         MARKET, RESERVE, mint, source, destination, feeReceiver,
-        null, null, SOLANA_ACCOUNTS.tokenProgram(), 2_000L);
+        null, null, SOLANA_ACCOUNTS.tokenProgram(), 2_000L
+    );
     assertEquals(keys(borrow), keys(larger));
     assertFalse(Arrays.equals(borrow.data(), larger.data()));
   }
@@ -493,45 +514,67 @@ final class KaminoLendClientTests {
     // referrers substitute the kLend program
     assertSubstitutes("flashRepay.referrerTokenState",
         k -> CLIENT.flashRepayReserveLiquidity(MARKET, RESERVE, mint, key(0x22), key(0x23),
-            key(0x24), k, key(0x25), tokenProgram, 1_000L, 3), AccountMeta.CREATE_WRITE, kLend);
+            key(0x24), k, key(0x25), tokenProgram, 1_000L, 3
+        ), AccountMeta.CREATE_WRITE, kLend
+    );
     assertSubstitutes("flashRepay.referrerAccount",
         k -> CLIENT.flashRepayReserveLiquidity(MARKET, RESERVE, mint, key(0x22), key(0x23),
-            key(0x24), key(0x26), k, tokenProgram, 1_000L, 3), AccountMeta.CREATE_WRITE, kLend);
+            key(0x24), key(0x26), k, tokenProgram, 1_000L, 3
+        ), AccountMeta.CREATE_WRITE, kLend
+    );
     assertSubstitutes("borrowObligationLiquidity.referrerTokenState",
         k -> CLIENT.borrowObligationLiquidity(key(0x27), MARKET, RESERVE, mint, key(0x28),
-            key(0x29), key(0x2A), k, tokenProgram, 1_000L), AccountMeta.CREATE_WRITE, kLend);
+            key(0x29), key(0x2A), k, tokenProgram, 1_000L
+        ), AccountMeta.CREATE_WRITE, kLend
+    );
     assertSubstitutes("borrowObligationLiquidityV2.referrerTokenState",
         k -> CLIENT.borrowObligationLiquidityV2(key(0x27), MARKET, RESERVE, mint, key(0x28),
-            key(0x29), key(0x2A), k, tokenProgram, key(0x2B), key(0x2C), 1_000L), AccountMeta.CREATE_WRITE, kLend);
+            key(0x29), key(0x2A), k, tokenProgram, key(0x2B), key(0x2C), 1_000L
+        ), AccountMeta.CREATE_WRITE, kLend
+    );
 
     // scope prices substitute the farms program
     assertSubstitutes("refreshFarmUserState.scopePrices",
-        k -> CLIENT.refreshFarmUserState(key(0x31), key(0x32), k), AccountMeta.CREATE_READ, farms);
+        k -> CLIENT.refreshFarmUserState(key(0x31), key(0x32), k), AccountMeta.CREATE_READ, farms
+    );
     assertSubstitutes("stakeFarm.scopePrices",
         k -> CLIENT.stakeFarm(key(0x31), key(0x32), key(0x33), key(0x34), mint, k,
-            tokenProgram, 1_000L), AccountMeta.CREATE_READ, farms);
+            tokenProgram, 1_000L
+        ), AccountMeta.CREATE_READ, farms
+    );
     assertSubstitutes("unstakeFarm.scopePrices",
-        k -> CLIENT.unstakeFarm(key(0x31), key(0x32), k, java.math.BigInteger.TEN), AccountMeta.CREATE_READ, farms);
+        k -> CLIENT.unstakeFarm(key(0x31), key(0x32), k, java.math.BigInteger.TEN), AccountMeta.CREATE_READ, farms
+    );
     assertSubstitutes("harvestFarmReward.scopePrices",
         k -> CLIENT.harvestFarmReward(key(0x31), key(0x32), mint, key(0x35), key(0x36),
-            key(0x37), key(0x38), k, tokenProgram, 0L), AccountMeta.CREATE_READ, farms);
+            key(0x37), key(0x38), k, tokenProgram, 0L
+        ), AccountMeta.CREATE_READ, farms
+    );
 
     assertSubstitutes("flashBorrow.referrerTokenState",
         k -> CLIENT.flashBorrowReserveLiquidity(MARKET, RESERVE, mint, key(0x28), key(0x29),
-            key(0x2A), k, key(0x2B), tokenProgram, 1_000L), AccountMeta.CREATE_WRITE, kLend);
+            key(0x2A), k, key(0x2B), tokenProgram, 1_000L
+        ), AccountMeta.CREATE_WRITE, kLend
+    );
     assertSubstitutes("flashBorrow.referrerAccount",
         k -> CLIENT.flashBorrowReserveLiquidity(MARKET, RESERVE, mint, key(0x28), key(0x29),
-            key(0x2A), key(0x2B), k, tokenProgram, 1_000L), AccountMeta.CREATE_WRITE, kLend);
+            key(0x2A), key(0x2B), k, tokenProgram, 1_000L
+        ), AccountMeta.CREATE_WRITE, kLend
+    );
 
     // refreshReserve's four oracles all fall back to the kLend program
     assertSubstitutes("refreshReserve.pyth",
-        k -> CLIENT.refreshReserve(MARKET, RESERVE, k, SWITCHBOARD_PRICE, SWITCHBOARD_TWAP, SCOPE_PRICES), AccountMeta.CREATE_READ, kLend);
+        k -> CLIENT.refreshReserve(MARKET, RESERVE, k, SWITCHBOARD_PRICE, SWITCHBOARD_TWAP, SCOPE_PRICES), AccountMeta.CREATE_READ, kLend
+    );
     assertSubstitutes("refreshReserve.switchboardPrice",
-        k -> CLIENT.refreshReserve(MARKET, RESERVE, PYTH, k, SWITCHBOARD_TWAP, SCOPE_PRICES), AccountMeta.CREATE_READ, kLend);
+        k -> CLIENT.refreshReserve(MARKET, RESERVE, PYTH, k, SWITCHBOARD_TWAP, SCOPE_PRICES), AccountMeta.CREATE_READ, kLend
+    );
     assertSubstitutes("refreshReserve.switchboardTwap",
-        k -> CLIENT.refreshReserve(MARKET, RESERVE, PYTH, SWITCHBOARD_PRICE, k, SCOPE_PRICES), AccountMeta.CREATE_READ, kLend);
+        k -> CLIENT.refreshReserve(MARKET, RESERVE, PYTH, SWITCHBOARD_PRICE, k, SCOPE_PRICES), AccountMeta.CREATE_READ, kLend
+    );
     assertSubstitutes("refreshReserve.scopePrices",
-        k -> CLIENT.refreshReserve(MARKET, RESERVE, PYTH, SWITCHBOARD_PRICE, SWITCHBOARD_TWAP, k), AccountMeta.CREATE_READ, kLend);
+        k -> CLIENT.refreshReserve(MARKET, RESERVE, PYTH, SWITCHBOARD_PRICE, SWITCHBOARD_TWAP, k), AccountMeta.CREATE_READ, kLend
+    );
 
     // the two sentinels are genuinely different programs
     assertNotEquals(kLend, farms);

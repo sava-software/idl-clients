@@ -217,11 +217,11 @@ public interface KaminoLendClient {
                                              final long collateralAmount);
 
   Instruction withdrawObligationCollateralAndRedeemReserveCollateral(final PublicKey obligationKey,
-                                                                    final PublicKey reserveKey,
-                                                                    final PublicKey reserveSourceCollateral,
-                                                                    final KaminoReservePDAs reservePDAs,
-                                                                    final PublicKey userDestinationLiquidity,
-                                                                    final long collateralAmount);
+                                                                     final PublicKey reserveKey,
+                                                                     final PublicKey reserveSourceCollateral,
+                                                                     final KaminoReservePDAs reservePDAs,
+                                                                     final PublicKey userDestinationLiquidity,
+                                                                     final long collateralAmount);
 
   /// Borrow liquidity against an obligation.
   ///

@@ -4,16 +4,8 @@ import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.encoding.ByteUtil;
 import software.sava.idl.clients.kamino.KaminoAccounts;
-import software.sava.idl.clients.kamino.lend.gen.types.Reserve;
-import software.sava.idl.clients.kamino.lend.gen.types.ReserveConfig;
-import software.sava.idl.clients.kamino.lend.gen.types.ReserveLiquidity;
-import software.sava.idl.clients.kamino.lend.gen.types.ScopeConfiguration;
-import software.sava.idl.clients.kamino.lend.gen.types.TokenInfo;
-import software.sava.idl.clients.kamino.scope.gen.types.DatedPrice;
-import software.sava.idl.clients.kamino.scope.gen.types.OracleMappings;
-import software.sava.idl.clients.kamino.scope.gen.types.OraclePrices;
-import software.sava.idl.clients.kamino.scope.gen.types.OracleType;
-import software.sava.idl.clients.kamino.scope.gen.types.Price;
+import software.sava.idl.clients.kamino.lend.gen.types.*;
+import software.sava.idl.clients.kamino.scope.gen.types.*;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -67,7 +59,8 @@ final class ScopeEntriesRecordTests {
     // a different feed: refused, naming both
     final var otherFeed = key(0x51);
     final var ex = assertThrows(IllegalArgumentException.class,
-        () -> bound.readPriceChains(key(9), new ScopeConfiguration(otherFeed, chain, noTwap)));
+        () -> bound.readPriceChains(key(9), new ScopeConfiguration(otherFeed, chain, noTwap))
+    );
     assertTrue(ex.getMessage().contains(otherFeed.toBase58()), ex.getMessage());
     assertTrue(ex.getMessage().contains(prices.toBase58()), ex.getMessage());
 
@@ -86,7 +79,8 @@ final class ScopeEntriesRecordTests {
   void chainsResolveAndTrimAtTheTerminator() {
     final var priceChains = entries().readPriceChains(
         key(9),
-        new ScopeConfiguration(key(2), new int[]{3, 1, CHAIN_END, CHAIN_END}, new int[]{5, CHAIN_END, CHAIN_END, CHAIN_END}));
+        new ScopeConfiguration(key(2), new int[]{3, 1, CHAIN_END, CHAIN_END}, new int[]{5, CHAIN_END, CHAIN_END, CHAIN_END})
+    );
 
     assertNotNull(priceChains);
     final var priceChain = priceChains.priceChain();
@@ -104,7 +98,8 @@ final class ScopeEntriesRecordTests {
   void fullChainIsNotTrimmed() {
     final var priceChains = entries().readPriceChains(
         key(9),
-        new ScopeConfiguration(key(2), new int[]{0, 1, 2, 3}, new int[]{CHAIN_END, CHAIN_END, CHAIN_END, CHAIN_END}));
+        new ScopeConfiguration(key(2), new int[]{0, 1, 2, 3}, new int[]{CHAIN_END, CHAIN_END, CHAIN_END, CHAIN_END})
+    );
 
     assertEquals(4, priceChains.priceChain().length);
     assertEquals(0, priceChains.twapChain().length);
@@ -115,8 +110,10 @@ final class ScopeEntriesRecordTests {
   @Test
   void chainPointingAtAMissingEntryThrows() {
     assertThrows(IllegalStateException.class, () -> entries().readPriceChains(
-        key(9),
-        new ScopeConfiguration(key(2), new int[]{100, CHAIN_END, CHAIN_END, CHAIN_END}, new int[]{CHAIN_END, CHAIN_END, CHAIN_END, CHAIN_END})));
+            key(9),
+            new ScopeConfiguration(key(2), new int[]{100, CHAIN_END, CHAIN_END, CHAIN_END}, new int[]{CHAIN_END, CHAIN_END, CHAIN_END, CHAIN_END})
+        )
+    );
   }
 
   /// The none-mint sentinels mean "no scope configuration" — null, not an
@@ -147,7 +144,8 @@ final class ScopeEntriesRecordTests {
     assertEquals(
         List.of(scopeEntries[0], scopeEntries[4]),
         matches,
-        "same oracle AND same type only");
+        "same oracle AND same type only"
+    );
     assertEquals(List.of(scopeEntries[2]), record.oracleEntries(oracle, OracleType.RedStone));
     assertEquals(List.of(), record.oracleEntries(key(7), OracleType.Securitize));
 
@@ -254,7 +252,8 @@ final class ScopeEntriesRecordTests {
         null, null, 0, 0, 0, scopeConfiguration, null, null, 0, null, null);
     final var config = new ReserveConfig(
         0, 0, 0, 0, 0, 0, 0, 0, null, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, null, 0, 0, 0,
-        tokenInfo, null, null, null, 0, 0, 0, 0, 0, null, 0, 0, 0, 0, 0);
+        tokenInfo, null, null, null, 0, 0, 0, 0, 0, null, 0, 0, 0, 0, 0
+    );
     return new Reserve(
         null, null, 0, null, null, null, null, liquidity, null, null, null, config, null, 0, null, null, null);
   }
