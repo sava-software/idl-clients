@@ -246,6 +246,14 @@ final class JupiterSwapBuildRequestTests {
   }
 
   @Test
+  void aBuildIsAlwaysForAV1Transaction() {
+    final var builder = minimal();
+    assertEquals(1, builder.transactionVersion());
+    assertEquals(1, builder.createRequest().transactionVersion());
+    assertEquals(1, parse(minimal(), "{\"transactionVersion\":null}").transactionVersion());
+  }
+
+  @Test
   void templatesCannotRequestAVersionOtherThanOneOrAV0ByteBudget() {
     for (final var version : List.of("null", "1", "\"1\"")) {
       assertEquals(MINIMAL_QUERY, parse(minimal(), "{\"transactionVersion\":" + version + "}").serialize());
@@ -254,7 +262,7 @@ final class JupiterSwapBuildRequestTests {
       final var error = assertThrows(IllegalArgumentException.class,
           () -> parse(minimal(), "{\"transactionVersion\":" + version + "}")
       );
-      assertEquals("/swap/v2/build requires transactionVersion=1", error.getMessage());
+      assertEquals("transactionVersion must be 1: " + version.replace("\"", ""), error.getMessage());
     }
     assertEquals(MINIMAL_QUERY, parse(minimal(), "{\"maxBytes\":null}").serialize());
     assertThrows(IllegalArgumentException.class, () -> parse(minimal(), "{\"maxBytes\":1200}"));

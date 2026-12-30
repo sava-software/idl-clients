@@ -127,11 +127,7 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
         case 16 -> builder.tipAmount(ji.readLong());
         case 17 -> readComputeUnitPricePercentile(ji.readNumberOrNumberString());
         case 18 -> builder.forJitoBundle(ji.readBoolean());
-        case 19 -> {
-          if (SwapV2Query.readTransactionVersion(ji) != 1) {
-            throw new IllegalArgumentException("/swap/v2/build requires transactionVersion=1");
-          }
-        }
+        case 19 -> SwapV2Query.requireTransactionVersion("transactionVersion", ji);
         case 20 -> requireExactIn(ji.readString());
         case 21 -> builder.dynamicSwap(ji.readOrNull(JsonIterator::readBoolean));
         case 22 -> builder.perHopSlippage(ji.readString());

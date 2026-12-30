@@ -19,7 +19,7 @@ import java.util.OptionalLong;
 /// answered 400 "Not authorized for positive slippage" to `positiveSlippageBps` (observed 2026-10-04).
 public interface JupiterSwapOrderRequest {
 
-  /// An empty builder: every optional parameter unset and [#maxSupportedTransactionVersion()] 1.
+  /// An empty builder: every optional parameter unset.
   static Builder buildRequest() {
     return new JupiterSwapOrderRequestRecord.BuilderImpl();
   }
@@ -31,8 +31,8 @@ public interface JupiterSwapOrderRequest {
 
   /// Reads an object of API-named keys over `prototype`'s values through the builder's setters; required parameters may be absent, contradictions throw.
   ///
-  /// A JSON null unsets a parameter, `maxSupportedTransactionVersion` back to 1, except `amount` and `referralFee`,
-  /// which throw on it: 0 unsets those.
+  /// A request cannot ask for v0: a non-null `maxSupportedTransactionVersion` must be 1. A JSON null unsets a parameter,
+  /// except `amount` and `referralFee`, which throw on it: 0 unsets those.
   static JupiterSwapOrderRequest parseRequest(final JupiterSwapOrderRequest prototype, final JsonIterator ji) {
     return ji.parseObject(JupiterSwapOrderRequestRecord.Parser.FIELDS, new JupiterSwapOrderRequestRecord.Parser(buildRequest(prototype)));
   }
@@ -108,11 +108,13 @@ public interface JupiterSwapOrderRequest {
   /// unknown label is ignored and the call succeeds, so a misspelled exclusion excludes nothing.
   List<String> excludeDexes();
 
-  /// The highest transaction version the caller can sign, 0 or 1. Always sent.
+  /// The highest transaction version the caller can sign, always 1 and always sent, since Jupiter's default is 0.
   ///
   /// It is a ceiling: Jupiter may still build v0, depending on the router that wins, so read
   /// [software.sava.idl.clients.jupiter.swap.rest.response.JupiterSwapOrder#transactionVersion()].
-  int maxSupportedTransactionVersion();
+  default int maxSupportedTransactionVersion() {
+    return SwapV2Query.TRANSACTION_VERSION;
+  }
 
   /// The query without its leading `?`: the required parameters and [#maxSupportedTransactionVersion()], then the
   /// optional ones that are set, in the API reference's order.
@@ -261,10 +263,5 @@ public interface JupiterSwapOrderRequest {
     /// @throws IllegalArgumentException for a null or blank label, one with leading or trailing whitespace or
     ///                                  no-break space, or one containing a comma
     Builder excludeDexes(final Collection<String> excludeDexes);
-
-    /// Sets [#maxSupportedTransactionVersion()].
-    ///
-    /// @throws IllegalArgumentException unless 0 or 1
-    Builder maxSupportedTransactionVersion(final int maxSupportedTransactionVersion);
   }
 }

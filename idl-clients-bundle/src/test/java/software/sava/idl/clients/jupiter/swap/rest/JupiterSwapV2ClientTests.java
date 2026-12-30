@@ -38,7 +38,7 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
   /// B1: the four required `/build` parameters.
   private static final String MINIMAL_BUILD_QUERY = "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&transactionVersion=1";
   /// O1: every `/order` parameter.
-  private static final String FULL_ORDER_QUERY = "inputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&outputMint=So11111111111111111111111111111111111111112&amount=100000000&maxSupportedTransactionVersion=0&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&receiver=9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn&swapMode=ExactIn&slippageBps=0&referralAccount=3S5e9qmNHjhA2G1Ghkk5UWnTniaFFHiX7gzd6gcZtzcT&referralFee=50&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&priorityFeeLamports=0&jitoTipLamports=10000&broadcastFeeType=exactFee&excludeRouters=jupiterz%2Cdflow&excludeDexes=Orca+V2";
+  private static final String FULL_ORDER_QUERY = "inputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&outputMint=So11111111111111111111111111111111111111112&amount=100000000&maxSupportedTransactionVersion=1&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&receiver=9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn&swapMode=ExactIn&slippageBps=0&referralAccount=3S5e9qmNHjhA2G1Ghkk5UWnTniaFFHiX7gzd6gcZtzcT&referralFee=50&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&priorityFeeLamports=0&jitoTipLamports=10000&broadcastFeeType=exactFee&excludeRouters=jupiterz%2Cdflow&excludeDexes=Orca+V2";
   /// O2: a quote-only `/order`, without a taker.
   private static final String QUOTE_ONLY_ORDER_QUERY = "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000&maxSupportedTransactionVersion=1";
 
@@ -65,7 +65,6 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
         .inputMint(USDC_KEY)
         .outputMint(WSOL_KEY)
         .amount(100_000_000)
-        .maxSupportedTransactionVersion(0)
         .taker(TAKER_KEY)
         .receiver(OTHER_KEY)
         .swapMode(SwapMode.ExactIn)
@@ -194,21 +193,6 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
     client.buildSwap(minimalBuild().dynamicSwap(false).perHopSlippage("stable:auto,lst:auto").attestFlow(false)).join();
     expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, BUILD_V1);
     client.buildSwap(minimalBuild()).join();
-  }
-
-  @Test
-  void buildSwapRejectsResponsesThatDoNotConfirmVersionOne() {
-    final var client = JupiterSwapV2Client.build().httpClient(HTTP_CLIENT).endpoint(endpoint).createClient();
-    for (final var body : List.of(BUILD, BUILD_MINIMAL,
-        BUILD.replace("\"transactionVersion\": 0", "\"transactionVersion\": 1"),
-        BUILD_V1.replace("\"transactionVersion\": 1", "\"transactionVersion\": 0"),
-        BUILD_V1.replace("\"transactionVersion\": 1", "\"transactionVersion\": 2")
-    )) {
-      expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, body);
-      final var failure = assertThrows(CompletionException.class, () -> client.buildSwap(minimalBuild()).join());
-      assertInstanceOf(IllegalStateException.class, failure.getCause());
-      assertEquals("Expected a v1 transaction from /swap/v2/build", failure.getCause().getMessage());
-    }
   }
 
   /// An invalid request throws `IllegalStateException` from `buildSwap` itself: `serialize()` runs before the

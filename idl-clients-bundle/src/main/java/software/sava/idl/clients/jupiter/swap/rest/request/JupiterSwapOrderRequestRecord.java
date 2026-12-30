@@ -29,8 +29,7 @@ record JupiterSwapOrderRequestRecord(PublicKey inputMint,
                                      OptionalLong jitoTipLamports,
                                      BroadcastFeeType broadcastFeeType,
                                      List<String> excludeRouters,
-                                     List<String> excludeDexes,
-                                     int maxSupportedTransactionVersion) implements JupiterSwapOrderRequest {
+                                     List<String> excludeDexes) implements JupiterSwapOrderRequest {
 
   private static final CharBufferFunction<SwapMode> PARSE_SWAP_MODE =
       FieldMatcher.enumMatcherIgnoreCase(SwapMode.values());
@@ -130,7 +129,7 @@ record JupiterSwapOrderRequestRecord(PublicKey inputMint,
         ));
         case 13 -> builder.excludeRouters(ji.readList(JsonIterator::readString));
         case 14 -> builder.excludeDexes(ji.readList(JsonIterator::readString));
-        case 15 -> builder.maxSupportedTransactionVersion(SwapV2Query.readTransactionVersion(ji));
+        case 15 -> SwapV2Query.requireTransactionVersion("maxSupportedTransactionVersion", ji);
         default -> ji.skip();
       }
       return true;
@@ -155,7 +154,6 @@ record JupiterSwapOrderRequestRecord(PublicKey inputMint,
     private BroadcastFeeType broadcastFeeType;
     private List<String> excludeRouters = List.of();
     private List<String> excludeDexes = List.of();
-    private int maxSupportedTransactionVersion = SwapV2Query.DEFAULT_TRANSACTION_VERSION;
 
     BuilderImpl() {
     }
@@ -176,7 +174,6 @@ record JupiterSwapOrderRequestRecord(PublicKey inputMint,
       this.broadcastFeeType = prototype.broadcastFeeType();
       this.excludeRouters = SwapV2Query.labels("excludeRouters", prototype.excludeRouters());
       this.excludeDexes = SwapV2Query.labels("excludeDexes", prototype.excludeDexes());
-      this.maxSupportedTransactionVersion = prototype.maxSupportedTransactionVersion();
     }
 
     @Override
@@ -197,8 +194,7 @@ record JupiterSwapOrderRequestRecord(PublicKey inputMint,
           jitoTipLamports,
           broadcastFeeType,
           excludeRouters,
-          excludeDexes,
-          maxSupportedTransactionVersion
+          excludeDexes
       );
     }
 
@@ -317,14 +313,6 @@ record JupiterSwapOrderRequestRecord(PublicKey inputMint,
     }
 
     @Override
-    public Builder maxSupportedTransactionVersion(final int maxSupportedTransactionVersion) {
-      this.maxSupportedTransactionVersion = SwapV2Query.requireTransactionVersion(
-          "maxSupportedTransactionVersion", maxSupportedTransactionVersion
-      );
-      return this;
-    }
-
-    @Override
     public PublicKey inputMint() {
       return inputMint;
     }
@@ -397,11 +385,6 @@ record JupiterSwapOrderRequestRecord(PublicKey inputMint,
     @Override
     public List<String> excludeDexes() {
       return excludeDexes;
-    }
-
-    @Override
-    public int maxSupportedTransactionVersion() {
-      return maxSupportedTransactionVersion;
     }
   }
 }

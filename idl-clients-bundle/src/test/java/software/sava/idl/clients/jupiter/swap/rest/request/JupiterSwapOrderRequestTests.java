@@ -34,9 +34,9 @@ final class JupiterSwapOrderRequestTests {
   /// O2: a quote-only request, the three required parameters and the version.
   private static final String MINIMAL_QUERY = "inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000&maxSupportedTransactionVersion=1";
   /// O1: every parameter.
-  private static final String FULL_QUERY = "inputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&outputMint=So11111111111111111111111111111111111111112&amount=100000000&maxSupportedTransactionVersion=0&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&receiver=9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn&swapMode=ExactIn&slippageBps=0&referralAccount=3S5e9qmNHjhA2G1Ghkk5UWnTniaFFHiX7gzd6gcZtzcT&referralFee=50&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&priorityFeeLamports=0&jitoTipLamports=10000&broadcastFeeType=exactFee&excludeRouters=jupiterz%2Cdflow&excludeDexes=Orca+V2";
+  private static final String FULL_QUERY = "inputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&outputMint=So11111111111111111111111111111111111111112&amount=100000000&maxSupportedTransactionVersion=1&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&receiver=9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn&swapMode=ExactIn&slippageBps=0&referralAccount=3S5e9qmNHjhA2G1Ghkk5UWnTniaFFHiX7gzd6gcZtzcT&referralFee=50&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&priorityFeeLamports=0&jitoTipLamports=10000&broadcastFeeType=exactFee&excludeRouters=jupiterz%2Cdflow&excludeDexes=Orca+V2";
   /// O1 with `slippageBps=25` in place of `slippageBps=0`.
-  private static final String FULL_QUERY_WITH_SLIPPAGE_25 = "inputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&outputMint=So11111111111111111111111111111111111111112&amount=100000000&maxSupportedTransactionVersion=0&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&receiver=9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn&swapMode=ExactIn&slippageBps=25&referralAccount=3S5e9qmNHjhA2G1Ghkk5UWnTniaFFHiX7gzd6gcZtzcT&referralFee=50&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&priorityFeeLamports=0&jitoTipLamports=10000&broadcastFeeType=exactFee&excludeRouters=jupiterz%2Cdflow&excludeDexes=Orca+V2";
+  private static final String FULL_QUERY_WITH_SLIPPAGE_25 = "inputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&outputMint=So11111111111111111111111111111111111111112&amount=100000000&maxSupportedTransactionVersion=1&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&receiver=9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn&swapMode=ExactIn&slippageBps=25&referralAccount=3S5e9qmNHjhA2G1Ghkk5UWnTniaFFHiX7gzd6gcZtzcT&referralFee=50&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&priorityFeeLamports=0&jitoTipLamports=10000&broadcastFeeType=exactFee&excludeRouters=jupiterz%2Cdflow&excludeDexes=Orca+V2";
 
   private static JupiterSwapOrderRequest.Builder minimal() {
     return JupiterSwapOrderRequest.buildRequest()
@@ -62,8 +62,7 @@ final class JupiterSwapOrderRequestTests {
         .jitoTipLamports(10_000)
         .broadcastFeeType(BroadcastFeeType.exactFee)
         .excludeRouters(List.of("jupiterz", "dflow"))
-        .excludeDexes(List.of("Orca V2"))
-        .maxSupportedTransactionVersion(0);
+        .excludeDexes(List.of("Orca V2"));
   }
 
   /// The query's `name=value` pairs in order; a pair without a name, an empty pair, or a leading or trailing `&`
@@ -129,7 +128,7 @@ final class JupiterSwapOrderRequestTests {
     assertEquals(BroadcastFeeType.exactFee, request.broadcastFeeType());
     assertEquals(List.of("jupiterz", "dflow"), request.excludeRouters());
     assertEquals(List.of("Orca V2"), request.excludeDexes());
-    assertEquals(0, request.maxSupportedTransactionVersion());
+    assertEquals(1, request.maxSupportedTransactionVersion());
   }
 
   /// Asserts the state of a builder nothing has been set on.
@@ -160,59 +159,24 @@ final class JupiterSwapOrderRequestTests {
   }
 
   @Test
-  void maxSupportedTransactionVersionDefaultsToOneAndCanBeOverridden() {
+  void anOrderAlwaysAcceptsV1() {
     final var builder = minimal();
     assertEquals(1, builder.maxSupportedTransactionVersion());
     assertEquals(1, builder.createRequest().maxSupportedTransactionVersion());
-
-    assertSame(builder, builder.maxSupportedTransactionVersion(0));
-    assertEquals(List.of("0"), values(builder.serialize(), "maxSupportedTransactionVersion"));
-
-    final var snapshot = builder.createRequest();
-    final var builderCopy = JupiterSwapOrderRequest.buildRequest(builder);
-    builder.maxSupportedTransactionVersion(1);
-    assertEquals(MINIMAL_QUERY, builder.serialize());
-    assertEquals(0, snapshot.maxSupportedTransactionVersion());
-    assertEquals(List.of("0"), values(snapshot.serialize(), "maxSupportedTransactionVersion"));
-    assertEquals(0, builderCopy.maxSupportedTransactionVersion());
-    assertEquals(0, JupiterSwapOrderRequest.buildRequest(snapshot).maxSupportedTransactionVersion());
   }
 
   @Test
-  void maxSupportedTransactionVersionOverlaysAcceptIntegersAndIntegerStrings() {
-    final var defaultRequest = minimal().createRequest();
-    final var numeric = parse(defaultRequest, "{\"maxSupportedTransactionVersion\":0}");
-    final var string = parse(defaultRequest, "{\"maxSupportedTransactionVersion\":\"0\"}");
-    assertEquals(0, numeric.maxSupportedTransactionVersion());
-    assertEquals(List.of("0"), values(numeric.serialize(), "maxSupportedTransactionVersion"));
-    assertEquals(0, string.maxSupportedTransactionVersion());
-    assertEquals(numeric.serialize(), string.serialize());
-  }
-
-  @Test
-  void maxSupportedTransactionVersionOverlayInheritsWhenOmittedAndResetsOnNull() {
-    final var prototype = minimal().maxSupportedTransactionVersion(0).createRequest();
-    final var inherited = parse(prototype, "{}");
-    final var reset = parse(prototype, "{\"maxSupportedTransactionVersion\":null}");
-
-    assertEquals(0, inherited.maxSupportedTransactionVersion());
-    assertEquals(prototype.serialize(), inherited.serialize());
-    assertEquals(1, reset.maxSupportedTransactionVersion());
-    assertEquals(MINIMAL_QUERY, reset.serialize());
-    assertEquals(0, prototype.maxSupportedTransactionVersion());
-  }
-
-  /// Jupiter answers 400 to any other version (observed 2026-12-10).
-  @Test
-  void maxSupportedTransactionVersionIsZeroOrOne() {
-    final var builder = minimal();
-    for (final int version : new int[]{-1, 2, Integer.MAX_VALUE}) {
-      final var e = assertThrows(IllegalArgumentException.class, () -> builder.maxSupportedTransactionVersion(version));
-      assertEquals("maxSupportedTransactionVersion must be 0 or 1: " + version, e.getMessage());
+  void templatesCannotAskForV0() {
+    final var prototype = minimal().createRequest();
+    for (final var version : List.of("null", "1", "\"1\"")) {
+      assertEquals(MINIMAL_QUERY, parse(prototype, "{\"maxSupportedTransactionVersion\":" + version + "}").serialize());
     }
-    assertEquals(MINIMAL_QUERY, builder.serialize());
-    final var template = builder.createRequest();
-    assertThrows(IllegalArgumentException.class, () -> parse(template, "{\"maxSupportedTransactionVersion\":2}"));
+    for (final var version : List.of("0", "\"0\"", "-1", "2")) {
+      final var error = assertThrows(IllegalArgumentException.class,
+          () -> parse(prototype, "{\"maxSupportedTransactionVersion\":" + version + "}")
+      );
+      assertEquals("maxSupportedTransactionVersion must be 1: " + version.replace("\"", ""), error.getMessage());
+    }
   }
 
   @Test
@@ -752,12 +716,11 @@ final class JupiterSwapOrderRequestTests {
     assertEquals(OptionalInt.of(0), full.slippageBps());
 
     // a builder made from a builder is a copy
-    final var original = minimal().slippageBps(50).maxSupportedTransactionVersion(0);
+    final var original = minimal().slippageBps(50);
     final var copy = JupiterSwapOrderRequest.buildRequest(original).slippageBps(25);
     assertNotSame(original, copy);
     assertEquals(OptionalInt.of(50), original.slippageBps());
     assertEquals(OptionalInt.of(25), copy.slippageBps());
-    assertEquals(0, copy.maxSupportedTransactionVersion());
 
     // no prototype gives an empty builder
     final var empty = JupiterSwapOrderRequest.buildRequest(null);
@@ -834,9 +797,10 @@ final class JupiterSwapOrderRequestTests {
     // a template read over a prototype keeps what it does not name, and a JSON null clears a key
     final var prototype = full();
     final var overridden = JupiterSwapOrderRequest.parseRequest(prototype, JsonIterator.parse("""
-        {"slippageBps": 25, "receiver": null}""".getBytes(UTF_8)));
+        {"slippageBps": 25, "receiver": null}""".getBytes(UTF_8))
+    );
     assertEquals(
-        "inputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&outputMint=So11111111111111111111111111111111111111112&amount=100000000&maxSupportedTransactionVersion=0&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&swapMode=ExactIn&slippageBps=25&referralAccount=3S5e9qmNHjhA2G1Ghkk5UWnTniaFFHiX7gzd6gcZtzcT&referralFee=50&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&priorityFeeLamports=0&jitoTipLamports=10000&broadcastFeeType=exactFee&excludeRouters=jupiterz%2Cdflow&excludeDexes=Orca+V2",
+        "inputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&outputMint=So11111111111111111111111111111111111111112&amount=100000000&maxSupportedTransactionVersion=1&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&swapMode=ExactIn&slippageBps=25&referralAccount=3S5e9qmNHjhA2G1Ghkk5UWnTniaFFHiX7gzd6gcZtzcT&referralFee=50&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&priorityFeeLamports=0&jitoTipLamports=10000&broadcastFeeType=exactFee&excludeRouters=jupiterz%2Cdflow&excludeDexes=Orca+V2",
         overridden.serialize()
     );
     // and the prototype itself is untouched
@@ -845,12 +809,13 @@ final class JupiterSwapOrderRequestTests {
 
     // a JSON null clears an optional number too, handing the choice back to Jupiter
     final var cleared = JupiterSwapOrderRequest.parseRequest(prototype, JsonIterator.parse("""
-        {"slippageBps": null, "priorityFeeLamports": null, "jitoTipLamports": null}""".getBytes(UTF_8)));
+        {"slippageBps": null, "priorityFeeLamports": null, "jitoTipLamports": null}""".getBytes(UTF_8))
+    );
     assertEquals(OptionalInt.empty(), cleared.slippageBps());
     assertEquals(OptionalLong.empty(), cleared.priorityFeeLamports());
     assertEquals(OptionalLong.empty(), cleared.jitoTipLamports());
     assertEquals(
-        "inputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&outputMint=So11111111111111111111111111111111111111112&amount=100000000&maxSupportedTransactionVersion=0&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&receiver=9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn&swapMode=ExactIn&referralAccount=3S5e9qmNHjhA2G1Ghkk5UWnTniaFFHiX7gzd6gcZtzcT&referralFee=50&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&broadcastFeeType=exactFee&excludeRouters=jupiterz%2Cdflow&excludeDexes=Orca+V2",
+        "inputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&outputMint=So11111111111111111111111111111111111111112&amount=100000000&maxSupportedTransactionVersion=1&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&receiver=9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn&swapMode=ExactIn&referralAccount=3S5e9qmNHjhA2G1Ghkk5UWnTniaFFHiX7gzd6gcZtzcT&referralFee=50&payer=gasTzr94Pmp4Gf8vknQnqxeYxdgwFjbgdJa4msYRpnB&broadcastFeeType=exactFee&excludeRouters=jupiterz%2Cdflow&excludeDexes=Orca+V2",
         cleared.serialize()
     );
     assertEquals(OptionalInt.of(0), prototype.slippageBps());
@@ -861,7 +826,8 @@ final class JupiterSwapOrderRequestTests {
     assertEquals(
         "referralAccount and referralFee must be set together",
         assertThrows(IllegalStateException.class, () -> parse("""
-            {"referralFee": 50}""")).getMessage()
+            {"referralFee": 50}""")
+        ).getMessage()
     );
     final var template = parse("""
         {"slippageBps": 30}""");
@@ -875,52 +841,65 @@ final class JupiterSwapOrderRequestTests {
   @Test
   void parsedEnumValuesIgnoreCaseAndUnknownNamesAreRejected() {
     assertEquals(SwapMode.ExactIn, parse("""
-        {"swapMode": "exactin"}""").swapMode());
+        {"swapMode": "exactin"}""").swapMode()
+    );
     assertEquals(SwapMode.ExactOut, parse("""
-        {"swapMode": "EXACTOUT"}""").swapMode());
+        {"swapMode": "EXACTOUT"}""").swapMode()
+    );
     assertEquals(BroadcastFeeType.maxCap, parse("""
-        {"broadcastFeeType": "MaxCap"}""").broadcastFeeType());
+        {"broadcastFeeType": "MaxCap"}""").broadcastFeeType()
+    );
     assertEquals(BroadcastFeeType.exactFee, parse("""
-        {"broadcastFeeType": "EXACTFEE"}""").broadcastFeeType());
+        {"broadcastFeeType": "EXACTFEE"}""").broadcastFeeType()
+    );
 
     assertEquals(
         "swapMode must be one of [ExactIn, ExactOut], ignoring case",
         assertThrows(IllegalArgumentException.class, () -> parse("""
-            {"swapMode": "ExactBoth"}""")).getMessage()
+            {"swapMode": "ExactBoth"}""")
+        ).getMessage()
     );
     assertEquals(
         "broadcastFeeType must be one of [maxCap, exactFee], ignoring case",
         assertThrows(IllegalArgumentException.class, () -> parse("""
-            {"broadcastFeeType": "max"}""")).getMessage()
+            {"broadcastFeeType": "max"}""")
+        ).getMessage()
     );
     // an empty string is an unknown name, not a JSON null
     assertEquals(
         "swapMode must be one of [ExactIn, ExactOut], ignoring case",
         assertThrows(IllegalArgumentException.class, () -> parse("""
-            {"swapMode": ""}""")).getMessage()
+            {"swapMode": ""}""")
+        ).getMessage()
     );
     assertEquals(
         "broadcastFeeType must be one of [maxCap, exactFee], ignoring case",
         assertThrows(IllegalArgumentException.class, () -> parse("""
-            {"broadcastFeeType": ""}""")).getMessage()
+            {"broadcastFeeType": ""}""")
+        ).getMessage()
     );
 
     // a value a setter refuses is refused from a template too
     assertEquals(
         "referralFee must not be negative: -1",
         assertThrows(IllegalArgumentException.class, () -> parse("""
-            {"referralFee": -1}""")).getMessage()
+            {"referralFee": -1}""")
+        ).getMessage()
     );
     // slippageBps is a number on /order, so /build's rtse is refused
     assertThrows(JsonException.class, () -> parse("""
-        {"slippageBps": "rtse"}"""));
+        {"slippageBps": "rtse"}""")
+    );
     // an amount is a u64: no sign, no null, no garbage
     assertThrows(NumberFormatException.class, () -> parse("""
-        {"amount": -1}"""));
+        {"amount": -1}""")
+    );
     assertThrows(NumberFormatException.class, () -> parse("""
-        {"amount": null}"""));
+        {"amount": null}""")
+    );
     assertThrows(NumberFormatException.class, () -> parse("""
-        {"amount": "lots"}"""));
+        {"amount": "lots"}""")
+    );
   }
 
   /// A JSON null hands `swapMode` and `broadcastFeeType` back to Jupiter through their clearing setters, as it does
@@ -937,7 +916,8 @@ final class JupiterSwapOrderRequestTests {
     );
 
     final var noSwapMode = parse(prototype, """
-        {"swapMode": null}""");
+        {"swapMode": null}"""
+    );
     assertNull(noSwapMode.swapMode());
     assertEquals(MINIMAL_QUERY + "&priorityFeeLamports=5000&broadcastFeeType=maxCap", noSwapMode.serialize());
 
@@ -945,11 +925,14 @@ final class JupiterSwapOrderRequestTests {
     assertEquals(
         "priorityFeeLamports and jitoTipLamports require broadcastFeeType",
         assertThrows(IllegalStateException.class, () -> parse(prototype, """
-            {"broadcastFeeType": null}""")).getMessage()
+                {"broadcastFeeType": null}"""
+            )
+        ).getMessage()
     );
     // and cleared together with the fee, it is gone while the rest of the prototype stays
     final var noFeeType = parse(prototype, """
-        {"broadcastFeeType": null, "priorityFeeLamports": null}""");
+        {"broadcastFeeType": null, "priorityFeeLamports": null}"""
+    );
     assertNull(noFeeType.broadcastFeeType());
     assertEquals(MINIMAL_QUERY + "&swapMode=ExactOut", noFeeType.serialize());
 
@@ -965,17 +948,28 @@ final class JupiterSwapOrderRequestTests {
   void aParsedPriorityFeeOrTipNeedsBroadcastFeeType() {
     final var message = "priorityFeeLamports and jitoTipLamports require broadcastFeeType";
     assertEquals(message, assertThrows(IllegalStateException.class, () -> parse("""
-        {"priorityFeeLamports": 5000}""")).getMessage());
+            {"priorityFeeLamports": 5000}""")
+        ).getMessage()
+    );
     assertEquals(message, assertThrows(IllegalStateException.class, () -> parse("""
-        {"jitoTipLamports": 10000}""")).getMessage());
+            {"jitoTipLamports": 10000}""")
+        ).getMessage()
+    );
     assertEquals(message, assertThrows(IllegalStateException.class, () -> parse("""
-        {"priorityFeeLamports": 0, "jitoTipLamports": 0}""")).getMessage());
+            {"priorityFeeLamports": 0, "jitoTipLamports": 0}""")
+        ).getMessage()
+    );
     // a JSON null broadcastFeeType is none
     assertEquals(message, assertThrows(IllegalStateException.class, () -> parse("""
-        {"jitoTipLamports": 10000, "broadcastFeeType": null}""")).getMessage());
+            {"jitoTipLamports": 10000, "broadcastFeeType": null}""")
+        ).getMessage()
+    );
     // and so is a prototype's unset one
     assertEquals(message, assertThrows(IllegalStateException.class, () -> parse(minimal(), """
-        {"priorityFeeLamports": 5000}""")).getMessage());
+                {"priorityFeeLamports": 5000}"""
+            )
+        ).getMessage()
+    );
 
     // a broadcastFeeType after the fee or before the tip is read all the same
     final var fee = parse("""
@@ -988,7 +982,8 @@ final class JupiterSwapOrderRequestTests {
     assertEquals(BroadcastFeeType.exactFee, tip.broadcastFeeType());
     // as is the prototype's
     final var overPrototype = parse(minimal().broadcastFeeType(BroadcastFeeType.maxCap), """
-        {"jitoTipLamports": 10000}""");
+        {"jitoTipLamports": 10000}"""
+    );
     assertEquals(MINIMAL_QUERY + "&jitoTipLamports=10000&broadcastFeeType=maxCap", overPrototype.serialize());
 
     // a JSON null fee or tip needs none
@@ -1022,13 +1017,16 @@ final class JupiterSwapOrderRequestTests {
           "excludeRouters": null,
           "excludeDexes": null,
           "maxSupportedTransactionVersion": null
-        }"""));
+        }"""
+    ));
     assertFullFields(full);
 
     // the two that 0 unsets throw on a JSON null
     assertThrows(NumberFormatException.class, () -> parse("""
-        {"amount": null}"""));
+        {"amount": null}""")
+    );
     assertThrows(JsonException.class, () -> parse("""
-        {"referralFee": null}"""));
+        {"referralFee": null}""")
+    );
   }
 }

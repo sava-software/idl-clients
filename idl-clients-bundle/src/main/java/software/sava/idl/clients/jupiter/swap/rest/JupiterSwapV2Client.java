@@ -28,7 +28,6 @@ public interface JupiterSwapV2Client {
   URI endpoint();
 
   /// `GET /swap/v2/build` returns an ExactIn quote with instructions to compose into your own v1 transaction.
-  /// The future fails if Jupiter does not confirm v1 or returns lookup tables.
   ///
   /// @throws IllegalArgumentException before anything is sent, when the client's request timeout is zero or negative
   /// @throws IllegalStateException    before anything is sent, when [JupiterSwapBuildRequest#serialize()] rejects

@@ -11,23 +11,17 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 /// Query helpers shared by the two V2 request types.
 final class SwapV2Query {
 
-  static final int DEFAULT_TRANSACTION_VERSION = 1;
+  static final int TRANSACTION_VERSION = 1;
   private static final String[] NO_LABELS = new String[0];
 
-  /// Returns `version`.
+  /// Reads a template's version, a number or a numeric string, which may only repeat [#TRANSACTION_VERSION] or be null.
   ///
-  /// @throws IllegalArgumentException naming `parameter` unless `version` is 0 or 1, the values Jupiter accepts
-  static int requireTransactionVersion(final String parameter, final int version) {
-    if (version != 0 && version != 1) {
-      throw new IllegalArgumentException(parameter + " must be 0 or 1: " + version);
-    }
-    return version;
-  }
-
-  /// A template's version, a number or a numeric string; JSON null reads as [#DEFAULT_TRANSACTION_VERSION].
-  static int readTransactionVersion(final JsonIterator ji) {
+  /// @throws IllegalArgumentException naming `parameter` for any other version
+  static void requireTransactionVersion(final String parameter, final JsonIterator ji) {
     final String version = ji.readNumberOrNumberString();
-    return version == null ? DEFAULT_TRANSACTION_VERSION : Integer.parseInt(version);
+    if (version != null && Integer.parseInt(version) != TRANSACTION_VERSION) {
+      throw new IllegalArgumentException(parameter + " must be " + TRANSACTION_VERSION + ": " + version);
+    }
   }
 
   /// An unmodifiable copy of `labels` (`List.of()` for null) after checking each element; `parameter` names the query parameter in the message.

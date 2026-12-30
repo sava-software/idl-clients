@@ -35,7 +35,7 @@ public interface JupiterSwapBuildRequest {
   /// carries, must be null or ExactIn, ignoring case. Any other string throws IllegalArgumentException, because an
   /// ExactOut amount is the output amount and `/build` would sell it.
   ///
-  /// Only v1 transactions are supported. A non-null `transactionVersion` must be 1 and `maxBytes` is v0-only.
+  /// A request cannot ask for v0: a non-null `transactionVersion` must be 1, and `maxBytes`, which is v0-only, throws.
   /// A JSON null unsets a parameter, except the ones 0 or a default unsets, which
   /// throw on it: the numbers `amount`,
   /// `platformFeeBps`, `maxAccounts`, `blockhashSlotsToExpiry` and `tipAmount`, and the booleans `wrapAndUnwrapSol`
@@ -130,7 +130,12 @@ public interface JupiterSwapBuildRequest {
   /// Request or decline an attested v1 instruction, or null for Jupiter's default. An attestation is never guaranteed.
   Boolean attestFlow();
 
-  /// The query without its leading `?`: the required parameters and `transactionVersion=1`, then the optional ones
+  /// The version of the transaction the instructions are for, always 1 and always sent, since Jupiter's default is 0.
+  default int transactionVersion() {
+    return SwapV2Query.TRANSACTION_VERSION;
+  }
+
+  /// The query without its leading `?`: the required parameters and [#transactionVersion()], then the optional ones
   /// that are set, in the API reference's order.
   ///
   /// @throws IllegalStateException if a required parameter is missing or two parameters contradict each other
@@ -141,7 +146,7 @@ public interface JupiterSwapBuildRequest {
     query.append("&outputMint=").append(outputMint().toBase58());
     query.append("&amount=").append(Long.toUnsignedString(amount()));
     query.append("&taker=").append(taker().toBase58());
-    query.append("&transactionVersion=1");
+    query.append("&transactionVersion=").append(transactionVersion());
     final var slippageBps = slippageBps();
     if (slippageBps != null) {
       query.append("&slippageBps=").append(slippageBps);
