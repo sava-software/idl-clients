@@ -12,13 +12,7 @@ import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.*;
 
 /// Hostile Scope account bytes must parse in bounded time, not just without crashing, and what
 /// the parse returns must compare, hash and print in bounded time too: the reader shares one entry

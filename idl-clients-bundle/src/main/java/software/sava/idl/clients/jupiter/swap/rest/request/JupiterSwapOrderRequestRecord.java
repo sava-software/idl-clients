@@ -7,11 +7,7 @@ import systems.comodal.jsoniter.FieldIndexPredicate;
 import systems.comodal.jsoniter.FieldMatcher;
 import systems.comodal.jsoniter.JsonIterator;
 
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
-import java.util.OptionalInt;
-import java.util.OptionalLong;
+import java.util.*;
 import java.util.function.Supplier;
 
 /// The immutable `/swap/v2/order` request, its builder, its JSON parser and its checks.

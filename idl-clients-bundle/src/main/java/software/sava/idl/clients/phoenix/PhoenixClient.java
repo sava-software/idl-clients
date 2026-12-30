@@ -5,32 +5,9 @@ import software.sava.core.accounts.SolanaAccounts;
 import software.sava.core.tx.Instruction;
 import software.sava.idl.clients.phoenix.ember.gen.types.DepositParams;
 import software.sava.idl.clients.phoenix.ember.gen.types.WithdrawParams;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewAssetReturn;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewBboReturn;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewFundingReturn;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewLiquidationPriceReturn;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewMarginReturn;
-import software.sava.idl.clients.phoenix.hawkeye.gen.types.ViewOrderQuoteReturn;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.CancelConditionalOrderInstruction;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.CancelEscrowRequestParams;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.CancelStopLossInstruction;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.CancelUpToInstruction;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.CreateConditionalOrdersAccountInstruction;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.CreateEscrowAccountParams;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.CreateEscrowRequestParams;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.DepositFundsInstruction;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.MultipleOrderPacket;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.OrderIds;
+import software.sava.idl.clients.phoenix.hawkeye.gen.types.*;
+import software.sava.idl.clients.phoenix.perpetuals.gen.types.*;
 import software.sava.idl.clients.phoenix.perpetuals.gen.types.OrderPacket;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.PlaceAttachedConditionalOrderInstruction;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.PlaceLimitOrderWithConditionalsInstruction;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.PlacePositionConditionalOrderInstruction;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.PlaceStopLossInstruction;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.RegisterTraderParams;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.TransferCollateralInstruction;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.UpsertEscrowRequestParams;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.WithdrawFundsInstruction;
-import software.sava.idl.clients.phoenix.perpetuals.gen.types.WithdrawSpotParams;
 
 /// Ellipsis Labs publishes no source for the Phoenix programs this client calls:
 /// `Ellipsis-Labs/rise-public` is their SDK, and `Ellipsis-Labs/phoenix-v1` is the earlier spot

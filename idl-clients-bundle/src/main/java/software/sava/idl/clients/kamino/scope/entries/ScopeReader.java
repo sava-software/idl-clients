@@ -3,11 +3,7 @@ package software.sava.idl.clients.kamino.scope.entries;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.encoding.ByteUtil;
 import software.sava.idl.clients.core.math.SafeMath;
-import software.sava.idl.clients.kamino.scope.gen.types.Configuration;
-import software.sava.idl.clients.kamino.scope.gen.types.DatedPrice;
-import software.sava.idl.clients.kamino.scope.gen.types.OracleMappings;
-import software.sava.idl.clients.kamino.scope.gen.types.OraclePrices;
-import software.sava.idl.clients.kamino.scope.gen.types.OracleType;
+import software.sava.idl.clients.kamino.scope.gen.types.*;
 import software.sava.rpc.json.http.response.AccountInfo;
 
 import java.math.BigDecimal;

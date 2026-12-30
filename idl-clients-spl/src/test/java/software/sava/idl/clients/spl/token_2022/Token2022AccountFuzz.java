@@ -166,7 +166,8 @@ public final class Token2022AccountFuzz {
       if (reference != null) {
         throw new IllegalStateException(
             name + " rejected " + account.length + " bytes that sava-core decodes and writes back verbatim",
-            rejected);
+            rejected
+        );
       }
       // garbage in -> RuntimeException out is the documented contract
       return;

@@ -2,21 +2,14 @@ package software.sava.idl.clients.spl.token_2022;
 
 import org.junit.jupiter.api.Test;
 import software.sava.idl.clients.core.gen.SerDe;
-import software.sava.idl.clients.spl.token_2022.gen.Token2022Program.InitializeMetadataPointerIxData;
-import software.sava.idl.clients.spl.token_2022.gen.Token2022Program.InitializeTokenMetadataIxData;
-import software.sava.idl.clients.spl.token_2022.gen.Token2022Program.InitializeTransferHookIxData;
-import software.sava.idl.clients.spl.token_2022.gen.Token2022Program.UpdateMetadataPointerIxData;
-import software.sava.idl.clients.spl.token_2022.gen.Token2022Program.UpdateTokenMetadataFieldIxData;
-import software.sava.idl.clients.spl.token_2022.gen.Token2022Program.UpdateTransferHookIxData;
+import software.sava.idl.clients.spl.token_2022.gen.Token2022Program.*;
 import software.sava.idl.clients.spl.token_2022.gen.types.TokenMetadataField;
 
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Objects;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.*;
 
 /// Holds each named `token2022IxData` fuzz seed to the instruction it is named for.
 ///
@@ -51,7 +44,8 @@ final class Token2022IxDataFuzzSeedTests {
     final byte[] written = new byte[decoded.l()];
     assertEquals(written.length, decoded.write(written, 0), name);
     assertArrayEquals(Arrays.copyOfRange(seed, 1, seed.length), written,
-                      name + " does not write back the payload it was read from");
+        name + " does not write back the payload it was read from"
+    );
     return instruction.cast(decoded);
   }
 }

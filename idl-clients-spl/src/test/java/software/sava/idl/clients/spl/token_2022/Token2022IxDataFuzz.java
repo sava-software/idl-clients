@@ -119,7 +119,8 @@ public final class Token2022IxDataFuzz {
       reader(DisableNonConfidentialCreditsIxData::read, DisableNonConfidentialCreditsIxData::read),
       reader(ConfidentialTransferWithFeeIxData::read, ConfidentialTransferWithFeeIxData::read),
       reader(ConfigureConfidentialTransferAccountWithRegistryIxData::read,
-             ConfigureConfidentialTransferAccountWithRegistryIxData::read),
+          ConfigureConfidentialTransferAccountWithRegistryIxData::read
+      ),
       reader(InitializeDefaultAccountStateIxData::read, InitializeDefaultAccountStateIxData::read),
       reader(UpdateDefaultAccountStateIxData::read, UpdateDefaultAccountStateIxData::read),
       reader(ReallocateIxData::read, ReallocateIxData::read),
@@ -136,11 +137,14 @@ public final class Token2022IxDataFuzz {
       reader(UpdateTransferHookIxData::read, UpdateTransferHookIxData::read),
       reader(InitializeConfidentialTransferFeeIxData::read, InitializeConfidentialTransferFeeIxData::read),
       reader(WithdrawWithheldTokensFromMintForConfidentialTransferFeeIxData::read,
-             WithdrawWithheldTokensFromMintForConfidentialTransferFeeIxData::read),
+          WithdrawWithheldTokensFromMintForConfidentialTransferFeeIxData::read
+      ),
       reader(WithdrawWithheldTokensFromAccountsForConfidentialTransferFeeIxData::read,
-             WithdrawWithheldTokensFromAccountsForConfidentialTransferFeeIxData::read),
+          WithdrawWithheldTokensFromAccountsForConfidentialTransferFeeIxData::read
+      ),
       reader(HarvestWithheldTokensToMintForConfidentialTransferFeeIxData::read,
-             HarvestWithheldTokensToMintForConfidentialTransferFeeIxData::read),
+          HarvestWithheldTokensToMintForConfidentialTransferFeeIxData::read
+      ),
       reader(EnableHarvestToMintIxData::read, EnableHarvestToMintIxData::read),
       reader(DisableHarvestToMintIxData::read, DisableHarvestToMintIxData::read),
       reader(WithdrawExcessLamportsIxData::read, WithdrawExcessLamportsIxData::read),
@@ -153,7 +157,8 @@ public final class Token2022IxDataFuzz {
       reader(InitializeConfidentialMintBurnIxData::read, InitializeConfidentialMintBurnIxData::read),
       reader(RotateSupplyElgamalPubkeyIxData::read, RotateSupplyElgamalPubkeyIxData::read),
       reader(UpdateConfidentialMintBurnDecryptableSupplyIxData::read,
-             UpdateConfidentialMintBurnDecryptableSupplyIxData::read),
+          UpdateConfidentialMintBurnDecryptableSupplyIxData::read
+      ),
       reader(ConfidentialMintIxData::read, ConfidentialMintIxData::read),
       reader(ConfidentialBurnIxData::read, ConfidentialBurnIxData::read),
       reader(ApplyConfidentialPendingBurnIxData::read, ApplyConfidentialPendingBurnIxData::read),
@@ -245,7 +250,8 @@ public final class Token2022IxDataFuzz {
       fromInstruction = reader.fromInstruction().read(instruction);
     } catch (final RuntimeException rejectedOnlyHere) {
       throw new IllegalStateException(name + " read(Instruction) rejected what read(data, 0) accepted",
-                                      rejectedOnlyHere);
+          rejectedOnlyHere
+      );
     }
     if (!sameValue(parsed, fromInstruction)) {
       throw new IllegalStateException(name + " read(Instruction) disagrees with read(data, 0)");
