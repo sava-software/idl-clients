@@ -140,13 +140,16 @@ abstract class JupiterRestTests implements HttpHandler {
     }
     if (!next.method().equals(actualMethod) || !next.pathAndQuery().equals(actualPath)) {
       write(exchange, 400, String.format(
-          "Request mismatch.%n expected: %s %s%n actual:   %s %s",
-          next.method(), next.pathAndQuery(), actualMethod, actualPath));
+              "Request mismatch.%n expected: %s %s%n actual:   %s %s",
+              next.method(), next.pathAndQuery(), actualMethod, actualPath
+          )
+      );
       return;
     }
     if (next.requestBody() != null && !next.requestBody().equals(actualBody)) {
       write(exchange, 400, String.format(
-          "Body mismatch.%n expected: %s%n actual:   %s", next.requestBody(), actualBody));
+          "Body mismatch.%n expected: %s%n actual:   %s", next.requestBody(), actualBody)
+      );
       return;
     }
     write(exchange, next.responseCode(), next.responseBody());
