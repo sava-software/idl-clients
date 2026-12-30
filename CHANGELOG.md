@@ -1,5 +1,36 @@
 # Changelog
 
+## [25.21.1](https://github.com/sava-software/idl-clients/compare/25.21.0...25.21.1) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* **jupiter:** Swap requests can only ask for v1 transactions. Drop `transactionVersion(...)` and `maxSupportedTransactionVersion(...)` from builder calls, and v0 or `maxBytes` from JSON templates; the accessors stay. `JupiterSwapInstructions` no longer assembles transactions: use `buildSwap` or `order`. `JupiterSwapRouteStep` and `JupiterTokenV2` have new components. ([56749a5](https://github.com/sava-software/idl-clients/commit/56749a5a62b190c24c0889bd0320361552ff6bd4), [70d9cf8](https://github.com/sava-software/idl-clients/commit/70d9cf89a1ab1140bb94c29688bbdb311c91de3e))
+* **scope:** Kamino's published IDL drops several entry fields, `ChainlinkStatusEntry` and some generated types, and several `ScopeProgram` methods now take `SolanaAccounts`. `ScopeProgramClient` is unchanged. The commit lists every name. ([052e8fa](https://github.com/sava-software/idl-clients/commit/052e8fa93851e9d9a99514766118d703c81c50ce))
+* **memo:** `MemoProgram` methods that take `SolanaAccounts` now invoke Memo v4. Pass `solanaAccounts.invokedMemoProgramV2()` where v4 does not work yet, such as LiteSVM and local validators. ([051440c](https://github.com/sava-software/idl-clients/commit/051440cf11f7330cdece4c42c9347f5a00c72eb3))
+
+### Features
+
+* **jupiter-swap:** support the Magpi swap and Manifest candidate variants ([cb0a618](https://github.com/sava-software/idl-clients/commit/cb0a618167ff78651947c575f7af0c791e49004e))
+* **jupiter:** control Dynamic Swap and build custom swaps with v1 ([56749a5](https://github.com/sava-software/idl-clients/commit/56749a5a62b190c24c0889bd0320361552ff6bd4))
+* **kamino:** follow the Kamino Lend 1.29.0 deploy ([79f055c](https://github.com/sava-software/idl-clients/commit/79f055c89a9b19c7203de4feb0881afe9b9ce2e9))
+* **memo:** build memos for the Memo v4 program by default ([051440c](https://github.com/sava-software/idl-clients/commit/051440cf11f7330cdece4c42c9347f5a00c72eb3))
+* **metaplex:** sync Metaplex Token Metadata IDL ([1d6e5ae](https://github.com/sava-software/idl-clients/commit/1d6e5aec1d8c5d11d48e8a26ba5c4e24ef07274c))
+* **meteora:** follow the Meteora DLMM 0.13.1 deploy ([256b37e](https://github.com/sava-software/idl-clients/commit/256b37e3884877b6f6fc6800c6cddb11a9ee4407))
+* **phoenix:** follow Phoenix Eternal's republished IDL ([d87fc00](https://github.com/sava-software/idl-clients/commit/d87fc003b3945fa78668dd20184153e9e30339ce))
+* **scope:** follow the IDL Kamino publishes for Scope ([052e8fa](https://github.com/sava-software/idl-clients/commit/052e8fa93851e9d9a99514766118d703c81c50ce))
+* **tokensxyz:** add a client for the tokens.xyz API ([cc7b467](https://github.com/sava-software/idl-clients/commit/cc7b46704f79e4abf5a1403e736f1dd4e984e42e))
+
+
+### Bug Fixes
+
+* **jupiter:** ask Jupiter only for v1 swap transactions ([70d9cf8](https://github.com/sava-software/idl-clients/commit/70d9cf89a1ab1140bb94c29688bbdb311c91de3e))
+* **kamino:** map six more Scope feeds ([8afbb7a](https://github.com/sava-software/idl-clients/commit/8afbb7a6bb07f80a2caabc11498a765f60fec673))
+* **kamino:** pass a reserve's debt farm when initializing an obligation's debt farm ([3312154](https://github.com/sava-software/idl-clients/commit/3312154bb5eaec34075a9a8c0c411568a7d26f6a))
+* **meteora:** correct the documented order of DLMM remaining accounts ([5ac9cf9](https://github.com/sava-software/idl-clients/commit/5ac9cf903fe4fd73d0d83df33e5601acaa693500))
+* **spl:** follow the mainnet Token IDL for Associated Token ([bdf45af](https://github.com/sava-software/idl-clients/commit/bdf45afa1f90bb3d0726f424aeec715acf6b8f5d))
+* **token-2022:** zero the rest of a fixed-size field when a value is shorter ([62d78e9](https://github.com/sava-software/idl-clients/commit/62d78e90f32bc10559aed9112e2a8d1528af5174))
+
 ## [25.21.0](https://github.com/sava-software/idl-clients/compare/25.20.3...25.21.0) (2026-12-11)
 
 
