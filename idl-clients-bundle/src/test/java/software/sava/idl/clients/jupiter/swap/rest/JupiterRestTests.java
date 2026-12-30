@@ -46,7 +46,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 /// no `x-api-key` header.
 @Execution(ExecutionMode.SAME_THREAD)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-abstract class JupiterRestTests implements HttpHandler {
+public abstract class JupiterRestTests implements HttpHandler {
 
   static {
     System.setProperty("com.sun.net.httpserver.HttpServerProvider", "sun.net.httpserver.DefaultHttpServerProvider");

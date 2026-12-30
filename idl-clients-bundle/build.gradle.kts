@@ -263,6 +263,13 @@ hardening {
     maxLen = 8192
     seedCorpus = layout.projectDirectory.dir("src/test/resources/fuzz/jupiterResponse")
   }
+  fuzz.register("tokensXyzResponse") {
+    targetClass = "software.sava.idl.clients.tokensxyz.rest.response.TokensXyzResponseFuzz"
+    // REST bodies with no selector: the harness gives each input to every parser, so the
+    // corpus is the response tests' own fixtures
+    maxLen = 10240
+    seedCorpus = layout.projectDirectory.dir("src/test/resources/fuzz/tokensXyzResponse")
+  }
   fuzz.register("whirlpoolQuote") {
     targetClass = "software.sava.idl.clients.orca.quote.WhirlpoolQuoteFuzz"
     // the harness carves a fixed 64-byte tuple (liquidity, price, ticks,

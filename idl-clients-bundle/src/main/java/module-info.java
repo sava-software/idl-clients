@@ -123,6 +123,9 @@ module software.sava.idl.clients.bundle {
   exports software.sava.idl.clients.phoenix;
   exports software.sava.idl.clients.squads.v4.gen.types;
   exports software.sava.idl.clients.squads.v4.gen;
+  exports software.sava.idl.clients.tokensxyz.rest.request;
+  exports software.sava.idl.clients.tokensxyz.rest.response;
+  exports software.sava.idl.clients.tokensxyz.rest;
   requires java.net.http;
   requires transitive software.sava.core;
   requires transitive software.sava.idl.clients.spl;
