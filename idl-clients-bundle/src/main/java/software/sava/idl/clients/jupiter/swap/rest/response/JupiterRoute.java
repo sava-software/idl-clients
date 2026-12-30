@@ -11,6 +11,8 @@ import java.util.function.Supplier;
 import static software.sava.rpc.json.PublicKeyEncoding.parseBase58Encoded;
 import static systems.comodal.jsoniter.JsonIterator.fieldEquals;
 
+/// @deprecated For Swap V2 routes use [JupiterSwapRouteStep].
+@Deprecated
 public record JupiterRoute(PublicKey ammKey,
                            String label,
                            PublicKey inputMint,

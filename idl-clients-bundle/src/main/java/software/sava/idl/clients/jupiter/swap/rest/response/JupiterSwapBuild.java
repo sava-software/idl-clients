@@ -12,17 +12,7 @@ import systems.comodal.jsoniter.JsonIterator;
 import systems.comodal.jsoniter.ValueType;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.OptionalInt;
-import java.util.OptionalLong;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Supplier;
 
 import static java.util.Objects.requireNonNullElse;
@@ -30,11 +20,10 @@ import static software.sava.idl.clients.spl.compute_budget.gen.ComputeBudgetProg
 
 /// A `GET /swap/v2/build` response: an ExactIn Metis quote and the instructions to assemble it, which you sign and send yourself.
 ///
-/// A v1 build, which the request asks for unless told otherwise, has no compute budget instructions and no lookup
-/// tables. A v0 build has Jupiter's SetComputeUnitPrice but no SetComputeUnitLimit, and lookup tables to compile
-/// with. For either, size the compute unit limit by simulation as Jupiter's guide does: 1.2 times the units
-/// consumed, capped at 1,400,000 (`swap/build/index.mdx`, "Simulate compute unit limit"), and price it as
-/// [#computeUnitPriceMicroLamports()] describes.
+/// The client requests v1. [#parse(JsonIterator)] also reads previously saved v0 responses.
+/// A [JupiterSwapRouteStep#dynamicSwap()] step can choose a different split at execution and
+/// consume more compute units than it did in simulation. Allow for that when choosing the limit
+/// used with [#computeUnitPriceMicroLamports()].
 ///
 /// @param inputMint                     null when absent
 /// @param outputMint                    null when absent
@@ -150,7 +139,7 @@ public record JupiterSwapBuild(PublicKey inputMint,
     return Collections.unmodifiableList(instructions);
   }
 
-  /// [#instructions()] without any instruction that invokes the ComputeBudget program, wherever Jupiter put it: what a SIMD-0385 v1 transaction carries, and the base of a v0 transaction that sets its own compute budget.
+  /// [#instructions()] without any instruction that invokes the ComputeBudget program, for a v1 transaction.
   ///
   /// SIMD-0385 v1 transactions carry the compute unit limit and priority fee as ConfigValues and
   /// ignore ComputeBudget instructions, so a v1 transaction bids 0 unless you set a priority fee
@@ -223,8 +212,6 @@ public record JupiterSwapBuild(PublicKey inputMint,
   /// price"; 82 billion micro-lamports has been observed), and a low `computeUnitPricePercentile` is not a cap, so
   /// take the smaller of it and your own cap. A v1 priority fee is a lamport amount reckoned from the price and the
   /// compute unit limit: set the limit before converting the price, and convert again whenever the limit changes.
-  /// A v0 transaction takes your capped price as its own SetComputeUnitPrice in front of
-  /// [#instructionsWithoutComputeBudget()], not Jupiter's instruction.
   ///
   /// A SetComputeUnitPrice is an instruction that invokes the ComputeBudget program with discriminator 3; other
   /// ComputeBudget instructions, and discriminator 3 under another program, are not prices.
@@ -312,7 +299,9 @@ public record JupiterSwapBuild(PublicKey inputMint,
     }
   }
 
-  /// Decodes the swap instruction's `route_v2`/`shared_accounts_route_v2` data, to check it against the quote before signing.
+  /// Decodes an exact-in v2 swap instruction, including attested variants, to check it against the quote before signing.
+  /// The decoded route excludes the attestation and any trailing per-hop slippage data.
+  /// Use [#swapInstruction()] to pass through the original instruction data.
   ///
   /// Compare `inAmount()` with the request's `amount()`, and `inAmount()`, `quotedOutAmount()` and
   /// `slippageBps()` with this response's `inAmount()`, `outAmount()` and `slippageBps()`, before
@@ -325,14 +314,13 @@ public record JupiterSwapBuild(PublicKey inputMint,
   ///
   /// @throws UnsupportedOperationException for any other route instruction, data shorter than a discriminator
   ///                                       included (from [RouteV2Data#readData(byte\[\], int)])
-  /// @throws IndexOutOfBoundsException     if the data ends inside the `route_v2`/`shared_accounts_route_v2`
-  ///                                       layout or inside a route step, or the route plan's length prefix
-  ///                                       exceeds the bytes after it
+  /// @throws IndexOutOfBoundsException     if the data ends inside an instruction argument or the route
+  ///                                       plan's length prefix exceeds the bytes after it
   /// @throws NullPointerException          if a route step names a variant this release's generated Jupiter
   ///                                       types lack, as when Jupiter routes through an AMM added to its
   ///                                       program after this release; the amounts and slippage, which precede
   ///                                       the route plan, can still be read at the `*_OFFSET` constants of
-  ///                                       `JupiterProgram.RouteV2IxData` and `SharedAccountsRouteV2IxData`
+  ///                                       the matching generated `JupiterProgram` instruction record
   /// @throws IllegalArgumentException      if a route step carries an option tag other than 0 or 1
   public RouteV2Data readSwapInstructionData() {
     return RouteV2Data.readData(swapInstruction.data(), swapInstruction.offset());

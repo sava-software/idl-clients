@@ -22,6 +22,8 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
                                      int platformFeeBps,
                                      PublicKey feeAccount,
                                      int maxAccounts,
+                                     Boolean dynamicSwap,
+                                     String perHopSlippage,
                                      PublicKey payer,
                                      boolean wrapAndUnwrapSol,
                                      PublicKey destinationTokenAccount,
@@ -30,11 +32,8 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
                                      long tipAmount,
                                      String computeUnitPricePercentile,
                                      boolean forJitoBundle,
-                                     int transactionVersion) implements JupiterSwapBuildRequest {
+                                     Boolean attestFlow) implements JupiterSwapBuildRequest {
 
-  /// Throws IllegalStateException when `dexes` and `excludeDexes` are both non-empty, when both
-  /// `destinationTokenAccount` and `nativeDestinationAccount` are set, or when a positive `platformFeeBps` has no
-  /// `feeAccount`.
   static void requireConsistent(final JupiterSwapBuildRequest request) {
     if (!request.dexes().isEmpty() && !request.excludeDexes().isEmpty()) {
       throw new IllegalStateException("dexes and excludeDexes are mutually exclusive");
@@ -93,7 +92,11 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
         "computeUnitPricePercentile",
         "forJitoBundle",
         "transactionVersion",
-        "swapMode"
+        "swapMode",
+        "dynamicSwap",
+        "perHopSlippage",
+        "maxBytes",
+        "attestFlow"
     );
 
     /// The parsed request, checked for contradictions but not for required parameters.
@@ -124,8 +127,20 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
         case 16 -> builder.tipAmount(ji.readLong());
         case 17 -> readComputeUnitPricePercentile(ji.readNumberOrNumberString());
         case 18 -> builder.forJitoBundle(ji.readBoolean());
-        case 19 -> builder.transactionVersion(SwapV2Query.readTransactionVersion(ji));
+        case 19 -> {
+          if (SwapV2Query.readTransactionVersion(ji) != 1) {
+            throw new IllegalArgumentException("/swap/v2/build requires transactionVersion=1");
+          }
+        }
         case 20 -> requireExactIn(ji.readString());
+        case 21 -> builder.dynamicSwap(ji.readOrNull(JsonIterator::readBoolean));
+        case 22 -> builder.perHopSlippage(ji.readString());
+        case 23 -> {
+          if (!ji.readNull()) {
+            throw new IllegalArgumentException("maxBytes is only available for v0 transactions");
+          }
+        }
+        case 24 -> builder.attestFlow(ji.readOrNull(JsonIterator::readBoolean));
         default -> ji.skip();
       }
       return true;
@@ -189,6 +204,8 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
     private int platformFeeBps;
     private PublicKey feeAccount;
     private int maxAccounts;
+    private Boolean dynamicSwap;
+    private String perHopSlippage;
     private PublicKey payer;
     private boolean wrapAndUnwrapSol = true;
     private PublicKey destinationTokenAccount;
@@ -197,7 +214,7 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
     private long tipAmount;
     private String computeUnitPricePercentile;
     private boolean forJitoBundle;
-    private int transactionVersion = SwapV2Query.DEFAULT_TRANSACTION_VERSION;
+    private Boolean attestFlow;
 
     BuilderImpl() {
     }
@@ -214,6 +231,8 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
       this.platformFeeBps = prototype.platformFeeBps();
       this.feeAccount = prototype.feeAccount();
       this.maxAccounts = prototype.maxAccounts();
+      this.dynamicSwap = prototype.dynamicSwap();
+      this.perHopSlippage = prototype.perHopSlippage();
       this.payer = prototype.payer();
       this.wrapAndUnwrapSol = prototype.wrapAndUnwrapSol();
       this.destinationTokenAccount = prototype.destinationTokenAccount();
@@ -222,7 +241,7 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
       this.tipAmount = prototype.tipAmount();
       this.computeUnitPricePercentile = prototype.computeUnitPricePercentile();
       this.forJitoBundle = prototype.forJitoBundle();
-      this.transactionVersion = prototype.transactionVersion();
+      this.attestFlow = prototype.attestFlow();
     }
 
     @Override
@@ -240,6 +259,8 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
           platformFeeBps,
           feeAccount,
           maxAccounts,
+          dynamicSwap,
+          perHopSlippage,
           payer,
           wrapAndUnwrapSol,
           destinationTokenAccount,
@@ -248,7 +269,7 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
           tipAmount,
           computeUnitPricePercentile,
           forJitoBundle,
-          transactionVersion
+          attestFlow
       );
     }
 
@@ -331,6 +352,18 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
     }
 
     @Override
+    public Builder dynamicSwap(final Boolean dynamicSwap) {
+      this.dynamicSwap = dynamicSwap;
+      return this;
+    }
+
+    @Override
+    public Builder perHopSlippage(final String perHopSlippage) {
+      this.perHopSlippage = perHopSlippage;
+      return this;
+    }
+
+    @Override
     public Builder payer(final PublicKey payer) {
       this.payer = payer;
       return this;
@@ -385,8 +418,8 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
     }
 
     @Override
-    public Builder transactionVersion(final int transactionVersion) {
-      this.transactionVersion = SwapV2Query.requireTransactionVersion("transactionVersion", transactionVersion);
+    public Builder attestFlow(final Boolean attestFlow) {
+      this.attestFlow = attestFlow;
       return this;
     }
 
@@ -446,6 +479,16 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
     }
 
     @Override
+    public Boolean dynamicSwap() {
+      return dynamicSwap;
+    }
+
+    @Override
+    public String perHopSlippage() {
+      return perHopSlippage;
+    }
+
+    @Override
     public PublicKey payer() {
       return payer;
     }
@@ -486,8 +529,8 @@ record JupiterSwapBuildRequestRecord(PublicKey inputMint,
     }
 
     @Override
-    public int transactionVersion() {
-      return transactionVersion;
+    public Boolean attestFlow() {
+      return attestFlow;
     }
   }
 }

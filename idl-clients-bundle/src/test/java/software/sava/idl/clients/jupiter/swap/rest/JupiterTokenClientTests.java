@@ -97,6 +97,14 @@ final class JupiterTokenClientTests extends JupiterRestTests {
   }
 
   @Test
+  void forCategoryCanUseTheServerDefaultLimit() {
+    final var tokenClient = buildClient();
+    expectGet("/tokens/v2/stocks/24h", TOKENS);
+    assertEquals(2, tokenClient.forCategory("stocks", "24h").join().size());
+    assertThrows(IllegalArgumentException.class, () -> tokenClient.forCategory("invalid/category", "24h"));
+  }
+
+  @Test
   void forCategoryRejectsValuesThatAreNotPathIdentifiers() {
     final var tokenClient = buildClient();
     for (final var value : new String[]{null, "", "two parts", "two/parts", "dots.in.name", "percent%20", "label?value"}) {
@@ -156,16 +164,20 @@ final class JupiterTokenClientTests extends JupiterRestTests {
     }
     final var scenarios = List.of(
         new Scenario("apiKey never called", builder -> {
-        }, List.of(), List.of()),
+        }, List.of(), List.of()
+        ),
         new Scenario("blank apiKey", builder -> builder.apiKey("   "), List.of(), List.of()),
         new Scenario("apiKey", builder -> builder.apiKey("real-key"), List.of("real-key"), List.of()),
         new Scenario("extendRequest without a key",
             builder -> builder.extendRequest(r -> r.header("x-caller", "1")),
-            List.of(), List.of("1")),
+            List.of(), List.of("1")
+        ),
         new Scenario("extendRequest and apiKey", builder -> {
           builder.extendRequest(r -> r.header("x-caller", "1"));
           builder.apiKey("real-key");
-        }, List.of("real-key"), List.of("1")));
+        }, List.of("real-key"), List.of("1")
+        )
+    );
 
     for (final var scenario : scenarios) {
       final var builder = JupiterTokenClient.build();

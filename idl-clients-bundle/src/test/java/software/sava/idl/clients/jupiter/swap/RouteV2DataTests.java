@@ -4,7 +4,10 @@ import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
 import software.sava.core.accounts.meta.AccountMeta;
 import software.sava.core.tx.Instruction;
+import software.sava.idl.clients.core.gen.SerDe;
+import software.sava.idl.clients.core.gen.SerDeUtil;
 import software.sava.idl.clients.jupiter.swap.gen.JupiterProgram;
+import software.sava.idl.clients.jupiter.swap.gen.types.HopSlippage;
 import software.sava.idl.clients.jupiter.swap.gen.types.RoutePlanStepV2;
 import software.sava.idl.clients.jupiter.swap.gen.types.Swap;
 import software.sava.idl.clients.jupiter.swap.rest.response.JupiterQuote;
@@ -13,19 +16,13 @@ import software.sava.idl.clients.jupiter.swap.rest.response.JupiterSwapIx;
 import java.io.IOException;
 import java.math.MathContext;
 import java.math.RoundingMode;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static software.sava.idl.clients.jupiter.swap.gen.JupiterProgram.ROUTE_V_2_DISCRIMINATOR;
-import static software.sava.idl.clients.jupiter.swap.gen.JupiterProgram.SHARED_ACCOUNTS_ROUTE_V_2_DISCRIMINATOR;
+import static software.sava.idl.clients.jupiter.swap.gen.JupiterProgram.*;
 
-/// Deterministic companion to `RouteV2DataFuzz`: `readData` must accept both
-/// v2 discriminators — and only those — and carry each generated-record field
-/// into its own slot; `amountsMatch` compares the on-chain route against the
-/// REST quote on all three amounts; the price helpers must delegate with the
-/// in/out amounts in the right order, since a transposition still yields a
-/// plausible price.
 final class RouteV2DataTests {
 
   private static final RoutePlanStepV2[] NO_STEPS = new RoutePlanStepV2[0];
@@ -35,30 +32,65 @@ final class RouteV2DataTests {
   }
 
   private static byte[] routeData(final boolean shared) {
-    if (shared) {
-      final var ixData = new JupiterProgram.SharedAccountsRouteV2IxData(
-          SHARED_ACCOUNTS_ROUTE_V_2_DISCRIMINATOR, 1, 100L, 300L, 50, 25, 10, NO_STEPS);
-      final byte[] data = new byte[ixData.l()];
-      ixData.write(data, 0);
-      return data;
+    return routeIxData(shared, false, NO_STEPS).write();
+  }
+
+  private static SerDe routeIxData(final boolean shared, final boolean attested, final RoutePlanStepV2[] steps) {
+    if (attested) {
+      final var attestation = new byte[JupiterProgram.RouteWithAttestationIxData.ATTESTATION_LEN];
+      Arrays.fill(attestation, (byte) 0xAB);
+      if (shared) {
+        return new JupiterProgram.SharedAccountsRouteWithAttestationIxData(
+            SHARED_ACCOUNTS_ROUTE_WITH_ATTESTATION_DISCRIMINATOR, 1, 100L, 300L, 50, 25, 10, steps, attestation);
+      }
+      return new JupiterProgram.RouteWithAttestationIxData(
+          ROUTE_WITH_ATTESTATION_DISCRIMINATOR, 100L, 300L, 50, 25, 10, steps, attestation);
     }
-    final var ixData = new JupiterProgram.RouteV2IxData(
-        ROUTE_V_2_DISCRIMINATOR, 100L, 300L, 50, 25, 10, NO_STEPS);
-    final byte[] data = new byte[ixData.l()];
-    ixData.write(data, 0);
-    return data;
+    if (shared) {
+      return new JupiterProgram.SharedAccountsRouteV2IxData(
+          SHARED_ACCOUNTS_ROUTE_V_2_DISCRIMINATOR, 1, 100L, 300L, 50, 25, 10, steps);
+    }
+    return new JupiterProgram.RouteV2IxData(
+        ROUTE_V_2_DISCRIMINATOR, 100L, 300L, 50, 25, 10, steps);
   }
 
   @Test
-  void readDataAcceptsBothV2Discriminators() {
+  void readDataAcceptsExactInRoutesWithAndWithoutPerHopSlippage() {
+    final RoutePlanStepV2[] steps = {
+        new RoutePlanStepV2(Swap.PumpSwapBuyV3.INSTANCE, 10_000, 0, 1),
+        new RoutePlanStepV2(new Swap.Riptide(true), 10_000, 1, 2)
+    };
+    final HopSlippage[] limits = {new HopSlippage(150L, 20), new HopSlippage(300L, 10_000)};
     for (final boolean shared : new boolean[]{false, true}) {
-      final var route = RouteV2Data.readData(routeData(shared), 0);
-      assertEquals(100L, route.inAmount(), "shared=" + shared);
-      assertEquals(300L, route.quotedOutAmount());
-      assertEquals(50, route.slippageBps());
-      assertEquals(25, route.platformFeeBps());
-      assertEquals(10, route.positiveSlippageBps());
-      assertEquals(0, route.routePlan().length);
+      for (final boolean attested : new boolean[]{false, true}) {
+        final var ixData = routeIxData(shared, attested, steps);
+        final String variant = "shared=" + shared + ", attested=" + attested;
+        assertRoute(RouteV2Data.readData(ixData.write(), 0), steps, variant);
+
+        final int offset = 5;
+        final byte[] data = new byte[offset + ixData.l() + SerDeUtil.lenVector(4, limits)];
+        ixData.write(data, offset);
+        SerDeUtil.writeVector(4, limits, data, offset + ixData.l());
+        assertRoute(RouteV2Data.readData(data, offset), steps, variant + " with hop limits");
+      }
+    }
+  }
+
+  private static void assertRoute(final RouteV2Data route, final RoutePlanStepV2[] steps, final String variant) {
+    assertEquals(100L, route.inAmount(), variant);
+    assertEquals(300L, route.quotedOutAmount(), variant);
+    assertEquals(50, route.slippageBps(), variant);
+    assertEquals(25, route.platformFeeBps(), variant);
+    assertEquals(10, route.positiveSlippageBps(), variant);
+    assertArrayEquals(steps, route.routePlan(), variant);
+  }
+
+  @Test
+  void readDataRejectsTruncatedAttestation() {
+    for (final boolean shared : new boolean[]{false, true}) {
+      final var ixData = routeIxData(shared, true, NO_STEPS);
+      final byte[] data = Arrays.copyOf(ixData.write(), ixData.l() - 1);
+      assertThrows(IndexOutOfBoundsException.class, () -> RouteV2Data.readData(data, 0), "shared=" + shared);
     }
   }
 
@@ -166,7 +198,8 @@ final class RouteV2DataTests {
   void fuzzHarnessRejectsAnInvalidDefiTunaOptionTag() throws IOException {
     final byte[] seed = routeV2FuzzSeed("invalid-defi-tuna-option-tag");
     final var rejected = assertThrows(RuntimeException.class,
-        () -> RouteV2Data.readData(RouteV2DataFuzz.instructionData(seed), 0));
+        () -> RouteV2Data.readData(RouteV2DataFuzz.instructionData(seed), 0)
+    );
     assertTrue(rejected.getMessage().startsWith("Invalid presence tag 223"), rejected.getMessage());
     assertDoesNotThrow(() -> RouteV2DataFuzz.fuzzerTestOneInput(seed));
   }
@@ -197,14 +230,25 @@ final class RouteV2DataTests {
   @Test
   void seededRoutePlansDecodeAsTheirVenues() throws IOException {
     assertSeedRoute("single-step-unit-swap", 497_500_000L, 60_013_870_962L, 1500, 0,
-        new RoutePlanStepV2(Swap.PumpSwapBuyV3.INSTANCE, 10_000, 0, 1));
+        new RoutePlanStepV2(Swap.PumpSwapBuyV3.INSTANCE, 10_000, 0, 1)
+    );
     assertSeedRoute("single-step-parameterized-swap", 228_018_821L, 16_918_515L, 500, 35,
-        new RoutePlanStepV2(new Swap.Riptide(true), 10_000, 0, 1));
+        new RoutePlanStepV2(new Swap.Riptide(true), 10_000, 0, 1)
+    );
     assertSeedRoute("shared-accounts-route", 400_000_000L, 5_372_235_336L, 0, 0,
-        new RoutePlanStepV2(new Swap.GoonFiV3(true), 10_000, 0, 1));
+        new RoutePlanStepV2(new Swap.GoonFiV3(true), 10_000, 0, 1)
+    );
     assertSeedRoute("two-step-split-plan", 596_080_176_754L, 47_453_017L, 500, 50,
         new RoutePlanStepV2(Swap.PumpSwapSellV3WithCashbackClaim.INSTANCE, 5_000, 0, 1),
-        new RoutePlanStepV2(Swap.PumpSwapBuyV3.INSTANCE, 5_000, 1, 2));
+        new RoutePlanStepV2(Swap.PumpSwapBuyV3.INSTANCE, 5_000, 1, 2)
+    );
+    assertSeedRoute("attested-route", 228_018_821L, 16_918_515L, 500, 35,
+        new RoutePlanStepV2(new Swap.Riptide(true), 10_000, 0, 1)
+    );
+    assertSeedRoute("shared-attested-route-with-hop-limits", 596_080_176_754L, 47_453_017L, 500, 50,
+        new RoutePlanStepV2(Swap.PumpSwapSellV3WithCashbackClaim.INSTANCE, 5_000, 0, 1),
+        new RoutePlanStepV2(Swap.PumpSwapBuyV3.INSTANCE, 5_000, 1, 2)
+    );
 
     final byte[] shared = RouteV2DataFuzz.instructionData(routeV2FuzzSeed("shared-accounts-route"));
     assertEquals(7, JupiterProgram.SharedAccountsRouteV2IxData.read(shared, 0).id());

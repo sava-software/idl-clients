@@ -1,0 +1,6 @@
+[{"id":"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","decimals":6,
+  "mintAuthority":"BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG",
+  "apy":{"jupEarn":4.25},"audit":{"devMints":5,"isSus":true,"devMigrations":3},
+  "stats24h":{"numBuys":52}},
+ {"id":"So11111111111111111111111111111111111111112","launchpad":"example","metaLaunchpad":"met-dbc",
+  "apy":{},"createdAt":"2024-06-05T08:55:25.527Z"}]

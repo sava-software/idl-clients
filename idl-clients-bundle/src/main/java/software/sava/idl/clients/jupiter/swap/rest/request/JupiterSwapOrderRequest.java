@@ -108,7 +108,7 @@ public interface JupiterSwapOrderRequest {
   /// unknown label is ignored and the call succeeds, so a misspelled exclusion excludes nothing.
   List<String> excludeDexes();
 
-  /// The highest transaction version the caller can sign, 0 or 1; always sent, since Jupiter's default is 0.
+  /// The highest transaction version the caller can sign, 0 or 1. Always sent.
   ///
   /// It is a ceiling: Jupiter may still build v0, depending on the router that wins, so read
   /// [software.sava.idl.clients.jupiter.swap.rest.response.JupiterSwapOrder#transactionVersion()].

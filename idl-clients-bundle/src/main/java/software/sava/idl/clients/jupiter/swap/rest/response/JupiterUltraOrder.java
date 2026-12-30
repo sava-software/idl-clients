@@ -12,6 +12,8 @@ import java.util.function.Supplier;
 
 import static software.sava.rpc.json.PublicKeyEncoding.parseBase58Encoded;
 
+/// @deprecated For Swap V2 orders use [JupiterSwapOrder].
+@Deprecated
 public record JupiterUltraOrder(String mode,
                                 String router,
                                 String swapType,

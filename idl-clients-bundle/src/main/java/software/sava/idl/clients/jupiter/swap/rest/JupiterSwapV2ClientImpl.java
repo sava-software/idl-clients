@@ -33,7 +33,13 @@ import static software.sava.rpc.json.PublicKeyEncoding.PARSE_BASE58_PUBLIC_KEY;
 /// from the call itself and nothing is sent.
 final class JupiterSwapV2ClientImpl extends JsonHttpClient implements JupiterSwapV2Client {
 
-  private static final Function<HttpResponse<?>, JupiterSwapBuild> BUILD_PARSER = applyGenericResponse(JupiterSwapBuild::parse);
+  private static final Function<HttpResponse<?>, JupiterSwapBuild> BUILD_PARSER = applyGenericResponse(ji -> {
+    final var build = JupiterSwapBuild.parse(ji);
+    if (build.transactionVersion().orElse(0) != 1 || !build.addressesByLookupTableAddress().isEmpty()) {
+      throw new IllegalStateException("Expected a v1 transaction from /swap/v2/build");
+    }
+    return build;
+  });
   private static final Function<HttpResponse<?>, JupiterSwapOrder> ORDER_PARSER = applyGenericResponse(JupiterSwapOrder::parse);
   private static final Function<HttpResponse<?>, JupiterExecuteOrder> EXECUTE_PARSER = applyGenericResponse(JupiterExecuteOrder::parse);
   private static final Function<HttpResponse<?>, Map<PublicKey, String>> PROGRAM_ID_TO_LABEL_PARSER =

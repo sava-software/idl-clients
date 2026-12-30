@@ -27,7 +27,8 @@ public interface JupiterSwapV2Client {
   /// The host the absolute `/swap/v2` paths were resolved against.
   URI endpoint();
 
-  /// `GET /swap/v2/build`: a Metis-routed ExactIn quote with the raw instructions to compose into your own transaction; Jupiter charges no swap fee and `/execute` cannot land it.
+  /// `GET /swap/v2/build` returns an ExactIn quote with instructions to compose into your own v1 transaction.
+  /// The future fails if Jupiter does not confirm v1 or returns lookup tables.
   ///
   /// @throws IllegalArgumentException before anything is sent, when the client's request timeout is zero or negative
   /// @throws IllegalStateException    before anything is sent, when [JupiterSwapBuildRequest#serialize()] rejects
@@ -73,7 +74,8 @@ public interface JupiterSwapV2Client {
   /// @throws IllegalArgumentException before anything is sent, when the timeout applied (`requestTimeout`, or the
   ///                                  client's default when it is null) is zero or negative
   /// @throws NullPointerException     if `request` is null
-  CompletableFuture<JupiterExecuteOrder> execute(final JupiterSwapExecuteRequest request, final Duration requestTimeout);
+  CompletableFuture<JupiterExecuteOrder> execute(final JupiterSwapExecuteRequest request,
+                                                 final Duration requestTimeout);
 
   /// `GET /swap/v2/program-id-to-label`: each DEX program id mapped to its label, unmodifiable, in response order, labels exactly as `dexes`/`excludeDexes` take them (case-sensitive; several programs can share one).
   ///

@@ -3,8 +3,11 @@ package software.sava.idl.clients.jupiter.swap.rest.request;
 import software.sava.core.accounts.PublicKey;
 import systems.comodal.jsoniter.JsonIterator;
 
+import java.net.URLEncoder;
 import java.util.Collection;
 import java.util.List;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
 
 /// The query of `GET /swap/v2/build`; accessors carry the API's parameter names, except [#fastMode()] for
 /// `mode=fast`; a [Builder] is itself a request.
@@ -12,11 +15,9 @@ import java.util.List;
 /// The request models the parameters of Jupiter's public API reference (swap.yaml); Jupiter's enterprise-only
 /// `integratorFeeBps` and `positiveSlippageBps` (private integrator pages swap/fee-settlement and
 /// swap/positive-slippage) are not modelled. Without whitelisting, `/build` ignored both (observed 2026-10-04).
-/// Nor is `maxBytes`, which sizes a v0 transaction: Jupiter answers 400 to it with `transactionVersion=1` (observed
-/// 2026-12-10).
 public interface JupiterSwapBuildRequest {
 
-  /// An empty builder: every optional parameter unset, `wrapAndUnwrapSol` true and [#transactionVersion()] 1.
+  /// An empty builder for a v1 transaction. Every optional parameter is unset and `wrapAndUnwrapSol` is true.
   static Builder buildRequest() {
     return new JupiterSwapBuildRequestRecord.BuilderImpl();
   }
@@ -34,7 +35,8 @@ public interface JupiterSwapBuildRequest {
   /// carries, must be null or ExactIn, ignoring case. Any other string throws IllegalArgumentException, because an
   /// ExactOut amount is the output amount and `/build` would sell it.
   ///
-  /// A JSON null unsets a parameter, `transactionVersion` back to 1, except the ones 0 or a default unsets, which
+  /// Only v1 transactions are supported. A non-null `transactionVersion` must be 1 and `maxBytes` is v0-only.
+  /// A JSON null unsets a parameter, except the ones 0 or a default unsets, which
   /// throw on it: the numbers `amount`,
   /// `platformFeeBps`, `maxAccounts`, `blockhashSlotsToExpiry` and `tipAmount`, and the booleans `wrapAndUnwrapSol`
   /// and `forJitoBundle`.
@@ -89,6 +91,12 @@ public interface JupiterSwapBuildRequest {
   /// The most accounts the route may use; 0 means unset (Jupiter's default, 64). It bounds the route, not the transaction.
   int maxAccounts();
 
+  /// Whether to allow a venue split chosen at execution. False opts out, null leaves the decision to Jupiter.
+  Boolean dynamicSwap();
+
+  /// The per-hop limits passed through to Jupiter, e.g. `stable:auto,solana:auto`, or null when unset.
+  String perHopSlippage();
+
   /// The account that pays fees and rent instead of the taker; null when unset.
   ///
   /// The payer does not get its wSOL rent back. When SOL is wrapped (one side is SOL and [#wrapAndUnwrapSol()] is
@@ -110,8 +118,7 @@ public interface JupiterSwapBuildRequest {
   /// Slots until the returned blockhash expires; 0 means unset (Jupiter's default, 150).
   int blockhashSlotsToExpiry();
 
-  /// A SOL tip in lamports, which adds a `tipInstruction` for Jupiter's `/submit`; 0 means none, and Jupiter answers
-  /// 400 below 1,000,000 (0.001 SOL, `/submit`'s minimum; observed 2026-10-04, not in swap.yaml).
+  /// Optional transfer to Jupiter in lamports. Leave unset (0) for Jupiter's `sendTransaction`, which requires no tip.
   long tipAmount();
 
   /// The `computeUnitPricePercentile` wire value: a [ComputeUnitPriceLevel] name, decimal basis points, or null to send nothing.
@@ -120,10 +127,10 @@ public interface JupiterSwapBuildRequest {
   /// Whether `forJitoBundle=true` is sent, excluding DEXes incompatible with Jito bundles.
   boolean forJitoBundle();
 
-  /// The version of the transaction the instructions are for, 0 or 1; always sent, since Jupiter's default is 0.
-  int transactionVersion();
+  /// Request or decline an attested v1 instruction, or null for Jupiter's default. An attestation is never guaranteed.
+  Boolean attestFlow();
 
-  /// The query without its leading `?`: the required parameters and [#transactionVersion()], then the optional ones
+  /// The query without its leading `?`: the required parameters and `transactionVersion=1`, then the optional ones
   /// that are set, in the API reference's order.
   ///
   /// @throws IllegalStateException if a required parameter is missing or two parameters contradict each other
@@ -134,7 +141,7 @@ public interface JupiterSwapBuildRequest {
     query.append("&outputMint=").append(outputMint().toBase58());
     query.append("&amount=").append(Long.toUnsignedString(amount()));
     query.append("&taker=").append(taker().toBase58());
-    query.append("&transactionVersion=").append(transactionVersion());
+    query.append("&transactionVersion=1");
     final var slippageBps = slippageBps();
     if (slippageBps != null) {
       query.append("&slippageBps=").append(slippageBps);
@@ -153,6 +160,14 @@ public interface JupiterSwapBuildRequest {
     }
     if (maxAccounts() > 0) {
       query.append("&maxAccounts=").append(maxAccounts());
+    }
+    final var dynamicSwap = dynamicSwap();
+    if (dynamicSwap != null) {
+      query.append("&dynamicSwap=").append(dynamicSwap);
+    }
+    final var perHopSlippage = perHopSlippage();
+    if (perHopSlippage != null) {
+      query.append("&perHopSlippage=").append(URLEncoder.encode(perHopSlippage, UTF_8));
     }
     final var payer = payer();
     if (payer != null) {
@@ -181,6 +196,10 @@ public interface JupiterSwapBuildRequest {
     }
     if (forJitoBundle()) {
       query.append("&forJitoBundle=true");
+    }
+    final var attestFlow = attestFlow();
+    if (attestFlow != null) {
+      query.append("&attestFlow=").append(attestFlow);
     }
     return query.toString();
   }
@@ -244,6 +263,10 @@ public interface JupiterSwapBuildRequest {
     /// @throws IllegalArgumentException if negative
     Builder maxAccounts(final int maxAccounts);
 
+    Builder dynamicSwap(final Boolean dynamicSwap);
+
+    Builder perHopSlippage(final String perHopSlippage);
+
     /// Sets [#payer()].
     Builder payer(final PublicKey payer);
 
@@ -261,7 +284,7 @@ public interface JupiterSwapBuildRequest {
     /// @throws IllegalArgumentException if negative
     Builder blockhashSlotsToExpiry(final int blockhashSlotsToExpiry);
 
-    /// Sets [#tipAmount()]; 0 clears it, and 1,000,000 is the server's minimum (observed 2026-10-04).
+    /// Sets [#tipAmount()]; 0 clears it.
     ///
     /// @throws IllegalArgumentException if negative
     Builder tipAmount(final long tipAmount);
@@ -277,9 +300,6 @@ public interface JupiterSwapBuildRequest {
     /// Sets [#forJitoBundle()].
     Builder forJitoBundle(final boolean forJitoBundle);
 
-    /// Sets [#transactionVersion()].
-    ///
-    /// @throws IllegalArgumentException unless 0 or 1
-    Builder transactionVersion(final int transactionVersion);
+    Builder attestFlow(final Boolean attestFlow);
   }
 }

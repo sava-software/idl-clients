@@ -1,19 +1,20 @@
 package software.sava.idl.clients.jupiter.swap;
 
 import software.sava.idl.clients.core.gen.RustEnum;
+import software.sava.idl.clients.core.gen.SerDe;
 import software.sava.idl.clients.jupiter.swap.gen.JupiterProgram;
 import software.sava.idl.clients.jupiter.swap.gen.types.RoutePlanStepV2;
 
 import java.lang.reflect.RecordComponent;
 import java.util.Arrays;
+import java.util.function.Function;
 
-import static software.sava.idl.clients.jupiter.swap.gen.JupiterProgram.ROUTE_V_2_DISCRIMINATOR;
-import static software.sava.idl.clients.jupiter.swap.gen.JupiterProgram.SHARED_ACCOUNTS_ROUTE_V_2_DISCRIMINATOR;
+import static software.sava.idl.clients.jupiter.swap.gen.JupiterProgram.*;
 
 /// Jazzer entry point exercising the Jupiter v2 route instruction parsers. The first
-/// fuzzer byte selects one of the two supported discriminators, which the harness
-/// writes itself so coverage is not gated behind an 8-byte magic value; the rest of the
-/// input is the instruction payload.
+/// byte selects the discriminator (bit 0 for shared accounts and bit 7 for attestation).
+/// The harness writes the discriminator so coverage does not require an 8-byte magic value.
+/// The rest of the input is the instruction payload.
 ///
 /// Any payload either parses — in which case RouteV2Data must agree with the generated
 /// ix record, and write/read must reach a byte-identical fixed point — or is rejected
@@ -28,14 +29,20 @@ import static software.sava.idl.clients.jupiter.swap.gen.JupiterProgram.SHARED_A
 /// Run with `./gradlew :idl-clients-bundle:fuzzRouteV2 [-PmaxFuzzTime=<seconds>]`.
 public final class RouteV2DataFuzz {
 
-  private static boolean shared(final byte[] data) {
-    return (data[0] & 1) == 1;
+  private static int variant(final byte[] data) {
+    return data[0] & 0x81;
   }
 
   /// The instruction data an input stands for: the discriminator its first byte selects, then
   /// the rest of the input. Tests read a seed through it, outside the catch below.
   static byte[] instructionData(final byte[] data) {
-    final var discriminator = shared(data) ? SHARED_ACCOUNTS_ROUTE_V_2_DISCRIMINATOR : ROUTE_V_2_DISCRIMINATOR;
+    final var discriminator = switch (variant(data)) {
+      case 0 -> ROUTE_V_2_DISCRIMINATOR;
+      case 1 -> SHARED_ACCOUNTS_ROUTE_V_2_DISCRIMINATOR;
+      case 0x80 -> ROUTE_WITH_ATTESTATION_DISCRIMINATOR;
+      case 0x81 -> SHARED_ACCOUNTS_ROUTE_WITH_ATTESTATION_DISCRIMINATOR;
+      default -> throw new AssertionError("Invalid route selector");
+    };
     final byte[] ix = new byte[discriminator.length() + data.length - 1];
     discriminator.write(ix, 0);
     System.arraycopy(data, 1, ix, discriminator.length(), data.length - 1);
@@ -46,7 +53,6 @@ public final class RouteV2DataFuzz {
     if (data.length == 0) {
       return;
     }
-    final boolean shared = shared(data);
     final byte[] ix = instructionData(data);
 
     final RouteV2Data route;
@@ -61,52 +67,77 @@ public final class RouteV2DataFuzz {
       return;
     }
 
-    // the convenience record must agree with the generated ix record it wraps
-    final long inAmount, quotedOutAmount;
-    final int slippageBps, platformFeeBps, positiveSlippageBps, routePlanLength;
-    final byte[] canonical;
-    if (shared) {
-      final var ixData = JupiterProgram.SharedAccountsRouteV2IxData.read(ix, 0);
-      inAmount = ixData.inAmount();
-      quotedOutAmount = ixData.quotedOutAmount();
-      slippageBps = ixData.slippageBps();
-      platformFeeBps = ixData.platformFeeBps();
-      positiveSlippageBps = ixData.positiveSlippageBps();
-      routePlanLength = ixData.routePlan().length;
-      canonical = writeChecked(ixData.l(), ixData::write);
-      final var reRead = JupiterProgram.SharedAccountsRouteV2IxData.read(canonical, 0);
-      expectSameRoutePlan(ixData.routePlan(), reRead.routePlan());
-      expectFixedPoint(canonical, writeChecked(reRead.l(), reRead::write));
-    } else {
-      final var ixData = JupiterProgram.RouteV2IxData.read(ix, 0);
-      inAmount = ixData.inAmount();
-      quotedOutAmount = ixData.quotedOutAmount();
-      slippageBps = ixData.slippageBps();
-      platformFeeBps = ixData.platformFeeBps();
-      positiveSlippageBps = ixData.positiveSlippageBps();
-      routePlanLength = ixData.routePlan().length;
-      canonical = writeChecked(ixData.l(), ixData::write);
-      final var reRead = JupiterProgram.RouteV2IxData.read(canonical, 0);
-      expectSameRoutePlan(ixData.routePlan(), reRead.routePlan());
-      expectFixedPoint(canonical, writeChecked(reRead.l(), reRead::write));
+    switch (variant(data)) {
+      case 0 -> {
+        final var ixData = JupiterProgram.RouteV2IxData.read(ix, 0);
+        expectProjection(route, ixData.inAmount(), ixData.quotedOutAmount(), ixData.slippageBps(),
+            ixData.platformFeeBps(), ixData.positiveSlippageBps(), ixData.routePlan()
+        );
+        expectRoundTrip(ixData, bytes -> JupiterProgram.RouteV2IxData.read(bytes, 0),
+            JupiterProgram.RouteV2IxData::routePlan
+        );
+      }
+      case 1 -> {
+        final var ixData = JupiterProgram.SharedAccountsRouteV2IxData.read(ix, 0);
+        expectProjection(route, ixData.inAmount(), ixData.quotedOutAmount(), ixData.slippageBps(),
+            ixData.platformFeeBps(), ixData.positiveSlippageBps(), ixData.routePlan()
+        );
+        expectRoundTrip(ixData, bytes -> JupiterProgram.SharedAccountsRouteV2IxData.read(bytes, 0),
+            JupiterProgram.SharedAccountsRouteV2IxData::routePlan
+        );
+      }
+      case 0x80 -> {
+        final var ixData = JupiterProgram.RouteWithAttestationIxData.read(ix, 0);
+        expectProjection(route, ixData.inAmount(), ixData.quotedOutAmount(), ixData.slippageBps(),
+            ixData.platformFeeBps(), ixData.positiveSlippageBps(), ixData.routePlan()
+        );
+        expectRoundTrip(ixData, bytes -> JupiterProgram.RouteWithAttestationIxData.read(bytes, 0),
+            JupiterProgram.RouteWithAttestationIxData::routePlan
+        );
+      }
+      case 0x81 -> {
+        final var ixData = JupiterProgram.SharedAccountsRouteWithAttestationIxData.read(ix, 0);
+        expectProjection(route, ixData.inAmount(), ixData.quotedOutAmount(), ixData.slippageBps(),
+            ixData.platformFeeBps(), ixData.positiveSlippageBps(), ixData.routePlan()
+        );
+        expectRoundTrip(ixData, bytes -> JupiterProgram.SharedAccountsRouteWithAttestationIxData.read(bytes, 0),
+            JupiterProgram.SharedAccountsRouteWithAttestationIxData::routePlan
+        );
+      }
+      default -> throw new AssertionError("Invalid route selector");
     }
+  }
+
+  private static void expectProjection(final RouteV2Data route,
+                                       final long inAmount,
+                                       final long quotedOutAmount,
+                                       final int slippageBps,
+                                       final int platformFeeBps,
+                                       final int positiveSlippageBps,
+                                       final RoutePlanStepV2[] routePlan) {
     if (route.inAmount() != inAmount
         || route.quotedOutAmount() != quotedOutAmount
         || route.slippageBps() != slippageBps
         || route.platformFeeBps() != platformFeeBps
-        || route.positiveSlippageBps() != positiveSlippageBps
-        || route.routePlan().length != routePlanLength) {
+        || route.positiveSlippageBps() != positiveSlippageBps) {
       throw new IllegalStateException("RouteV2Data disagrees with the generated ix record for: " + route);
     }
+    expectSameRoutePlan(routePlan, route.routePlan());
   }
 
-  private interface Writer {
-    int write(byte[] data, int offset);
+  private static <T extends SerDe> void expectRoundTrip(final T original,
+                                                        final Function<byte[], T> read,
+                                                        final Function<T, RoutePlanStepV2[]> routePlan) {
+    final byte[] canonical = writeChecked(original);
+    final var reRead = read.apply(canonical);
+    expectSameRoutePlan(routePlan.apply(original), routePlan.apply(reRead));
+    expectFixedPoint(canonical, writeChecked(reRead));
   }
 
-  private static byte[] writeChecked(final int length, final Writer writer) {
+  private static byte[] writeChecked(final SerDe ixData) {
+    final int length = ixData.l();
     final byte[] out = new byte[length];
-    final int wrote = writer.write(out, 0);
+    final int wrote = ixData.write(out, 0);
     if (wrote != length) {
       throw new IllegalStateException("write returned " + wrote + " but l() is " + length);
     }

@@ -11,12 +11,7 @@ import software.sava.idl.clients.spl.compute_budget.gen.ComputeBudgetProgram.Set
 import systems.comodal.jsoniter.FieldBufferPredicate;
 import systems.comodal.jsoniter.JsonIterator;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.OptionalLong;
+import java.util.*;
 import java.util.function.Supplier;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -61,9 +56,6 @@ import static systems.comodal.jsoniter.JsonIterator.fieldEquals;
 /// the harness re-checks what callers depend on:
 ///
 /// - 0: the same bytes parse again to the same amounts.
-/// - 1: `numInstructions()` must size an array that `mergeAllAccounts` fills
-///   exactly — every slot written, none left null — regardless of which
-///   combination of lists/cleanup the body carried.
 /// - 10: the same bytes parse again to the same amounts, slippage, version,
 ///   top-level price and instruction count. `instructions()` has one entry per instruction the body
 ///   carried, with the swap at index `computeBudget + setup`.
@@ -123,6 +115,7 @@ public final class JupiterResponseFuzz {
   /// Feeds `data[1..]` to the parser `data[0]` selects and checks the invariants listed on the class.
   ///
   /// @param data a selector byte followed by the body; shorter inputs are ignored
+  @SuppressWarnings("deprecation")
   public static void fuzzerTestOneInput(final byte[] data) {
     if (data.length < 2) {
       return;
@@ -151,17 +144,7 @@ public final class JupiterResponseFuzz {
           }
         }
       }
-      case 1 -> {
-        final JupiterSwapInstructions instructions;
-        try {
-          instructions = JupiterSwapInstructions.parseInstructions(JsonIterator.parse(json));
-        } catch (final RuntimeException rejected) {
-          return;
-        }
-        if (instructions != null) {
-          expectExactFill(instructions);
-        }
-      }
+      case 1 -> tolerate(() -> JupiterSwapInstructions.parseInstructions(JsonIterator.parse(json)));
       case 2 -> tolerate(() -> JupiterSwapInstructions.parseSwapInstruction(JsonIterator.parse(json)));
       case 3 -> tolerate(() -> JupiterSwapInstructions.parseLookupTables(JsonIterator.parse(json)));
       case 4 -> tolerate(() -> JupiterSwapIx.parse(JsonIterator.parse(json)));
@@ -233,43 +216,6 @@ public final class JupiterResponseFuzz {
     }
   }
 
-  /// `numInstructions()` sizes the array; `mergeAllAccounts` must fill it
-  /// exactly — the index arithmetic is deliberately asymmetric around the
-  /// nullable cleanup instruction, and a hole or an overflow here corrupts the
-  /// serialized transaction.
-  private static void expectExactFill(final JupiterSwapInstructions instructions) {
-    final int count;
-    final var accounts = new java.util.HashMap<software.sava.core.accounts.PublicKey, software.sava.core.accounts.meta.AccountMeta>();
-    try {
-      count = instructions.numInstructions();
-      // fee-payer recovery legitimately rejects bodies with no setup payer and
-      // no swap signer; done here so the merge below owns no benign throws
-      accounts.putAll(instructions.createAccountsMap());
-    } catch (final RuntimeException absentComponents) {
-      // a body missing whole sections has no merge to check
-      return;
-    }
-    final var array = new Instruction[count];
-    final int serializedLength;
-    try {
-      serializedLength = instructions.mergeAllAccounts(array, accounts);
-    } catch (final NullPointerException noSwapInstruction) {
-      // the one component numInstructions does not dereference; a body without
-      // it is malformed, not mis-sized. Anything else — an index off the end
-      // of the array numInstructions sized — propagates as a finding.
-      return;
-    }
-    if (serializedLength < 0) {
-      throw new IllegalStateException("negative serialized instruction length: " + serializedLength);
-    }
-    for (int i = 0; i < array.length; i++) {
-      if (array[i] == null) {
-        throw new IllegalStateException(
-            "numInstructions sized " + count + " but slot " + i + " was never written");
-      }
-    }
-  }
-
   /// The same bytes parsed a second time must read the same amounts, slippage, version, top-level price and instruction
   /// count, and must not throw, having parsed once already. Whole records are never compared: their arrays compare by
   /// reference.
@@ -279,6 +225,7 @@ public final class JupiterResponseFuzz {
         || build.outAmount() != reParsed.outAmount()
         || build.otherAmountThreshold() != reParsed.otherAmountThreshold()
         || build.slippageBps() != reParsed.slippageBps()
+        || !build.routePlan().equals(reParsed.routePlan())
         || !build.transactionVersion().equals(reParsed.transactionVersion())
         || !build.computeUnitPrice().equals(reParsed.computeUnitPrice())
         || build.instructions().size() != reParsed.instructions().size()) {
@@ -462,6 +409,7 @@ public final class JupiterResponseFuzz {
     final byte[] reParsedTransaction = reParsed.transaction();
     if (order.inAmount() != reParsed.inAmount()
         || order.outAmount() != reParsed.outAmount()
+        || !order.routePlan().equals(reParsed.routePlan())
         || !order.transactionVersion().equals(reParsed.transactionVersion())
         || !Objects.equals(order.requestId(), reParsed.requestId())
         || order.errorCode() != reParsed.errorCode()

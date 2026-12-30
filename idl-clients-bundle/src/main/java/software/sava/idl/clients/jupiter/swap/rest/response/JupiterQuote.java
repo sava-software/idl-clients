@@ -14,6 +14,8 @@ import java.util.function.Supplier;
 
 import static software.sava.rpc.json.PublicKeyEncoding.parseBase58Encoded;
 
+/// @deprecated For Swap V2 quotes use [JupiterSwapOrder] without a taker, or [JupiterSwapBuild] for instructions.
+@Deprecated
 public record JupiterQuote(PublicKey inputMint,
                            long inAmount,
                            PublicKey outputMint,

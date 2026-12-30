@@ -7,7 +7,7 @@ import java.util.function.Supplier;
 
 import static systems.comodal.jsoniter.JsonIterator.fieldEquals;
 
-/// @param isSus Jupiter's suspicious-token flag; Jupiter sends it only for a flagged token, so false when absent, and its absence does not mean the token is safe
+/// @param isSus true for an explicit true or null, false for an explicit false or an absent flag. Absence does not imply safety.
 public record TokenAudit(boolean isSus,
                          boolean mintAuthorityDisabled,
                          boolean freezeAuthorityDisabled,
@@ -46,7 +46,7 @@ public record TokenAudit(boolean isSus,
     @Override
     public boolean test(final char[] buf, final int offset, final int len, final JsonIterator ji) {
       if (fieldEquals("isSus", buf, offset, len)) {
-        this.isSus = ji.readBooleanOr(false);
+        this.isSus = ji.readBooleanOr(true);
       } else if (fieldEquals("mintAuthorityDisabled", buf, offset, len)) {
         this.mintAuthorityDisabled = ji.readBooleanOr(false);
       } else if (fieldEquals("freezeAuthorityDisabled", buf, offset, len)) {

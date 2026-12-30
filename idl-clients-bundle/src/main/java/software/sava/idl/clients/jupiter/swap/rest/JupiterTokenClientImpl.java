@@ -64,13 +64,22 @@ final class JupiterTokenClientImpl extends JsonHttpClient implements JupiterToke
   }
 
   @Override
+  public CompletableFuture<Map<PublicKey, JupiterTokenV2>> forCategory(final String category, final String interval) {
+    return sendGetRequest(v2TokenPath.resolve(categoryPath(category, interval)), TOKENS_V2);
+  }
+
+  @Override
   public CompletableFuture<Map<PublicKey, JupiterTokenV2>> forCategory(final String category,
                                                                        final String interval,
                                                                        final int limit) {
+    final var url = v2TokenPath.resolve(categoryPath(category, interval) + "?limit=" + limit);
+    return sendGetRequest(url, TOKENS_V2);
+  }
+
+  private static String categoryPath(final String category, final String interval) {
     requirePathIdentifier("category", category);
     requirePathIdentifier("interval", interval);
-    final var url = v2TokenPath.resolve(String.format("%s/%s?limit=%d", category, interval, limit));
-    return sendGetRequest(url, TOKENS_V2);
+    return category + '/' + interval;
   }
 
   private static void requirePathIdentifier(final String parameter, final String value) {

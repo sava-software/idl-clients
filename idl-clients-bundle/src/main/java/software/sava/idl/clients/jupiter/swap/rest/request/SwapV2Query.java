@@ -11,7 +11,6 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 /// Query helpers shared by the two V2 request types.
 final class SwapV2Query {
 
-  /// The version both request types send unless told otherwise; Jupiter's own default is 0.
   static final int DEFAULT_TRANSACTION_VERSION = 1;
   private static final String[] NO_LABELS = new String[0];
 

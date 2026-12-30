@@ -14,9 +14,7 @@ import java.util.OptionalLong;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
-import static software.sava.core.accounts.meta.AccountMeta.createRead;
-import static software.sava.core.accounts.meta.AccountMeta.createReadOnlySigner;
-import static software.sava.core.accounts.meta.AccountMeta.createWrite;
+import static software.sava.core.accounts.meta.AccountMeta.*;
 import static software.sava.idl.clients.jupiter.swap.rest.response.JupiterSwapV2TestFixtures.*;
 
 /// The v1 transaction helpers on [JupiterSwapBuild]: Jupiter's instruction order, the ComputeBudget
@@ -92,15 +90,17 @@ final class JupiterSwapBuildHelpersTests {
     final var build = parse(BUILD);
     final var instructions = build.instructions();
     assertSameInstructions(List.of(
-        build.computeBudgetInstructions().getFirst(),
-        build.setupInstructions().getFirst(),
-        build.setupInstructions().getLast(),
-        build.swapInstruction(),
-        build.cleanupInstruction(),
-        build.tipInstruction()
-    ), instructions);
+            build.computeBudgetInstructions().getFirst(),
+            build.setupInstructions().getFirst(),
+            build.setupInstructions().getLast(),
+            build.swapInstruction(),
+            build.cleanupInstruction(),
+            build.tipInstruction()
+        ), instructions
+    );
     assertEquals(List.of(CB_KEY, ATA_PROGRAM_KEY, TOKEN_PROGRAM_KEY, JUP_KEY, TOKEN_PROGRAM_KEY, SYSTEM_KEY),
-        instructions.stream().map(ix -> ix.programId().publicKey()).toList());
+        instructions.stream().map(ix -> ix.programId().publicKey()).toList()
+    );
 
     // other instructions sit between cleanup and tip
     final var cb = computeBudget("A4fWEgAAAAAA");
@@ -123,20 +123,26 @@ final class JupiterSwapBuildHelpersTests {
     final var other = memo();
     final var tip = tip();
     assertSameInstructions(List.of(setup, swap, cleanup, other, tip),
-        of(List.of(), List.of(setup), swap, cleanup, List.of(other), tip).instructions());
+        of(List.of(), List.of(setup), swap, cleanup, List.of(other), tip).instructions()
+    );
     assertSameInstructions(List.of(setup, swap, other, tip),
-        of(List.of(), List.of(setup), swap, null, List.of(other), tip).instructions());
+        of(List.of(), List.of(setup), swap, null, List.of(other), tip).instructions()
+    );
     assertSameInstructions(List.of(setup, swap, cleanup, other),
-        of(List.of(), List.of(setup), swap, cleanup, List.of(other), null).instructions());
+        of(List.of(), List.of(setup), swap, cleanup, List.of(other), null).instructions()
+    );
     assertSameInstructions(List.of(setup, swap, other),
-        of(List.of(), List.of(setup), swap, null, List.of(other), null).instructions());
+        of(List.of(), List.of(setup), swap, null, List.of(other), null).instructions()
+    );
 
     // the filtered forms leave no gap either
     assertSameInstructions(List.of(setup, swap, other),
-        of(List.of(), List.of(setup), swap, null, List.of(other), null).instructionsWithoutComputeBudget());
+        of(List.of(), List.of(setup), swap, null, List.of(other), null).instructionsWithoutComputeBudget()
+    );
     final var mine = tip();
     assertSameInstructions(List.of(setup, swap, mine, other),
-        of(List.of(), List.of(setup), swap, null, List.of(other), null).instructionsWithoutComputeBudget(List.of(mine)));
+        of(List.of(), List.of(setup), swap, null, List.of(other), null).instructionsWithoutComputeBudget(List.of(mine))
+    );
   }
 
   @Test
@@ -144,18 +150,21 @@ final class JupiterSwapBuildHelpersTests {
     final var build = parse(BUILD);
     final var filtered = build.instructionsWithoutComputeBudget();
     assertSameInstructions(List.of(
-        build.setupInstructions().getFirst(),
-        build.setupInstructions().getLast(),
-        build.swapInstruction(),
-        build.cleanupInstruction(),
-        build.tipInstruction()
-    ), filtered);
+            build.setupInstructions().getFirst(),
+            build.setupInstructions().getLast(),
+            build.swapInstruction(),
+            build.cleanupInstruction(),
+            build.tipInstruction()
+        ), filtered
+    );
 
     final var stray = parse(BUILD_STRAY_COMPUTE_BUDGET);
     assertEquals(List.of(MEMO_KEY, CB_KEY, CB_KEY, JUP_KEY),
-        stray.instructions().stream().map(ix -> ix.programId().publicKey()).toList());
+        stray.instructions().stream().map(ix -> ix.programId().publicKey()).toList()
+    );
     assertSameInstructions(List.of(stray.computeBudgetInstructions().getFirst(), stray.swapInstruction()),
-        stray.instructionsWithoutComputeBudget());
+        stray.instructionsWithoutComputeBudget()
+    );
 
     // ComputeBudget instructions in the cleanup, other and tip slots, and as the swap itself (never
     // observed), are dropped too
@@ -166,10 +175,12 @@ final class JupiterSwapBuildHelpersTests {
     final var swap = swap();
     assertSameInstructions(List.of(setup, swap),
         of(List.of(computeBudget("A4fWEgAAAAAA")), List.of(setup), swap, cleanupSlot, List.of(otherSlot), tipSlot)
-            .instructionsWithoutComputeBudget());
+            .instructionsWithoutComputeBudget()
+    );
     final var computeBudgetSwap = computeBudget("AkANAwA=");
     assertSameInstructions(List.of(setup),
-        of(List.of(), List.of(setup), computeBudgetSwap, null, List.of(), null).instructionsWithoutComputeBudget());
+        of(List.of(), List.of(setup), computeBudgetSwap, null, List.of(), null).instructionsWithoutComputeBudget()
+    );
 
     // ravina's requireNoComputeBudgetInstructions, reproduced: no element invokes ComputeBudget
     for (final var json : List.of(BUILD, BUILD_MINIMAL, BUILD_STRAY_COMPUTE_BUDGET)) {
@@ -182,12 +193,14 @@ final class JupiterSwapBuildHelpersTests {
     final var mentionsComputeBudget = Instruction.createInstruction(
         MEMO_KEY, List.of(createRead(CB_KEY)), base64("aGk="));
     assertSameInstructions(List.of(mentionsComputeBudget, swap),
-        of(List.of(), List.of(mentionsComputeBudget), swap, null, List.of(), null).instructionsWithoutComputeBudget());
+        of(List.of(), List.of(mentionsComputeBudget), swap, null, List.of(), null).instructionsWithoutComputeBudget()
+    );
 
     // duplicates are kept
     final var duplicate = memo();
     assertSameInstructions(List.of(duplicate, duplicate, swap),
-        of(List.of(), List.of(duplicate, duplicate), swap, null, List.of(), null).instructionsWithoutComputeBudget());
+        of(List.of(), List.of(duplicate, duplicate), swap, null, List.of(), null).instructionsWithoutComputeBudget()
+    );
   }
 
   @Test
@@ -201,7 +214,8 @@ final class JupiterSwapBuildHelpersTests {
 
     final var mine = memo();
     assertSameInstructions(List.of(foreign, stray.swapInstruction(), mine),
-        stray.instructionsWithoutComputeBudget(List.of(mine)));
+        stray.instructionsWithoutComputeBudget(List.of(mine))
+    );
   }
 
   @Test
@@ -223,24 +237,26 @@ final class JupiterSwapBuildHelpersTests {
     final var build = parse(BUILD);
     final var mine = memo();
     assertSameInstructions(List.of(
-        build.setupInstructions().getFirst(),
-        build.setupInstructions().getLast(),
-        build.swapInstruction(),
-        mine,
-        build.cleanupInstruction(),
-        build.tipInstruction()
-    ), build.instructionsWithoutComputeBudget(List.of(mine)));
+            build.setupInstructions().getFirst(),
+            build.setupInstructions().getLast(),
+            build.swapInstruction(),
+            mine,
+            build.cleanupInstruction(),
+            build.tipInstruction()
+        ), build.instructionsWithoutComputeBudget(List.of(mine))
+    );
 
     final var myComputeBudget = computeBudget("AkANAwA=");
     assertSameInstructions(List.of(
-        build.setupInstructions().getFirst(),
-        build.setupInstructions().getLast(),
-        build.swapInstruction(),
-        myComputeBudget,
-        mine,
-        build.cleanupInstruction(),
-        build.tipInstruction()
-    ), build.instructionsWithoutComputeBudget(List.of(myComputeBudget, mine)));
+            build.setupInstructions().getFirst(),
+            build.setupInstructions().getLast(),
+            build.swapInstruction(),
+            myComputeBudget,
+            mine,
+            build.cleanupInstruction(),
+            build.tipInstruction()
+        ), build.instructionsWithoutComputeBudget(List.of(myComputeBudget, mine))
+    );
 
     assertSameInstructions(build.instructionsWithoutComputeBudget(), build.instructionsWithoutComputeBudget(List.of()));
     assertThrows(NullPointerException.class, () -> build.instructionsWithoutComputeBudget(null));
@@ -269,9 +285,11 @@ final class JupiterSwapBuildHelpersTests {
   void computeUnitPriceIsTheLittleEndianU64AfterDiscriminatorThree() {
     assertEquals(OptionalLong.of(1_234_567L), parse(BUILD).computeUnitPriceMicroLamports());
     assertEquals(OptionalLong.of(72_623_859_790_382_856L),
-        withPrices(List.of(computeBudget("AwgHBgUEAwIB")), List.of()).computeUnitPriceMicroLamports());
+        withPrices(List.of(computeBudget("AwgHBgUEAwIB")), List.of()).computeUnitPriceMicroLamports()
+    );
     assertEquals(OptionalLong.of(Long.MAX_VALUE),
-        withPrices(List.of(computeBudget("A/////////9/")), List.of()).computeUnitPriceMicroLamports());
+        withPrices(List.of(computeBudget("A/////////9/")), List.of()).computeUnitPriceMicroLamports()
+    );
     assertEquals(OptionalLong.of(1_000_000L), parse(BUILD_STRAY_COMPUTE_BUDGET).computeUnitPriceMicroLamports());
   }
 
@@ -280,7 +298,8 @@ final class JupiterSwapBuildHelpersTests {
     assertEquals(OptionalLong.empty(), parse(BUILD_MINIMAL).computeUnitPriceMicroLamports());
     assertEquals(OptionalLong.empty(), withPrices(List.of(), List.of()).computeUnitPriceMicroLamports());
     assertEquals(OptionalLong.empty(),
-        withPrices(List.of(computeBudget("AkANAwA=")), List.of()).computeUnitPriceMicroLamports());
+        withPrices(List.of(computeBudget("AkANAwA=")), List.of()).computeUnitPriceMicroLamports()
+    );
     final var tokenTransfer = Instruction.createInstruction(
         TOKEN_PROGRAM_KEY, List.of(createWrite(WSOL_ATA_KEY)), base64("AwAAAAAAAAAA"));
     assertEquals(OptionalLong.empty(), withPrices(List.of(tokenTransfer), List.of()).computeUnitPriceMicroLamports());
@@ -290,56 +309,68 @@ final class JupiterSwapBuildHelpersTests {
       final var otherKind = Instruction.createInstruction(
           CB_KEY, List.of(), new byte[]{(byte) discriminator, 5, 0, 0, 0, 0, 0, 0, 0});
       assertEquals(OptionalLong.empty(), withPrices(List.of(otherKind), List.of()).computeUnitPriceMicroLamports(),
-          "discriminator " + discriminator);
+          "discriminator " + discriminator
+      );
     }
   }
 
   @Test
   void zeroIsAPriceNotAbsence() {
     assertEquals(OptionalLong.of(0L),
-        withPrices(List.of(computeBudget("AwAAAAAAAAAA")), List.of()).computeUnitPriceMicroLamports());
+        withPrices(List.of(computeBudget("AwAAAAAAAAAA")), List.of()).computeUnitPriceMicroLamports()
+    );
   }
 
   @Test
   void aSetComputeUnitPriceOutsideItsListIsFound() {
     assertEquals(OptionalLong.of(1_000_000L),
-        withPrices(List.of(), List.of(computeBudget("A0BCDwAAAAAA"))).computeUnitPriceMicroLamports());
+        withPrices(List.of(), List.of(computeBudget("A0BCDwAAAAAA"))).computeUnitPriceMicroLamports()
+    );
     assertEquals(OptionalLong.of(1_234_567L),
-        of(List.of(), List.of(), swap(), null, List.of(), computeBudget("A4fWEgAAAAAA")).computeUnitPriceMicroLamports());
+        of(List.of(), List.of(), swap(), null, List.of(), computeBudget("A4fWEgAAAAAA")).computeUnitPriceMicroLamports()
+    );
     assertEquals(OptionalLong.of(1_234_567L),
         of(List.of(), List.of(computeBudget("A4fWEgAAAAAA")), swap(), null, List.of(), null)
-            .computeUnitPriceMicroLamports());
+            .computeUnitPriceMicroLamports()
+    );
   }
 
   @Test
   void aMalformedSetComputeUnitPriceIsRejected() {
     final var eightBytes = assertThrows(IllegalStateException.class,
-        () -> withPrices(List.of(computeBudget("AwECAwQFBgc=")), List.of()).computeUnitPriceMicroLamports());
+        () -> withPrices(List.of(computeBudget("AwECAwQFBgc=")), List.of()).computeUnitPriceMicroLamports()
+    );
     assertEquals("SetComputeUnitPrice data must be 9 bytes, was 8", eightBytes.getMessage());
     final var tenBytes = assertThrows(IllegalStateException.class,
-        () -> withPrices(List.of(computeBudget("AwUAAAAAAAAAAA==")), List.of()).computeUnitPriceMicroLamports());
+        () -> withPrices(List.of(computeBudget("AwUAAAAAAAAAAA==")), List.of()).computeUnitPriceMicroLamports()
+    );
     assertEquals("SetComputeUnitPrice data must be 9 bytes, was 10", tenBytes.getMessage());
   }
 
   @Test
   void aSecondSetComputeUnitPriceIsRejectedWhereverItSits() {
     final var twoInList = assertThrows(IllegalStateException.class, () -> withPrices(
-        List.of(computeBudget("A4fWEgAAAAAA"), computeBudget("A0BCDwAAAAAA")), List.of()
-    ).computeUnitPriceMicroLamports());
+            List.of(computeBudget("A4fWEgAAAAAA"), computeBudget("A0BCDwAAAAAA")), List.of()
+        ).computeUnitPriceMicroLamports()
+    );
     assertEquals("more than one SetComputeUnitPrice; the runtime rejects duplicate compute budget instructions",
-        twoInList.getMessage());
+        twoInList.getMessage()
+    );
     assertThrows(IllegalStateException.class, () -> withPrices(
-        List.of(computeBudget("A4fWEgAAAAAA")), List.of(computeBudget("AwAAAAAAAAAA"))
-    ).computeUnitPriceMicroLamports());
+            List.of(computeBudget("A4fWEgAAAAAA")), List.of(computeBudget("AwAAAAAAAAAA"))
+        ).computeUnitPriceMicroLamports()
+    );
   }
 
   @Test
   void aPriceAtOrAbove2Pow63IsRejected() {
     final var twoPow63 = assertThrows(IllegalStateException.class,
-        () -> withPrices(List.of(computeBudget("AwAAAAAAAACA")), List.of()).computeUnitPriceMicroLamports());
+        () -> withPrices(List.of(computeBudget("AwAAAAAAAACA")), List.of()).computeUnitPriceMicroLamports()
+    );
     assertTrue(twoPow63.getMessage().contains("9223372036854775808"), twoPow63.getMessage());
     final var u64Max = assertThrows(IllegalStateException.class,
-        () -> withPrices(List.of(computeBudget("A///////////")), List.of()).computeUnitPriceMicroLamports());
+        () -> withPrices(List.of(computeBudget("A///////////")), List.of()).computeUnitPriceMicroLamports()
+    );
     assertTrue(u64Max.getMessage().contains("18446744073709551615"), u64Max.getMessage());
   }
 
@@ -362,7 +393,8 @@ final class JupiterSwapBuildHelpersTests {
     final var ix = build.computeBudgetInstructions().getFirst();
     assertEquals(1_234_567L, SetComputeUnitPriceIxData.read(ix.data(), ix.offset()).microLamports());
     assertEquals(OptionalLong.of(SetComputeUnitPriceIxData.read(ix.data(), ix.offset()).microLamports()),
-        build.computeUnitPriceMicroLamports());
+        build.computeUnitPriceMicroLamports()
+    );
   }
 
   @Test
@@ -436,6 +468,12 @@ final class JupiterSwapBuildHelpersTests {
     assertEquals(build.inAmount(), data.inAmount());
     assertEquals(build.outAmount(), data.quotedOutAmount());
     assertEquals(build.slippageBps(), data.slippageBps());
+
+    final var v1 = parse(BUILD_V1);
+    assertTrue(data.amountsMatch(100_000_000L, v1));
+    assertFalse(data.amountsMatch(100_000_001L, v1));
+    assertFalse(data.amountsMatch(100_000_000L, parse(BUILD_V1.replace("\"inAmount\": \"100000000\"", "\"inAmount\": \"100000001\""))));
+    assertFalse(data.amountsMatch(100_000_000L, parse(BUILD_V1.replace("\"outAmount\": \"461208958\"", "\"outAmount\": \"461208959\""))));
 
     final var foreign = Instruction.createInstruction(JUP_KEY, List.of(), new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 0, 0});
     final var foreignBuild = of(List.of(), List.of(), foreign, null, List.of(), null);

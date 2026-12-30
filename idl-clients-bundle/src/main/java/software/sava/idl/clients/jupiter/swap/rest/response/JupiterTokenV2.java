@@ -49,7 +49,54 @@ public record JupiterTokenV2(PublicKey address,
                              boolean verified,
                              Collection<String> cexes,
                              Collection<String> tags,
-                             Instant updatedAt) implements DecimalInteger {
+                             Instant updatedAt,
+                             Instant createdAt,
+                             String discord,
+                             String instagram,
+                             String tiktok,
+                             String otherUrl,
+                             PublicKey mintAuthority,
+                             PublicKey freezeAuthority,
+                             TokenApy apy,
+                             String metaLaunchpad) implements DecimalInteger {
+
+  public JupiterTokenV2(final PublicKey address,
+                        final String name,
+                        final String symbol,
+                        final String icon,
+                        final int decimals,
+                        final String twitter,
+                        final String telegram,
+                        final String website,
+                        final String dev,
+                        final BigDecimal circSupply,
+                        final BigDecimal totalSupply,
+                        final PublicKey tokenProgram,
+                        final String launchpad,
+                        final String partnerConfig,
+                        final String graduatedPool,
+                        final Instant graduatedAt,
+                        final long holderCount,
+                        final BigDecimal fdv,
+                        final BigDecimal mcap,
+                        final double usdPrice,
+                        final BigInteger priceBlockId,
+                        final BigDecimal liquidity,
+                        final SequencedCollection<JupiterTokenStats> tokenStats,
+                        final TokenPool firstPool,
+                        final TokenAudit audit,
+                        final double organicScore,
+                        final String organicScoreLabel,
+                        final boolean verified,
+                        final Collection<String> cexes,
+                        final Collection<String> tags,
+                        final Instant updatedAt) {
+    this(address, name, symbol, icon, decimals, twitter, telegram, website, dev, circSupply, totalSupply, tokenProgram,
+        launchpad, partnerConfig, graduatedPool, graduatedAt, holderCount, fdv, mcap, usdPrice, priceBlockId, liquidity,
+        tokenStats, firstPool, audit, organicScore, organicScoreLabel, verified, cexes, tags, updatedAt,
+        null, null, null, null, null, null, null, null, null
+    );
+  }
 
   public static JupiterTokenV2 parseToken(final JsonIterator ji) {
     return ji.parseObject(new JupiterTokenV2.Parser());
@@ -98,6 +145,15 @@ public record JupiterTokenV2(PublicKey address,
     private TokenPool firstPool;
     private TokenAudit audit;
     private Instant updatedAt;
+    private Instant createdAt;
+    private String discord;
+    private String instagram;
+    private String tiktok;
+    private String otherUrl;
+    private PublicKey mintAuthority;
+    private PublicKey freezeAuthority;
+    private TokenApy apy;
+    private String metaLaunchpad;
 
     private Parser() {
     }
@@ -135,7 +191,16 @@ public record JupiterTokenV2(PublicKey address,
           verified,
           cexes,
           tags,
-          updatedAt
+          updatedAt,
+          createdAt,
+          discord,
+          instagram,
+          tiktok,
+          otherUrl,
+          mintAuthority,
+          freezeAuthority,
+          apy,
+          metaLaunchpad
       );
     }
 
@@ -171,7 +236,16 @@ public record JupiterTokenV2(PublicKey address,
         "liquidity",
         "firstPool",
         "audit",
-        "updatedAt"
+        "updatedAt",
+        "createdAt",
+        "discord",
+        "instagram",
+        "tiktok",
+        "otherUrl",
+        "mintAuthority",
+        "freezeAuthority",
+        "apy",
+        "metaLaunchpad"
     );
 
     @Override
@@ -207,6 +281,15 @@ public record JupiterTokenV2(PublicKey address,
         case 27 -> this.firstPool = TokenPool.parse(ji);
         case 28 -> this.audit = TokenAudit.parse(ji);
         case 29 -> this.updatedAt = ji.readDateTime();
+        case 30 -> this.createdAt = ji.readDateTime();
+        case 31 -> this.discord = ji.readString();
+        case 32 -> this.instagram = ji.readString();
+        case 33 -> this.tiktok = ji.readString();
+        case 34 -> this.otherUrl = ji.readString();
+        case 35 -> this.mintAuthority = parseBase58Encoded(ji);
+        case 36 -> this.freezeAuthority = parseBase58Encoded(ji);
+        case 37 -> this.apy = TokenApy.parse(ji);
+        case 38 -> this.metaLaunchpad = ji.readString();
         default -> {
           if (fieldStartsWith("stats", buf, offset, len)) {
             final int unitOffset = offset + len - 1;

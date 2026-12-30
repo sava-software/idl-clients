@@ -7,6 +7,8 @@ import java.util.function.Supplier;
 
 import static systems.comodal.jsoniter.JsonIterator.fieldEquals;
 
+/// @deprecated For a transaction assembled by Jupiter use [JupiterSwapOrder].
+@Deprecated
 public record JupiterSwapTx(byte[] swapTransaction, long lastValidBlockHeight, int prioritizationFeeLamports) {
 
   public static JupiterSwapTx parse(final JsonIterator ji) {

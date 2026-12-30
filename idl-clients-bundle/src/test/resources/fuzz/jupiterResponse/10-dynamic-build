@@ -1,0 +1,55 @@
+
+{
+  "inputMint": "So11111111111111111111111111111111111111112",
+  "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "inAmount": "100000000000",
+  "outAmount": "5952648949",
+  "slippageBps": 50,
+  "routePlan": [
+    {
+      "percent": 100,
+      "bps": 10000,
+      "swapInfo": {
+        "ammKey": "DynamicSwap11111111111111111111111111111112",
+        "label": "Dynamic Swap",
+        "inputMint": "So11111111111111111111111111111111111111112",
+        "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "inAmount": "100000000000",
+        "outAmount": "5952648949"
+      },
+      "candidateSwaps": [
+        {
+          "ammKey": "8FnX3xo2yYw3EUE6w3nQA4GfXGS9wpK6oj3veJpbFzLo",
+          "label": "BisonFi",
+          "outAmount": "5952648949",
+          "bps": 10000
+        },
+        {
+          "ammKey": "FnhxUP3dcQbypCUmGWw55ijxPBxifPT558UQSCYDfcCU",
+          "label": "Scorch",
+          "outAmount": "5951529000",
+          "bps": 0
+        },
+        {
+          "ammKey": "GMCJvYGf5Ex2ARiMquaBDqU6iKM8uiEQkB8jCnoNfHpC",
+          "label": "GoonFi V2",
+          "outAmount": "5948689800",
+          "bps": 0
+        },
+        {
+          "ammKey": "BwNJma5cJzn9jobrsc4d7UuWHekjai1B7oUdRzRnVqAM",
+          "label": "ZeroFi",
+          "outAmount": "5947880847",
+          "bps": 0
+        }
+      ]
+    }
+  ],
+  "transactionVersion": 1,
+  "computeUnitPrice": "4365",
+  "swapInstruction": {
+    "programId": "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+    "accounts": [],
+    "data": "u2T6zDHErxQA6HZIFwAAAPU2zmIBAAAAMgAAAAAAAQAAAJIEAAAAFQEQJwAAF4BKJxSPB2AdSA8AAAwABQAAAAAAFAAAAAAAGQAAAAAMBBAnAAE="
+  }
+}

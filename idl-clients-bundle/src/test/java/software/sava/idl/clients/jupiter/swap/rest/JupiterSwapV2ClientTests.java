@@ -2,11 +2,7 @@ package software.sava.idl.clients.jupiter.swap.rest;
 
 import org.junit.jupiter.api.Test;
 import software.sava.core.accounts.PublicKey;
-import software.sava.idl.clients.jupiter.swap.rest.request.BroadcastFeeType;
-import software.sava.idl.clients.jupiter.swap.rest.request.JupiterSwapBuildRequest;
-import software.sava.idl.clients.jupiter.swap.rest.request.JupiterSwapExecuteRequest;
-import software.sava.idl.clients.jupiter.swap.rest.request.JupiterSwapOrderRequest;
-import software.sava.idl.clients.jupiter.swap.rest.request.SwapMode;
+import software.sava.idl.clients.jupiter.swap.rest.request.*;
 import software.sava.idl.clients.jupiter.swap.rest.response.SwapEvent;
 import systems.comodal.jsoniter.JsonIterator;
 
@@ -191,20 +187,28 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
     assertEquals(461_208_958L, client.buildSwap(minimalBuild()).join().outAmount());
   }
 
-  /// A v1 build prices from its top-level field and a v0 build from its SetComputeUnitPrice.
   @Test
-  void buildSwapRequestsAndReadsEitherTransactionVersion() {
+  void buildSwapSendsExecutionOptionsOnlyWhenRequested() {
     final var client = JupiterSwapV2Client.build().httpClient(HTTP_CLIENT).endpoint(endpoint).createClient();
-
+    expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY + "&dynamicSwap=false&perHopSlippage=stable%3Aauto%2Clst%3Aauto&attestFlow=false", BUILD_V1);
+    client.buildSwap(minimalBuild().dynamicSwap(false).perHopSlippage("stable:auto,lst:auto").attestFlow(false)).join();
     expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, BUILD_V1);
-    final var v1 = client.buildSwap(minimalBuild()).join();
-    assertEquals(OptionalInt.of(1), v1.transactionVersion());
-    assertEquals(OptionalLong.of(1_666L), v1.computeUnitPriceMicroLamports());
+    client.buildSwap(minimalBuild()).join();
+  }
 
-    expectGet("/swap/v2/build?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=100000000&taker=GkwFnmMDvn3HGMpJpWBg8tgJxr3NxNvg3AXxvXVPbRGJ&transactionVersion=0", BUILD);
-    final var v0 = client.buildSwap(minimalBuild().transactionVersion(0)).join();
-    assertEquals(OptionalInt.of(0), v0.transactionVersion());
-    assertEquals(OptionalLong.of(1_234_567L), v0.computeUnitPriceMicroLamports());
+  @Test
+  void buildSwapRejectsResponsesThatDoNotConfirmVersionOne() {
+    final var client = JupiterSwapV2Client.build().httpClient(HTTP_CLIENT).endpoint(endpoint).createClient();
+    for (final var body : List.of(BUILD, BUILD_MINIMAL,
+        BUILD.replace("\"transactionVersion\": 0", "\"transactionVersion\": 1"),
+        BUILD_V1.replace("\"transactionVersion\": 1", "\"transactionVersion\": 0"),
+        BUILD_V1.replace("\"transactionVersion\": 1", "\"transactionVersion\": 2")
+    )) {
+      expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, body);
+      final var failure = assertThrows(CompletionException.class, () -> client.buildSwap(minimalBuild()).join());
+      assertInstanceOf(IllegalStateException.class, failure.getCause());
+      assertEquals("Expected a v1 transaction from /swap/v2/build", failure.getCause().getMessage());
+    }
   }
 
   /// An invalid request throws `IllegalStateException` from `buildSwap` itself: `serialize()` runs before the
@@ -229,6 +233,21 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
 
     assertNull(lastRequestHeaders, "a rejected request must not reach the server");
     assertEquals(100_000_000L, client.buildSwap(minimalBuild()).join().inAmount());
+  }
+
+  @Test
+  void orderAcceptsEitherVersionUnderTheDefaultCeiling() {
+    final var client = JupiterSwapV2Client.build().httpClient(HTTP_CLIENT).endpoint(endpoint).createClient();
+    final var request = JupiterSwapOrderRequest.buildRequest(quoteOnlyOrder()).taker(TAKER_KEY).createRequest();
+    for (int version = 0; version <= 1; ++version) {
+      expectGet("/swap/v2/order?" + QUOTE_ONLY_ORDER_QUERY + "&taker=" + TAKER, """
+          {"transaction":"AQID","transactionVersion":%d}
+          """.formatted(version)
+      );
+      final var order = client.order(request).join();
+      assertEquals(OptionalInt.of(version), order.transactionVersion());
+      assertArrayEquals(new byte[]{1, 2, 3}, order.transaction());
+    }
   }
 
   /// `order` sends `GET /swap/v2/order?` followed by the request's query, here every parameter (O1), and parses the
@@ -279,7 +298,8 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
     final var requestId = "a\"b\\c" + (char) 0x01 + (char) 0x1f + " é";
     expectPost("/swap/v2/execute",
         "{\"signedTransaction\":\"AQID\",\"requestId\":\"a\\\"b\\\\c\\u0001\\u001f é\"}",
-        EXECUTE_SUCCESS);
+        EXECUTE_SUCCESS
+    );
     assertEquals("Success", client.execute(JupiterSwapExecuteRequest.create("AQID", requestId)).join().status());
   }
 
@@ -396,14 +416,15 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
     final var labels = client.programIdToLabel().join();
 
     assertEquals(List.of(
-        PublicKey.fromBase58Encoded("SoLFiHG9TfgtdUXUjWAxi3LtvYuFyDLVhBWxdMZxyCe"),
-        PublicKey.fromBase58Encoded("whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc"),
-        PublicKey.fromBase58Encoded("LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo"),
-        PublicKey.fromBase58Encoded("675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8"),
-        PublicKey.fromBase58Encoded("3S5e9qmNHjhA2G1Ghkk5UWnTniaFFHiX7gzd6gcZtzcT"),
-        PublicKey.fromBase58Encoded("9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn"),
-        PublicKey.fromBase58Encoded("D8cy77BBepLMngZx6ZukaTff5hCt1HrWyKk3Hnd9oitf")
-    ), new ArrayList<>(labels.keySet()));
+            PublicKey.fromBase58Encoded("SoLFiHG9TfgtdUXUjWAxi3LtvYuFyDLVhBWxdMZxyCe"),
+            PublicKey.fromBase58Encoded("whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc"),
+            PublicKey.fromBase58Encoded("LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo"),
+            PublicKey.fromBase58Encoded("675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8"),
+            PublicKey.fromBase58Encoded("3S5e9qmNHjhA2G1Ghkk5UWnTniaFFHiX7gzd6gcZtzcT"),
+            PublicKey.fromBase58Encoded("9ahYBF9J6simiVmTPwRgxB1t1AiZY5C8xpeLQGh5tJxn"),
+            PublicKey.fromBase58Encoded("D8cy77BBepLMngZx6ZukaTff5hCt1HrWyKk3Hnd9oitf")
+        ), new ArrayList<>(labels.keySet())
+    );
     assertEquals(
         List.of("SolFi", "Whirlpool", "Meteora DLMM", "Raydium", "Sanctum", "Sanctum", "solfi"),
         new ArrayList<>(labels.values())
@@ -446,7 +467,8 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
 
     expectPost("/swap/v2/execute", EXECUTE_BODY, 500, "{\"signature\":\"s\",\"error\":\"e\"}");
     assertStatusFailure(500, "{\"signature\":\"s\",\"error\":\"e\"}",
-        () -> client.execute(JupiterSwapExecuteRequest.create("AQID", REQUEST_ID)));
+        () -> client.execute(JupiterSwapExecuteRequest.create("AQID", REQUEST_ID))
+    );
 
     expectGet(LABELS_PATH, 503, "upstream unavailable");
     assertStatusFailure(503, "upstream unavailable", client::programIdToLabel);
@@ -464,9 +486,10 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
     rejecting.httpClient(HTTP_CLIENT);
     rejecting.endpoint(endpoint);
     assertSame(rejecting, rejecting.testResponse((response, body) -> {
-      seen.add(response.statusCode() + " " + new String(body, UTF_8));
-      return false;
-    }));
+          seen.add(response.statusCode() + " " + new String(body, UTF_8));
+          return false;
+        })
+    );
     final var client = rejecting.createClient();
 
     expectGet("/swap/v2/build?" + MINIMAL_BUILD_QUERY, BUILD_V1);
@@ -490,15 +513,16 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
     assertNull(client.programIdToLabel().join());
 
     assertEquals(List.of(
-        "200 " + BUILD_V1,
-        "400 {\"error\":\"No routes found\"}",
-        "200 " + ORDER_QUOTE_ONLY,
-        "429 {\"error\":\"Too many requests\"}",
-        "200 " + EXECUTE_SUCCESS,
-        "500 {\"signature\":\"s\",\"error\":\"e\"}",
-        "200 " + PROGRAM_ID_TO_LABEL,
-        "503 upstream unavailable"
-    ), seen);
+            "200 " + BUILD_V1,
+            "400 {\"error\":\"No routes found\"}",
+            "200 " + ORDER_QUOTE_ONLY,
+            "429 {\"error\":\"Too many requests\"}",
+            "200 " + EXECUTE_SUCCESS,
+            "500 {\"signature\":\"s\",\"error\":\"e\"}",
+            "200 " + PROGRAM_ID_TO_LABEL,
+            "503 upstream unavailable"
+        ), seen
+    );
 
     final var statusAware = JupiterSwapV2Client.build();
     statusAware.httpClient(HTTP_CLIENT);
@@ -525,16 +549,20 @@ final class JupiterSwapV2ClientTests extends JupiterRestTests {
     }
     final var scenarios = List.of(
         new Scenario("apiKey never called", builder -> {
-        }, List.of(), List.of()),
+        }, List.of(), List.of()
+        ),
         new Scenario("blank apiKey", builder -> builder.apiKey("   "), List.of(), List.of()),
         new Scenario("apiKey", builder -> builder.apiKey("real-key"), List.of("real-key"), List.of()),
         new Scenario("extendRequest without a key",
             builder -> builder.extendRequest(r -> r.header("x-caller", "1")),
-            List.of(), List.of("1")),
+            List.of(), List.of("1")
+        ),
         new Scenario("extendRequest and apiKey", builder -> {
           builder.extendRequest(r -> r.header("x-caller", "1"));
           builder.apiKey("real-key");
-        }, List.of("real-key"), List.of("1")));
+        }, List.of("real-key"), List.of("1")
+        )
+    );
 
     for (final var scenario : scenarios) {
       final var builder = JupiterSwapV2Client.build();

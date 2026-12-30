@@ -7,6 +7,8 @@ import java.util.function.Supplier;
 
 import static systems.comodal.jsoniter.JsonIterator.fieldEquals;
 
+/// @deprecated For Swap V2 fees use [JupiterSwapPlatformFee].
+@Deprecated
 public record PlatformFee(long amount, int feeBps) {
 
   public static PlatformFee parse(final JsonIterator ji) {

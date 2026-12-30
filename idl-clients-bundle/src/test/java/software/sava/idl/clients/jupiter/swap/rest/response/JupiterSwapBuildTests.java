@@ -8,19 +8,11 @@ import systems.comodal.jsoniter.JsonIterator;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.OptionalInt;
-import java.util.OptionalLong;
+import java.util.*;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
-import static software.sava.core.accounts.meta.AccountMeta.createRead;
-import static software.sava.core.accounts.meta.AccountMeta.createReadOnlySigner;
-import static software.sava.core.accounts.meta.AccountMeta.createWritableSigner;
-import static software.sava.core.accounts.meta.AccountMeta.createWrite;
+import static software.sava.core.accounts.meta.AccountMeta.*;
 import static software.sava.idl.clients.jupiter.swap.rest.response.JupiterSwapV2TestFixtures.*;
 
 /// Parsing `GET /swap/v2/build` responses into [JupiterSwapBuild], and the record's own
@@ -44,6 +36,61 @@ final class JupiterSwapBuildTests {
 
   private static Instruction swapInstruction() {
     return Instruction.createInstruction(JUP_KEY, List.of(createReadOnlySigner(TAKER_KEY)), new byte[]{1, 2, 3});
+  }
+
+  @Test
+  void routeStepsKeepHopLimitsSeparateFromQuotedShares() {
+    final var build = parseWithSwap("""
+        "routePlan":[
+          {"hopSlippageBps":80,"bps":10000,"swapInfo":{"label":"Dynamic Swap","ammKey":"pool"}},
+          {"hopSlippageBps":10000},
+          {"bps":10000},
+          {"hopSlippageBps":0}
+        ]""");
+    final var steps = build.routePlan();
+    assertEquals(OptionalInt.of(80), steps.getFirst().hopSlippageBps());
+    assertEquals(BigDecimal.valueOf(10000), steps.getFirst().bps());
+    assertFalse(steps.getFirst().dynamicSwap());
+    assertEquals(List.of(), steps.getFirst().candidateSwaps());
+    assertEquals(OptionalInt.of(10000), steps.get(1).hopSlippageBps());
+    assertEquals(List.of(), steps.get(1).candidateSwaps());
+    assertEquals(OptionalInt.empty(), steps.get(2).hopSlippageBps());
+    assertEquals(OptionalInt.of(0), steps.getLast().hopSlippageBps());
+    assertThrows(ArithmeticException.class, () -> parseWithSwap("\"routePlan\":[{\"hopSlippageBps\":0.5}]"));
+  }
+
+  @Test
+  void ordersKeepCandidateQuotesEvenWithUnknownFieldsAndUnsignedAmounts() {
+    final var order = JupiterSwapOrder.parse(JsonIterator.parse("""
+        {"routePlan":[{"candidateSwaps":[{"outAmount":"18446744073709551615","extra":{"x":[1,2]},
+           "label":"A","bps":12.5,"ammKey":"key"}],
+           "swapInfo":{"ammKey":"DynamicSwap11111111111111111111111111111112"},"bps":12.5}]}
+        """));
+    final var step = order.routePlan().getFirst();
+    assertTrue(step.dynamicSwap());
+    assertEquals(OptionalInt.empty(), step.hopSlippageBps());
+    assertEquals(List.of(new JupiterSwapCandidate("key", "A", -1L, new BigDecimal("12.5"))), step.candidateSwaps());
+    assertThrows(NumberFormatException.class, () -> parseWithSwap("""
+        "routePlan":[{"candidateSwaps":[{"outAmount":"18446744073709551616"}]}]""")
+    );
+  }
+
+  @Test
+  void routeStepsCopyCandidateListsAndPreserveTheOriginalConstructor() {
+    final var candidates = new ArrayList<>(List.of(new JupiterSwapCandidate("key", "label", 42L, BigDecimal.TEN)));
+    final var step = new JupiterSwapRouteStep("amm", "dex", WSOL_KEY, USDC_KEY, 12L, 34L,
+        BigDecimal.ONE, BigDecimal.TEN, BigDecimal.ZERO, null, candidates
+    );
+    candidates.clear();
+    assertEquals(1, step.candidateSwaps().size());
+    assertEquals(OptionalInt.empty(), step.hopSlippageBps());
+    final var original = new JupiterSwapRouteStep("amm", "dex", WSOL_KEY, USDC_KEY, 12L, 34L,
+        BigDecimal.ONE, BigDecimal.TEN, BigDecimal.ZERO
+    );
+    assertEquals(new JupiterSwapRouteStep("amm", "dex", WSOL_KEY, USDC_KEY, 12L, 34L,
+            BigDecimal.ONE, BigDecimal.TEN, BigDecimal.ZERO, OptionalInt.empty(), List.of()
+        ), original
+    );
   }
 
   @Test
@@ -178,13 +225,14 @@ final class JupiterSwapBuildTests {
     final var createAta = build.setupInstructions().getFirst();
     assertEquals(ATA_PROGRAM_KEY, createAta.programId().publicKey());
     assertEquals(List.of(
-        createWritableSigner(TAKER_KEY),
-        createWrite(WSOL_ATA_KEY),
-        createRead(TAKER_KEY),
-        createRead(WSOL_KEY),
-        createRead(SYSTEM_KEY),
-        createRead(TOKEN_PROGRAM_KEY)
-    ), createAta.accounts());
+            createWritableSigner(TAKER_KEY),
+            createWrite(WSOL_ATA_KEY),
+            createRead(TAKER_KEY),
+            createRead(WSOL_KEY),
+            createRead(SYSTEM_KEY),
+            createRead(TOKEN_PROGRAM_KEY)
+        ), createAta.accounts()
+    );
     assertArrayEquals(new byte[]{1}, createAta.copyData());
     final var syncNative = build.setupInstructions().getLast();
     assertEquals(TOKEN_PROGRAM_KEY, syncNative.programId().publicKey());
@@ -194,32 +242,35 @@ final class JupiterSwapBuildTests {
     final var swap = build.swapInstruction();
     assertEquals(JUP_KEY, swap.programId().publicKey());
     assertEquals(List.of(
-        createRead(TOKEN_PROGRAM_KEY),
-        createReadOnlySigner(TAKER_KEY),
-        createWrite(WSOL_ATA_KEY),
-        createWrite(USDC_ATA_KEY),
-        createRead(JUP_KEY),
-        createRead(USDC_KEY),
-        createRead(EVENT_AUTHORITY_KEY),
-        createRead(JUP_KEY),
-        createWrite(AMM_A_KEY),
-        createWrite(VAULT_A_KEY),
-        createWrite(VAULT_B_KEY)
-    ), swap.accounts());
+            createRead(TOKEN_PROGRAM_KEY),
+            createReadOnlySigner(TAKER_KEY),
+            createWrite(WSOL_ATA_KEY),
+            createWrite(USDC_ATA_KEY),
+            createRead(JUP_KEY),
+            createRead(USDC_KEY),
+            createRead(EVENT_AUTHORITY_KEY),
+            createRead(JUP_KEY),
+            createWrite(AMM_A_KEY),
+            createWrite(VAULT_A_KEY),
+            createWrite(VAULT_B_KEY)
+        ), swap.accounts()
+    );
     assertArrayEquals(new byte[]{
-        (byte) 187, 100, (byte) 250, (byte) 204, 49, (byte) 196, (byte) 175, 20,
-        0, (byte) 225, (byte) 245, 5, 0, 0, 0, 0,
-        126, 125, 125, 27, 0, 0, 0, 0,
-        50, 0, 0, 0, 0, 0, 0, 0, 0, 0
-    }, swap.copyData());
+            (byte) 187, 100, (byte) 250, (byte) 204, 49, (byte) 196, (byte) 175, 20,
+            0, (byte) 225, (byte) 245, 5, 0, 0, 0, 0,
+            126, 125, 125, 27, 0, 0, 0, 0,
+            50, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        }, swap.copyData()
+    );
 
     final var cleanup = build.cleanupInstruction();
     assertEquals(TOKEN_PROGRAM_KEY, cleanup.programId().publicKey());
     assertEquals(List.of(
-        createWrite(WSOL_ATA_KEY),
-        createWrite(TAKER_KEY),
-        createReadOnlySigner(TAKER_KEY)
-    ), cleanup.accounts());
+            createWrite(WSOL_ATA_KEY),
+            createWrite(TAKER_KEY),
+            createReadOnlySigner(TAKER_KEY)
+        ), cleanup.accounts()
+    );
     assertArrayEquals(new byte[]{9}, cleanup.copyData());
 
     assertEquals(List.of(), build.otherInstructions());
@@ -230,15 +281,17 @@ final class JupiterSwapBuildTests {
     assertArrayEquals(new byte[]{2, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0}, tip.copyData());
 
     assertEquals(Map.of(ALT_KEY, List.of(VAULT_A_KEY, VAULT_B_KEY, EVENT_AUTHORITY_KEY)),
-        build.addressesByLookupTableAddress());
+        build.addressesByLookupTableAddress()
+    );
     assertEquals(List.of(VAULT_A_KEY, VAULT_B_KEY, EVENT_AUTHORITY_KEY), build.addressesByLookupTableAddress().get(ALT_KEY));
 
     final var blockhash = build.blockhashWithMetadata();
     assertArrayEquals(new byte[]{
-        1, 8, 15, 22, 29, 36, 43, 50, 57, 64, 71, 78, 85, 92, 99, 106,
-        113, 120, 127, (byte) 134, (byte) 141, (byte) 148, (byte) 155, (byte) 162,
-        (byte) 169, (byte) 176, (byte) 183, (byte) 190, (byte) 197, (byte) 204, (byte) 211, (byte) 218
-    }, blockhash.blockhash());
+            1, 8, 15, 22, 29, 36, 43, 50, 57, 64, 71, 78, 85, 92, 99, 106,
+            113, 120, 127, (byte) 134, (byte) 141, (byte) 148, (byte) 155, (byte) 162,
+            (byte) 169, (byte) 176, (byte) 183, (byte) 190, (byte) 197, (byte) 204, (byte) 211, (byte) 218
+        }, blockhash.blockhash()
+    );
     assertEquals("52Y2w7NXvFk4zUsVGXaq3ai8xBVNV8FX7aME2Vpz2tH", Base58.encode(blockhash.blockhash()));
     assertEquals(279_000_150L, blockhash.lastValidBlockHeight());
     assertEquals(Instant.ofEpochSecond(1_759_480_000L, 123_456_789L), blockhash.fetchedAt());
@@ -277,7 +330,8 @@ final class JupiterSwapBuildTests {
     assertEquals(JUP_KEY, build.swapInstruction().programId().publicKey());
     assertEquals(List.of(createReadOnlySigner(TAKER_KEY)), build.swapInstruction().accounts());
     assertArrayEquals(new byte[]{(byte) 187, 100, (byte) 250, (byte) 204, 49, (byte) 196, (byte) 175, 20},
-        build.swapInstruction().copyData());
+        build.swapInstruction().copyData()
+    );
     assertNull(build.cleanupInstruction());
     assertEquals(List.of(), build.otherInstructions());
     assertNull(build.tipInstruction());
@@ -493,7 +547,8 @@ final class JupiterSwapBuildTests {
     assertEquals("52Y2w7NXvFk4zUsVGXaq3ai8xBVNV8FX7aME2Vpz2tH", Base58.encode(blockhash.blockhash()));
     assertEquals(279_000_150L, blockhash.lastValidBlockHeight());
     assertEquals(List.of(CB_KEY, ATA_PROGRAM_KEY, TOKEN_PROGRAM_KEY, JUP_KEY, TOKEN_PROGRAM_KEY, SYSTEM_KEY),
-        build.instructions().stream().map(ix -> ix.programId().publicKey()).toList());
+        build.instructions().stream().map(ix -> ix.programId().publicKey()).toList()
+    );
     assertEquals(100_000_000L, build.readSwapInstructionData().inAmount());
 
     // past either end of the range, out to the last long on each side, and a nanosecond carry that
@@ -504,7 +559,8 @@ final class JupiterSwapBuildTests {
         "{\"secs_since_epoch\": 9223372036854775807}",
         "{\"secs_since_epoch\": -9223372036854775808}",
         "{\"secs_since_epoch\": 9223372036854775807, \"nanos_since_epoch\": 1000000000}",
-        "{\"secs_since_epoch\": -9223372036854775808, \"nanos_since_epoch\": -1}")) {
+        "{\"secs_since_epoch\": -9223372036854775808, \"nanos_since_epoch\": -1}"
+    )) {
       final var outside = parseWithSwap(
           "\"blockhashWithMetadata\": {\"fetchedAt\": " + fetchedAt + ", \"lastValidBlockHeight\": 9}"
       ).blockhashWithMetadata();
@@ -530,9 +586,11 @@ final class JupiterSwapBuildTests {
         "{\"secs_since_epoch\": \"18446744073709551615\"}",
         "{\"secs_since_epoch\": -9223372036854775809}",
         "{\"secs_since_epoch\": 1759480000, \"nanos_since_epoch\": 9223372036854775808}",
-        "{\"secs_since_epoch\": 1.5}")) {
+        "{\"secs_since_epoch\": 1.5}"
+    )) {
       assertThrows(ArithmeticException.class,
-          () -> parseWithSwap("\"blockhashWithMetadata\": {\"fetchedAt\": " + fetchedAt + "}"), fetchedAt);
+          () -> parseWithSwap("\"blockhashWithMetadata\": {\"fetchedAt\": " + fetchedAt + "}"), fetchedAt
+      );
     }
 
     // the last long in nanos_since_epoch still reads, carried into the seconds
@@ -547,7 +605,8 @@ final class JupiterSwapBuildTests {
     for (final var json : List.of(
         "{\"inAmount\": \"1\"}",
         "{\"inAmount\": \"1\", \"swapInstruction\": null}",
-        "{\"inAmount\": \"1\", \"swapInstruction\": \"x\"}")) {
+        "{\"inAmount\": \"1\", \"swapInstruction\": \"x\"}"
+    )) {
       final var e = assertThrows(NullPointerException.class, () -> parse(json), json);
       assertEquals("/build response has no swapInstruction", e.getMessage());
     }
@@ -661,17 +720,19 @@ final class JupiterSwapBuildTests {
     final var nullList = new LinkedHashMap<PublicKey, List<PublicKey>>();
     nullList.put(ALT_KEY, null);
     assertThrows(NullPointerException.class, () -> new JupiterSwapBuild(
-        null, null, 0, 0, 0, null, 0, null,
-        null, null, null, swapInstruction(), null, null, null, nullList, null, null, null
-    ));
+            null, null, 0, 0, 0, null, 0, null,
+            null, null, null, swapInstruction(), null, null, null, nullList, null, null, null
+        )
+    );
 
     // a null table address is rejected as Map.copyOf would, though a LinkedHashMap accepts it
     final var nullKey = new LinkedHashMap<PublicKey, List<PublicKey>>();
     nullKey.put(null, List.of());
     final var e = assertThrows(NullPointerException.class, () -> new JupiterSwapBuild(
-        null, null, 0, 0, 0, null, 0, null,
-        null, null, null, swapInstruction(), null, null, null, nullKey, null, null, null
-    ));
+            null, null, 0, 0, 0, null, 0, null,
+            null, null, null, swapInstruction(), null, null, null, nullKey, null, null, null
+        )
+    );
     assertEquals("lookup table address", e.getMessage());
   }
 

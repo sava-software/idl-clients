@@ -26,6 +26,9 @@ public interface JupiterTokenClient {
   /// The tokens tagged with `encodedTag`, which is sent as given, so URL-encode it.
   CompletableFuture<Map<PublicKey, JupiterTokenV2>> forTag(final String encodedTag);
 
+  /// The top tokens of a category over an interval, using Jupiter's default limit.
+  CompletableFuture<Map<PublicKey, JupiterTokenV2>> forCategory(final String category, final String interval);
+
   /// The top `limit` tokens of a category over an interval, such as `toptraded` over `24h`.
   ///
   /// @throws IllegalArgumentException if `category` or `interval` is not ASCII letters, digits, hyphens and

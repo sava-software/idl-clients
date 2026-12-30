@@ -14,6 +14,8 @@ import static software.sava.idl.clients.jupiter.swap.rest.response.JupiterSwapIn
 import static software.sava.idl.clients.jupiter.swap.rest.response.JupiterSwapInstructions.parseKeys;
 import static systems.comodal.jsoniter.JsonIterator.fieldEquals;
 
+/// @deprecated For Swap V2 instructions use [JupiterSwapBuild].
+@Deprecated
 public record JupiterSwapIx(Instruction swapInstruction, Collection<PublicKey> addressLookupTableAddresses) {
 
   public RouteV2Data readData() {
