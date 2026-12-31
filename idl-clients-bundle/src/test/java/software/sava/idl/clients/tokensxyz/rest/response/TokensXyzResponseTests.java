@@ -810,6 +810,14 @@ final class TokensXyzResponseTests {
     assertNull(asset.aggregate());
   }
 
+  /// No warning about a token is an answer; a response that leaves the member out gives none, and must not pass for one.
+  @Test
+  void missingAdvisoriesAreNotAnEmptyList() {
+    assertEquals(List.of(), parse(Asset::parse, "{\"advisories\":[]}").advisories());
+    assertNull(parse(Asset::parse, "{}").advisories());
+    assertNull(parse(Asset::parse, "{\"advisories\":null}").advisories());
+  }
+
   /// The API sends seconds in some timestamps and milliseconds in others, both under the name `asOf`.
   @Test
   void timestampsInSecondsAndInMilliseconds() {

@@ -17,7 +17,8 @@ import java.util.concurrent.CompletableFuture;
 /// back unchanged.
 ///
 /// tokens.xyz often has no value for a figure. An unknown number reads as [Double#NaN] or an empty optional, never as 0,
-/// an unknown string, time or object as null, and an absent list or map as an empty one.
+/// an unknown string, time or object as null, and an absent list or map as an empty one. The exception is
+/// [Asset#advisories()], null when absent, because an empty list there means that tokens.xyz has no warning.
 ///
 /// An answer other than 2xx, such as the 404 for an id or mint tokens.xyz does not know, fails the future with a
 /// [software.sava.rpc.json.http.response.HttpResponseException], which has the status and the body.

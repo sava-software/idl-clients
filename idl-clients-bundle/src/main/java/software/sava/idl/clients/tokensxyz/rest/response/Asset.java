@@ -13,7 +13,8 @@ import java.util.function.Supplier;
 ///
 /// @param symbols                 the canonical symbol, then those of the variants
 /// @param chains                  every chain with a variant, whatever chain was asked for; the keys of `chainStats`
-/// @param advisories              the most severe first; includes those of variants the assets list leaves out
+/// @param advisories              the most severe first; includes those of variants the assets list leaves out. Empty when
+///                                tokens.xyz has no warning, null when the response does not say
 /// @param primaryVariantStrategy  the one applied to this asset, which for an equity can differ from the one requested
 /// @param rank                    the position in the assets list, from 0; empty for a single asset
 /// @param variants                empty in the assets list unless requested
@@ -88,7 +89,7 @@ public record Asset(String assetId,
     private Map<String, ChainStats> chainStats = Map.of();
     private AssetAggregate aggregate;
     private ReferenceMarket referenceMarket;
-    private List<TokenAdvisory> advisories = List.of();
+    private List<TokenAdvisory> advisories;
     private String primaryVariantStrategy;
     private String primaryScope;
     private PrimaryVariantSelection primaryVariantSelection;
@@ -144,7 +145,7 @@ public record Asset(String assetId,
         case 11 -> chainStats = TokensXyzJson.readMap(ji, ChainStats::parse);
         case 12 -> aggregate = ji.readOrNull(AssetAggregate::parse);
         case 13 -> referenceMarket = ji.readOrNull(ReferenceMarket::parse);
-        case 14 -> advisories = ji.readList(TokenAdvisory::parse);
+        case 14 -> advisories = ji.notNull() ? ji.readList(TokenAdvisory::parse) : null;
         case 15 -> primaryVariantStrategy = ji.readString();
         case 16 -> primaryScope = ji.readString();
         case 17 -> primaryVariantSelection = ji.readOrNull(PrimaryVariantSelection::parse);
