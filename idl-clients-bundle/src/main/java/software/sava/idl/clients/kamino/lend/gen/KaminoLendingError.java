@@ -198,7 +198,8 @@ public sealed interface KaminoLendingError extends ProgramError permits
     KaminoLendingError.ObligationOrderRemainingValueTooSmall,
     KaminoLendingError.ObligationOrderCollateralMintMismatch,
     KaminoLendingError.ObligationOrderOpportunityTypeMismatch,
-    KaminoLendingError.ObligationHasActiveObligationOrders {
+    KaminoLendingError.ObligationHasActiveObligationOrders,
+    KaminoLendingError.ScopePricesNotCoherent {
 
   static KaminoLendingError getInstance(final int errorCode) {
     return switch (errorCode) {
@@ -397,6 +398,7 @@ public sealed interface KaminoLendingError extends ProgramError permits
       case 6192 -> ObligationOrderCollateralMintMismatch.INSTANCE;
       case 6193 -> ObligationOrderOpportunityTypeMismatch.INSTANCE;
       case 6194 -> ObligationHasActiveObligationOrders.INSTANCE;
+      case 6195 -> ScopePricesNotCoherent.INSTANCE;
       default -> null;
     };
   }
@@ -1545,7 +1547,7 @@ public sealed interface KaminoLendingError extends ProgramError permits
   record ObligationBorrowRolloverTargetReserveMismatch(int code, String msg) implements KaminoLendingError {
 
     public static final ObligationBorrowRolloverTargetReserveMismatch INSTANCE = new ObligationBorrowRolloverTargetReserveMismatch(
-        6163, "Obligation's owner did not allow to roll over into terms offered by the given reserve"
+        6163, "The given reserve does not match the owner's rollover terms or the source reserve"
     );
   }
 
@@ -1763,6 +1765,13 @@ public sealed interface KaminoLendingError extends ProgramError permits
 
     public static final ObligationHasActiveObligationOrders INSTANCE = new ObligationHasActiveObligationOrders(
         6194, "Obligation has active obligation orders"
+    );
+  }
+
+  record ScopePricesNotCoherent(int code, String msg) implements KaminoLendingError {
+
+    public static final ScopePricesNotCoherent INSTANCE = new ScopePricesNotCoherent(
+        6195, "Reserves of the obligation read a Scope entry at different prices"
     );
   }
 }

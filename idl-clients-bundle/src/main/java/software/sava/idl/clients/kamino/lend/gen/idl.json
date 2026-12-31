@@ -2,7 +2,7 @@
   "address": "KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD",
   "metadata": {
     "name": "kamino_lending",
-    "version": "1.29.0",
+    "version": "1.30.0",
     "spec": "0.1.0",
     "description": "Kamino lending Solana program"
   },
@@ -7351,7 +7351,7 @@
     {
       "code": 6163,
       "name": "ObligationBorrowRolloverTargetReserveMismatch",
-      "msg": "Obligation's owner did not allow to roll over into terms offered by the given reserve"
+      "msg": "The given reserve does not match the owner's rollover terms or the source reserve"
     },
     {
       "code": 6164,
@@ -7507,6 +7507,11 @@
       "code": 6194,
       "name": "ObligationHasActiveObligationOrders",
       "msg": "Obligation has active obligation orders"
+    },
+    {
+      "code": 6195,
+      "name": "ScopePricesNotCoherent",
+      "msg": "Reserves of the obligation read a Scope entry at different prices"
     }
   ],
   "types": [
@@ -9041,11 +9046,22 @@
             "type": "u64"
           },
           {
+            "name": "scope_prices",
+            "docs": [
+              "The Scope prices that [Self::market_value_sf] was computed from."
+            ],
+            "type": {
+              "defined": {
+                "name": "SavedScopePrices"
+              }
+            }
+          },
+          {
             "name": "padding",
             "type": {
               "array": [
                 "u64",
-                9
+                6
               ]
             }
           }
@@ -9166,11 +9182,22 @@
             "type": "u64"
           },
           {
+            "name": "scope_prices",
+            "docs": [
+              "The Scope prices that [Self::market_value_sf] was computed from."
+            ],
+            "type": {
+              "defined": {
+                "name": "SavedScopePrices"
+              }
+            }
+          },
+          {
             "name": "padding2",
             "type": {
               "array": [
                 "u64",
-                4
+                1
               ]
             }
           }
@@ -10385,11 +10412,27 @@
             "type": "u64"
           },
           {
+            "name": "scope_chain_prices",
+            "docs": [
+              "Prices of the `price_chain` entries that current [Self::market_price_sf] was computed from."
+            ],
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "ScopeEntryPrice"
+                  }
+                },
+                4
+              ]
+            }
+          },
+          {
             "name": "padding2",
             "type": {
               "array": [
                 "u64",
-                50
+                42
               ]
             }
           },
@@ -10425,6 +10468,43 @@
           },
           {
             "name": "Hidden"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SavedScopePrices",
+      "docs": [
+        "A compact copy of the [ScopeReading]s of a position's reserve, which lets an operation compare",
+        "prices without loading that reserve."
+      ],
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feed_and_indexes",
+            "docs": [
+              "From the lowest bit: the first 24 bits of the feed's address (a collision can only reject),",
+              "then 10 bits for the index of each entry."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "prices",
+            "docs": [
+              "A rounded code of each entry's price, 0 if unused. Only for equality checks: it does not",
+              "decode to a price as a plain exponent and value."
+            ],
+            "type": {
+              "array": [
+                "u32",
+                4
+              ]
+            }
           }
         ]
       }
@@ -10468,6 +10548,29 @@
                 4
               ]
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ScopeEntryPrice",
+      "docs": [
+        "A price of a Scope entry, in its original format."
+      ],
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "value",
+            "type": "u64"
+          },
+          {
+            "name": "exp",
+            "type": "u64"
           }
         ]
       }

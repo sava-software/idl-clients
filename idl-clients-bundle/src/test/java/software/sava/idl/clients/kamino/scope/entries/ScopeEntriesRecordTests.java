@@ -304,7 +304,7 @@ final class ScopeEntriesRecordTests {
   /// accepts null/zero for everything else.
   private static Reserve reserve(final PublicKey mint, final ScopeConfiguration scopeConfiguration) {
     final var liquidity = new ReserveLiquidity(
-        mint, null, null, 0, null, null, 0, 0, 0, 0, null, null, null, null, null, null, 0, null, null);
+        mint, null, null, 0, null, null, 0, 0, 0, 0, null, null, null, null, null, null, 0, null, null, null);
     final var tokenInfo = new TokenInfo(
         null, null, 0, 0, 0, scopeConfiguration, null, 0, null, null);
     final var config = new ReserveConfig(

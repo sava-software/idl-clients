@@ -22,21 +22,24 @@ import static software.sava.core.encoding.ByteUtil.putInt64LE;
 ///                                                            (only meaningful if this obligation is part of an elevation group, otherwise 0)
 ///                                                            This is only indicative of the debt computed on the last refresh obligation.
 ///                                                            If the obligation have multiple collateral this value is the same for all of them.
+/// @param scopePrices The Scope prices that Self::market_value_sf was computed from.
 /// @param padding: u64[]
 public record ObligationCollateral(PublicKey depositReserve,
                                    long depositedAmount,
                                    BigInteger marketValueSf,
                                    long borrowedAmountAgainstThisCollateralInElevationGroup,
+                                   SavedScopePrices scopePrices,
                                    long[] padding) implements SerDe {
 
   public static final int BYTES = 136;
-  public static final int PADDING_LEN = 9;
+  public static final int PADDING_LEN = 6;
 
   public static final int DEPOSIT_RESERVE_OFFSET = 0;
   public static final int DEPOSITED_AMOUNT_OFFSET = 32;
   public static final int MARKET_VALUE_SF_OFFSET = 40;
   public static final int BORROWED_AMOUNT_AGAINST_THIS_COLLATERAL_IN_ELEVATION_GROUP_OFFSET = 56;
-  public static final int PADDING_OFFSET = 64;
+  public static final int SCOPE_PRICES_OFFSET = 64;
+  public static final int PADDING_OFFSET = 88;
 
   public static ObligationCollateral read(final byte[] _data, final int _offset) {
     if (_data == null || _data.length == 0) {
@@ -51,12 +54,15 @@ public record ObligationCollateral(PublicKey depositReserve,
     i += 16;
     final var borrowedAmountAgainstThisCollateralInElevationGroup = getInt64LE(_data, i);
     i += 8;
-    final var padding = new long[9];
+    final var scopePrices = SavedScopePrices.read(_data, i);
+    i += 24;
+    final var padding = new long[6];
     SerDeUtil.readArray(padding, _data, i);
     return new ObligationCollateral(depositReserve,
                                     depositedAmount,
                                     marketValueSf,
                                     borrowedAmountAgainstThisCollateralInElevationGroup,
+                                    scopePrices,
                                     padding);
   }
 
@@ -71,7 +77,8 @@ public record ObligationCollateral(PublicKey depositReserve,
     i += 16;
     putInt64LE(_data, i, borrowedAmountAgainstThisCollateralInElevationGroup);
     i += 8;
-    i += SerDeUtil.writeArrayChecked(padding, 9, _data, i);
+    i += scopePrices.write(_data, i);
+    i += SerDeUtil.writeArrayChecked(padding, 6, _data, i);
     return i - _offset;
   }
 

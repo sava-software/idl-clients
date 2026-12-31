@@ -42,6 +42,7 @@ import static software.sava.core.encoding.ByteUtil.putInt64LE;
 ///
 ///                                   Note on precision: we use a `u64` field, since the remaining space within this struct is
 ///                                   rather scarce, and we do not need sub-lamport precision for the liquidation throttling rate.
+/// @param scopePrices The Scope prices that Self::market_value_sf was computed from.
 /// @param padding2: u64[]
 public record ObligationLiquidity(PublicKey borrowReserve,
                                   BigFractionBytes cumulativeBorrowRateBsf,
@@ -52,10 +53,11 @@ public record ObligationLiquidity(PublicKey borrowReserve,
                                   long borrowedAmountOutsideElevationGroups,
                                   FixedTermBorrowRolloverConfig fixedTermBorrowRolloverConfig,
                                   long borrowedAmountAtExpiration,
+                                  SavedScopePrices scopePrices,
                                   long[] padding2) implements SerDe {
 
   public static final int BYTES = 200;
-  public static final int PADDING_2_LEN = 4;
+  public static final int PADDING_2_LEN = 1;
 
   public static final int BORROW_RESERVE_OFFSET = 0;
   public static final int CUMULATIVE_BORROW_RATE_BSF_OFFSET = 32;
@@ -66,7 +68,8 @@ public record ObligationLiquidity(PublicKey borrowReserve,
   public static final int BORROWED_AMOUNT_OUTSIDE_ELEVATION_GROUPS_OFFSET = 136;
   public static final int FIXED_TERM_BORROW_ROLLOVER_CONFIG_OFFSET = 144;
   public static final int BORROWED_AMOUNT_AT_EXPIRATION_OFFSET = 160;
-  public static final int PADDING_2_OFFSET = 168;
+  public static final int SCOPE_PRICES_OFFSET = 168;
+  public static final int PADDING_2_OFFSET = 192;
 
   public static ObligationLiquidity read(final byte[] _data, final int _offset) {
     if (_data == null || _data.length == 0) {
@@ -91,7 +94,9 @@ public record ObligationLiquidity(PublicKey borrowReserve,
     i += 16;
     final var borrowedAmountAtExpiration = getInt64LE(_data, i);
     i += 8;
-    final var padding2 = new long[4];
+    final var scopePrices = SavedScopePrices.read(_data, i);
+    i += 24;
+    final var padding2 = new long[1];
     SerDeUtil.readArray(padding2, _data, i);
     return new ObligationLiquidity(borrowReserve,
                                    cumulativeBorrowRateBsf,
@@ -102,6 +107,7 @@ public record ObligationLiquidity(PublicKey borrowReserve,
                                    borrowedAmountOutsideElevationGroups,
                                    fixedTermBorrowRolloverConfig,
                                    borrowedAmountAtExpiration,
+                                   scopePrices,
                                    padding2);
   }
 
@@ -124,7 +130,8 @@ public record ObligationLiquidity(PublicKey borrowReserve,
     i += fixedTermBorrowRolloverConfig.write(_data, i);
     putInt64LE(_data, i, borrowedAmountAtExpiration);
     i += 8;
-    i += SerDeUtil.writeArrayChecked(padding2, 4, _data, i);
+    i += scopePrices.write(_data, i);
+    i += SerDeUtil.writeArrayChecked(padding2, 1, _data, i);
     return i - _offset;
   }
 

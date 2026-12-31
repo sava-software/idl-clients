@@ -151,7 +151,7 @@ final class KaminoVaultsClientWiringTests {
 
   private static Reserve reserve() {
     final var liquidity = new ReserveLiquidity(null, RESERVE_LIQUIDITY_SUPPLY, null, 0L, null,
-        null, 0L, 0L, 0L, 0L, null, null, null, null, null, null, 0L, null, null);
+        null, 0L, 0L, 0L, 0L, null, null, null, null, null, null, 0L, null, null, null);
     final var collateral = new ReserveCollateral(RESERVE_COLLATERAL_MINT, 0L, null, null, null);
     return new Reserve(RESERVE, null, 0L, null, LENDING_MARKET, null, null, liquidity, null,
         collateral, null, null, null, 0L, null, null, null);

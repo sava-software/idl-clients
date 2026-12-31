@@ -2,7 +2,7 @@
   "address": "SLendK7ySfcEzyaFqy93gDnD3RtrpXJcnRwb6zFHJSh",
   "metadata": {
     "name": "kamino_lending",
-    "version": "1.25.0",
+    "version": "1.29.0",
     "spec": "0.1.0",
     "description": "Kamino lending Solana program"
   },
@@ -1600,37 +1600,25 @@
         "opt-in \"surplus\" (i.e. executor offering the obligation owner \"a better deal than oracle\";",
         "see the section below).",
         "",
-        "There are a few obligation order types, grouped into 2 high-level flavors:",
-        "- For a deleverage flavor, the executor:",
-        "- repays `<= max_given_liquidity_amount` debt liquidity for the obligation (of which a",
-        "part may be used for early-repay penalty),",
+        "For a deleverage order, the executor:",
+        "- repays `<= max_given_liquidity_amount` debt liquidity for the obligation (of which a part",
+        "may be used for early-repay penalty),",
         "- and receives `>= min_received_liquidity_amount` collateral liquidity (from ctokens",
-        "withdrawn from the obligation and redeemed from the reserve);",
-        "- For a lever-up flavor, the executor:",
-        "- deposits `<= max_given_liquidity_amount` collateral liquidity into the reserve (and puts",
-        "the obtained ctokens into the obligation),",
-        "- and receives `>= min_received_liquidity_amount` newly-borrowed debt liquidity from the",
-        "obligation (after the origination fee is covered).",
+        "withdrawn from the obligation and redeemed from the reserve).",
         "",
         "# Surplus",
         "",
         "Executions are \"collateral-tight\": the executor's *collateral-side* input is transacted as",
         "closely as the ctoken granularity allows, rounded so that its stated bound holds - and its",
         "slack against the oracle+bonus price stays in the obligation as the executor's opt-in",
-        "surplus (i.e. \"a better deal than oracle\" for the obligation owner). Concretely:",
-        "- For *deleveraging*, a non-zero `min_received_liquidity_amount` is the collateral the",
-        "executor takes, rounded *up* to a whole ctoken; anything below the oracle+bonus payout is",
-        "the surplus (under-withdrawn collateral). The special value of `0` denotes \"the entire",
-        "oracle+bonus payout\" (no surplus).",
-        "- For *leveraging up*, the `max_given_liquidity_amount` is rounded *down* to a whole ctoken",
-        "and then deposited *entirely*; anything above what the (order-capped, bonus-priced) borrow",
-        "requires is the surplus (over-deposited collateral). The special value of `u64::MAX`",
-        "denotes \"give exactly what the order requires\" (no surplus).",
+        "surplus (i.e. \"a better deal than oracle\" for the obligation owner). Concretely: a non-zero",
+        "`min_received_liquidity_amount` is the collateral the executor takes, rounded *up* to a",
+        "whole ctoken; anything below the oracle+bonus payout is the surplus (under-withdrawn",
+        "collateral). The special value of `0` denotes \"the entire oracle+bonus payout\" (no surplus).",
         "",
-        "The *debt-side* inputs remain pure protective bounds: the deleverage repay is capped by",
-        "`max_given_liquidity_amount` (`u64::MAX` = no cap), and the lever-up borrow is floored by a",
-        "non-zero `min_received_liquidity_amount` (`0` = no floor). Exceeding either bound fails the",
-        "transaction - it is a classic slippage protection.",
+        "The *debt-side* input remains a pure protective bound: the deleverage repay is capped by",
+        "`max_given_liquidity_amount` (`u64::MAX` = no cap). Exceeding it fails the transaction - it",
+        "is a classic slippage protection.",
         "",
         "The `expected_opportunity_type` argument is only needed to avoid execution of a different",
         "action than intended (during a race with the obligation owner editing the order)."
@@ -7363,7 +7351,7 @@
     {
       "code": 6163,
       "name": "ObligationBorrowRolloverTargetReserveMismatch",
-      "msg": "Obligation's owner did not allow to roll over into terms offered by the given reserve"
+      "msg": "The given reserve does not match the owner's rollover terms or the source reserve"
     },
     {
       "code": 6164,
@@ -7519,6 +7507,11 @@
       "code": 6194,
       "name": "ObligationHasActiveObligationOrders",
       "msg": "Obligation has active obligation orders"
+    },
+    {
+      "code": 6195,
+      "name": "ScopePricesNotCoherent",
+      "msg": "Reserves of the obligation read a Scope entry at different prices"
     }
   ],
   "types": [
@@ -7934,7 +7927,8 @@
       ],
       "serialization": "bytemuck",
       "repr": {
-        "kind": "c"
+        "kind": "c",
+        "packed": true
       },
       "type": {
         "kind": "struct",
@@ -7945,11 +7939,7 @@
               "The scale currently applied to the [ReserveConfig::unadapted_borrow_rate_curve] to obtain",
               "the effective one, stored as [Fraction] bits."
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "last_updated_at_timestamp",
@@ -8310,7 +8300,8 @@
       "name": "LendingMarket",
       "serialization": "bytemuck",
       "repr": {
-        "kind": "c"
+        "kind": "c",
+        "packed": true
       },
       "type": {
         "kind": "struct",
@@ -8490,11 +8481,7 @@
             "docs": [
               "Min net value accepted to be found in a position after any lending action in an obligation (scaled by quote currency decimals)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "min_value_skip_liquidation_ltv_checks",
@@ -8805,7 +8792,8 @@
       ],
       "serialization": "bytemuck",
       "repr": {
-        "kind": "c"
+        "kind": "c",
+        "packed": true
       },
       "type": {
         "kind": "struct",
@@ -8870,11 +8858,7 @@
             "docs": [
               "Market value of deposits (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "borrows",
@@ -8897,44 +8881,28 @@
             "docs": [
               "Risk adjusted market value of borrows/debt (sum of price * borrowed_amount * borrow_factor) (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "borrowed_assets_market_value_sf",
             "docs": [
               "Market value of borrows - used for max_liquidatable_borrowed_amount (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "allowed_borrow_value_sf",
             "docs": [
               "The maximum borrow value at the weighted average loan to value ratio (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "unhealthy_borrow_value_sf",
             "docs": [
               "The dangerous borrow value at the weighted average liquidation threshold (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "padding_deprecated_asset_tiers",
@@ -9114,7 +9082,8 @@
       ],
       "serialization": "bytemuck",
       "repr": {
-        "kind": "c"
+        "kind": "c",
+        "packed": true
       },
       "type": {
         "kind": "struct",
@@ -9138,11 +9107,7 @@
             "docs": [
               "Collateral market value in quote currency (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "borrowed_amount_against_this_collateral_in_elevation_group",
@@ -9155,11 +9120,22 @@
             "type": "u64"
           },
           {
+            "name": "scope_prices",
+            "docs": [
+              "The Scope prices that [Self::market_value_sf] was computed from."
+            ],
+            "type": {
+              "defined": {
+                "name": "SavedScopePrices"
+              }
+            }
+          },
+          {
             "name": "padding",
             "type": {
               "array": [
                 "u64",
-                9
+                6
               ]
             }
           }
@@ -9173,7 +9149,8 @@
       ],
       "serialization": "bytemuck",
       "repr": {
-        "kind": "c"
+        "kind": "c",
+        "packed": true
       },
       "type": {
         "kind": "struct",
@@ -9216,33 +9193,21 @@
             "docs": [
               "Amount of liquidity borrowed plus interest (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "market_value_sf",
             "docs": [
               "Liquidity market value in quote currency (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "borrow_factor_adjusted_market_value_sf",
             "docs": [
               "Risk adjusted liquidity market value in quote currency - DEBUG ONLY - use market_value instead"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "borrowed_amount_outside_elevation_groups",
@@ -9280,11 +9245,22 @@
             "type": "u64"
           },
           {
+            "name": "scope_prices",
+            "docs": [
+              "The Scope prices that [Self::market_value_sf] was computed from."
+            ],
+            "type": {
+              "defined": {
+                "name": "SavedScopePrices"
+              }
+            }
+          },
+          {
             "name": "padding2",
             "type": {
               "array": [
                 "u64",
-                4
+                1
               ]
             }
           }
@@ -9299,7 +9275,8 @@
       ],
       "serialization": "bytemuck",
       "repr": {
-        "kind": "c"
+        "kind": "c",
+        "packed": true
       },
       "type": {
         "kind": "struct",
@@ -9319,11 +9296,7 @@
               "means that the order is active only when the BTC-SOL price is greater than `491.3` (i.e.",
               "> 491.3 SOL per BTC)."
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "opportunity_parameter_sf",
@@ -9336,16 +9309,9 @@
               "Assuming the obligation uses BTC collateral for SOL debt, then a value of `1_234_000_000`",
               "here means that an executor may repay up to 1234000000 lamports (i.e. 1.234 SOL) on this",
               "obligation.",
-              "Note: the special value of [Fraction::MAX] is *not* allowed in this case.",
-              "- when `opportunity_type == 2 (DeleverageToTargetLtv)`:",
-              "A value of `0.62` here means that an executor may repay just enough debt to bring the",
-              "obligation's LTV down to 62%. A value of `0.0` naturally \"repays all debt\"."
+              "Note: the special value of [Fraction::MAX] is *not* allowed in this case."
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "min_execution_bonus_bps",
@@ -9420,8 +9386,7 @@
             "docs": [
               "A maximum borrow rate of a *debt* reserve that can be used for this order's execution.",
               "",
-              "If zeroed, then it means the order does not involve borrowing (i.e. it is deleveraging).",
-              "A lever-up order must configure it to a non-zero value - the same as e.g. [BorrowOrder]s."
+              "If zeroed, then it means the order does not involve borrowing (i.e. it is deleveraging)."
             ],
             "type": "u32"
           },
@@ -9435,7 +9400,7 @@
               "If zeroed, then only open-term reserves may be used.",
               "",
               "Note: only effective when [Self::max_borrow_rate_bps] is non-zero, i.e. when the order",
-              "involves borrowing (e.g. [OpportunityType::LeverUpDebtAmount]).",
+              "involves borrowing.",
               "",
               "Storage note: this field is `u32` (allowing for ~136 years), despite the other instances of",
               "the same being `u64` (e.g. in borrow orders and auto-rollover) - the only reason here is",
@@ -9473,23 +9438,12 @@
             ],
             "type": {
               "array": [
-                {
-                  "defined": {
-                    "name": "PodU128"
-                  }
-                },
+                "u128",
                 1
               ]
             }
           }
         ]
-      }
-    },
-    {
-      "name": "PodU128",
-      "type": {
-        "kind": "type",
-        "alias": "u128"
       }
     },
     {
@@ -9580,7 +9534,8 @@
       ],
       "serialization": "bytemuck",
       "repr": {
-        "kind": "c"
+        "kind": "c",
+        "packed": true
       },
       "type": {
         "kind": "struct",
@@ -9604,22 +9559,14 @@
             "docs": [
               "Amount that has been accumulated and not claimed yet -> available to claim (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "amount_cumulative_sf",
             "docs": [
               "Amount that has been accumulated in total -> both already claimed and unclaimed (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "bump",
@@ -9800,7 +9747,8 @@
       ],
       "serialization": "bytemuck",
       "repr": {
-        "kind": "c"
+        "kind": "c",
+        "packed": true
       },
       "type": {
         "kind": "struct",
@@ -9830,11 +9778,7 @@
             "name": "padding1",
             "type": {
               "array": [
-                {
-                  "defined": {
-                    "name": "PodU128"
-                  }
-                },
+                "u128",
                 32
               ]
             }
@@ -9843,11 +9787,7 @@
             "name": "padding2",
             "type": {
               "array": [
-                {
-                  "defined": {
-                    "name": "PodU128"
-                  }
-                },
+                "u128",
                 32
               ]
             }
@@ -10380,7 +10320,8 @@
       ],
       "serialization": "bytemuck",
       "repr": {
-        "kind": "c"
+        "kind": "c",
+        "packed": true
       },
       "type": {
         "kind": "struct",
@@ -10422,22 +10363,14 @@
             "docs": [
               "Reserve liquidity borrowed (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "market_price_sf",
             "docs": [
               "Reserve liquidity market price in quote currency (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "market_price_last_updated_ts",
@@ -10485,44 +10418,28 @@
             "docs": [
               "Reserve cumulative protocol fees (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "accumulated_referrer_fees_sf",
             "docs": [
               "Reserve cumulative referrer fees (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "pending_referrer_fees_sf",
             "docs": [
               "Reserve pending referrer fees, to be claimed in refresh_obligation by referrer or protocol (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "absolute_referral_rate_sf",
             "docs": [
               "Reserve referrer fee absolute rate calculated at each refresh_reserve operation (scaled fraction)"
             ],
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "token_program",
@@ -10546,11 +10463,27 @@
             "type": "u64"
           },
           {
+            "name": "scope_chain_prices",
+            "docs": [
+              "Prices of the `price_chain` entries that current [Self::market_price_sf] was computed from."
+            ],
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "ScopeEntryPrice"
+                  }
+                },
+                4
+              ]
+            }
+          },
+          {
             "name": "padding2",
             "type": {
               "array": [
                 "u64",
-                50
+                42
               ]
             }
           },
@@ -10558,11 +10491,7 @@
             "name": "padding3",
             "type": {
               "array": [
-                {
-                  "defined": {
-                    "name": "PodU128"
-                  }
-                },
+                "u128",
                 32
               ]
             }
@@ -10586,6 +10515,43 @@
           },
           {
             "name": "Hidden"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SavedScopePrices",
+      "docs": [
+        "A compact copy of the [ScopeReading]s of a position's reserve, which lets an operation compare",
+        "prices without loading that reserve."
+      ],
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feed_and_indexes",
+            "docs": [
+              "From the lowest bit: the first 24 bits of the feed's address (a collision can only reject),",
+              "then 10 bits for the index of each entry."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "prices",
+            "docs": [
+              "A rounded code of each entry's price, 0 if unused. Only for equality checks: it does not",
+              "decode to a price as a plain exponent and value."
+            ],
+            "type": {
+              "array": [
+                "u32",
+                4
+              ]
+            }
           }
         ]
       }
@@ -10629,6 +10595,29 @@
                 4
               ]
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ScopeEntryPrice",
+      "docs": [
+        "A price of a Scope entry, in its original format."
+      ],
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "value",
+            "type": "u64"
+          },
+          {
+            "name": "exp",
+            "type": "u64"
           }
         ]
       }
@@ -11290,7 +11279,8 @@
       "name": "UserState",
       "serialization": "bytemuck",
       "repr": {
-        "kind": "c"
+        "kind": "c",
+        "packed": true
       },
       "type": {
         "kind": "struct",
@@ -11324,11 +11314,7 @@
             "name": "rewards_tally_scaled",
             "type": {
               "array": [
-                {
-                  "defined": {
-                    "name": "PodU128"
-                  }
-                },
+                "u128",
                 10
               ]
             }
@@ -11353,19 +11339,11 @@
           },
           {
             "name": "active_stake_scaled",
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "pending_deposit_stake_scaled",
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "pending_deposit_stake_ts",
@@ -11373,11 +11351,7 @@
           },
           {
             "name": "pending_withdrawal_unstake_scaled",
-            "type": {
-              "defined": {
-                "name": "PodU128"
-              }
-            }
+            "type": "u128"
           },
           {
             "name": "pending_withdrawal_unstake_ts",

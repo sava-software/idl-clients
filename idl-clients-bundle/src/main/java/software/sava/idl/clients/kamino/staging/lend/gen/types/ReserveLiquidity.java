@@ -45,6 +45,7 @@ import static software.sava.core.encoding.ByteUtil.putInt64LE;
 ///                               interest rate basis) are moved from this counter into
 ///                               Self::total_available_amount, inflating the cToken exchange rate, capped by the
 ///                               market-level `reserve_rewards_max_apr_bps` cap.
+/// @param scopeChainPrices Prices of the `price_chain` entries that current Self::market_price_sf was computed from.
 /// @param padding2: u64[]
 public record ReserveLiquidity(PublicKey mintPubkey,
                                PublicKey supplyVault,
@@ -63,11 +64,13 @@ public record ReserveLiquidity(PublicKey mintPubkey,
                                BigInteger absoluteReferralRateSf,
                                PublicKey tokenProgram,
                                long rewardsAmountAvailable,
+                               ScopeEntryPrice[] scopeChainPrices,
                                long[] padding2,
                                BigInteger[] padding3) implements SerDe {
 
   public static final int BYTES = 1232;
-  public static final int PADDING_2_LEN = 50;
+  public static final int SCOPE_CHAIN_PRICES_LEN = 4;
+  public static final int PADDING_2_LEN = 42;
   public static final int PADDING_3_LEN = 32;
 
   public static final int MINT_PUBKEY_OFFSET = 0;
@@ -87,7 +90,8 @@ public record ReserveLiquidity(PublicKey mintPubkey,
   public static final int ABSOLUTE_REFERRAL_RATE_SF_OFFSET = 264;
   public static final int TOKEN_PROGRAM_OFFSET = 280;
   public static final int REWARDS_AMOUNT_AVAILABLE_OFFSET = 312;
-  public static final int PADDING_2_OFFSET = 320;
+  public static final int SCOPE_CHAIN_PRICES_OFFSET = 320;
+  public static final int PADDING_2_OFFSET = 384;
   public static final int PADDING_3_OFFSET = 720;
 
   public static ReserveLiquidity read(final byte[] _data, final int _offset) {
@@ -129,7 +133,9 @@ public record ReserveLiquidity(PublicKey mintPubkey,
     i += 32;
     final var rewardsAmountAvailable = getInt64LE(_data, i);
     i += 8;
-    final var padding2 = new long[50];
+    final var scopeChainPrices = new ScopeEntryPrice[4];
+    i += SerDeUtil.readArray(scopeChainPrices, ScopeEntryPrice::read, _data, i);
+    final var padding2 = new long[42];
     i += SerDeUtil.readArray(padding2, _data, i);
     final var padding3 = new BigInteger[32];
     SerDeUtil.readU128Array(padding3, _data, i);
@@ -150,6 +156,7 @@ public record ReserveLiquidity(PublicKey mintPubkey,
                                 absoluteReferralRateSf,
                                 tokenProgram,
                                 rewardsAmountAvailable,
+                                scopeChainPrices,
                                 padding2,
                                 padding3);
   }
@@ -190,7 +197,8 @@ public record ReserveLiquidity(PublicKey mintPubkey,
     i += 32;
     putInt64LE(_data, i, rewardsAmountAvailable);
     i += 8;
-    i += SerDeUtil.writeArrayChecked(padding2, 50, _data, i);
+    i += SerDeUtil.writeArrayChecked(scopeChainPrices, 4, _data, i);
+    i += SerDeUtil.writeArrayChecked(padding2, 42, _data, i);
     i += SerDeUtil.writeU128ArrayChecked(padding3, 32, _data, i);
     return i - _offset;
   }
