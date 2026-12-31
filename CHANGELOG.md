@@ -1,5 +1,21 @@
 # Changelog
 
+## [25.21.2](https://github.com/sava-software/idl-clients/compare/25.21.1...25.21.2) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **tokensxyz:** Asset.advisories() can be null. Check for null, which means unknown, before reading the list.
+
+### Features
+
+* **kamino:** follow the Kamino Lend 1.30.0 deploy ([08410ce](https://github.com/sava-software/idl-clients/commit/08410ce008e0bde4d41b762b97c5bdac1273b53c))
+
+
+### Bug Fixes
+
+* **tokensxyz:** tell missing advisories apart from none ([0355183](https://github.com/sava-software/idl-clients/commit/035518309ca424ab3203e9f27eb9e23086dc5ebc))
+
 ## [25.21.1](https://github.com/sava-software/idl-clients/compare/25.21.0...25.21.1) (2026-12-30)
 
 
