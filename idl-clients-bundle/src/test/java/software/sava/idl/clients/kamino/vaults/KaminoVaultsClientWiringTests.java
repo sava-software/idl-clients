@@ -69,7 +69,8 @@ final class KaminoVaultsClientWiringTests {
     assertEquals(
         expected.accounts().stream().map(AccountMeta::publicKey).toList(),
         actual.accounts().stream().map(AccountMeta::publicKey).toList(),
-        "account order");
+        "account order"
+    );
     for (int i = 0; i < expected.accounts().size(); i++) {
       assertEquals(expected.accounts().get(i).write(), actual.accounts().get(i).write(), "writable at slot " + i);
       assertEquals(expected.accounts().get(i).signer(), actual.accounts().get(i).signer(), "signer at slot " + i);
@@ -95,9 +96,11 @@ final class KaminoVaultsClientWiringTests {
   @Test
   void createClientReturnsThePublicInterface() throws NoSuchMethodException {
     assertEquals(KaminoVaultsClient.class, KaminoVaultsClient.class
-        .getMethod("createClient", SPLAccountClient.class, KaminoAccounts.class).getReturnType());
+        .getMethod("createClient", SPLAccountClient.class, KaminoAccounts.class).getReturnType()
+    );
     assertEquals(KaminoVaultsClient.class, KaminoVaultsClient.class
-        .getMethod("createClient", SPLAccountClient.class).getReturnType());
+        .getMethod("createClient", SPLAccountClient.class).getReturnType()
+    );
   }
 
   @Test
@@ -105,9 +108,12 @@ final class KaminoVaultsClientWiringTests {
     assertIx(
         KaminoVaultProgram.deposit(INVOKED, OWNER, VAULT_STATE, TOKEN_VAULT, TOKEN_MINT,
             BASE_AUTHORITY, SHARES_MINT, USER_TOKEN_ATA, USER_SHARES_ATA, K_LEND,
-            TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, EVENT_AUTHORITY, K_VAULTS, 1_000L),
+            TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, EVENT_AUTHORITY, K_VAULTS, 1_000L
+        ),
         CLIENT.deposit(VAULT_STATE, TOKEN_VAULT, TOKEN_MINT, BASE_AUTHORITY, SHARES_MINT,
-            USER_TOKEN_ATA, USER_SHARES_ATA, TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 1_000L));
+            USER_TOKEN_ATA, USER_SHARES_ATA, TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 1_000L
+        )
+    );
 
     // the composite withdraw carries the vault state, event authority and
     // program twice — once for the available leg, once for the invested leg
@@ -117,27 +123,36 @@ final class KaminoVaultsClientWiringTests {
             TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, K_LEND, EVENT_AUTHORITY, K_VAULTS,
             VAULT_STATE, RESERVE, CTOKEN_VAULT, LENDING_MARKET, LENDING_MARKET_AUTHORITY,
             RESERVE_LIQUIDITY_SUPPLY, RESERVE_COLLATERAL_MINT, RESERVE_COLLATERAL_TOKEN_PROGRAM,
-            SOLANA_ACCOUNTS.instructionsSysVar(), EVENT_AUTHORITY, K_VAULTS, 500L),
+            SOLANA_ACCOUNTS.instructionsSysVar(), EVENT_AUTHORITY, K_VAULTS, 500L
+        ),
         CLIENT.withdraw(VAULT_STATE, TOKEN_VAULT, BASE_AUTHORITY, USER_TOKEN_ATA, TOKEN_MINT,
             USER_SHARES_ATA, SHARES_MINT, TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, RESERVE,
             CTOKEN_VAULT, LENDING_MARKET, LENDING_MARKET_AUTHORITY, RESERVE_LIQUIDITY_SUPPLY,
-            RESERVE_COLLATERAL_MINT, RESERVE_COLLATERAL_TOKEN_PROGRAM, 500L));
+            RESERVE_COLLATERAL_MINT, RESERVE_COLLATERAL_TOKEN_PROGRAM, 500L
+        )
+    );
 
     assertIx(
         KaminoVaultProgram.withdrawFromAvailable(INVOKED, OWNER, VAULT_STATE, GLOBAL_CONFIG,
             TOKEN_VAULT, BASE_AUTHORITY, USER_TOKEN_ATA, TOKEN_MINT, USER_SHARES_ATA, SHARES_MINT,
-            TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, K_LEND, EVENT_AUTHORITY, K_VAULTS, 500L),
+            TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, K_LEND, EVENT_AUTHORITY, K_VAULTS, 500L
+        ),
         CLIENT.withdrawFromAvailable(VAULT_STATE, TOKEN_VAULT, BASE_AUTHORITY, USER_TOKEN_ATA,
-            TOKEN_MINT, USER_SHARES_ATA, SHARES_MINT, TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 500L));
+            TOKEN_MINT, USER_SHARES_ATA, SHARES_MINT, TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 500L
+        )
+    );
 
     assertIx(
         KaminoVaultProgram.redeemInKind(INVOKED, OWNER, VAULT_STATE, GLOBAL_CONFIG,
             BASE_AUTHORITY, RESERVE, CTOKEN_VAULT, USER_CTOKEN_TA, RESERVE_COLLATERAL_MINT,
             USER_SHARES_ATA, SHARES_MINT, RESERVE_COLLATERAL_TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM,
-            K_LEND, EVENT_AUTHORITY, K_VAULTS, 500L),
+            K_LEND, EVENT_AUTHORITY, K_VAULTS, 500L
+        ),
         CLIENT.redeemInKind(VAULT_STATE, BASE_AUTHORITY, RESERVE, CTOKEN_VAULT, USER_CTOKEN_TA,
             RESERVE_COLLATERAL_MINT, USER_SHARES_ATA, SHARES_MINT,
-            RESERVE_COLLATERAL_TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 500L));
+            RESERVE_COLLATERAL_TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 500L
+        )
+    );
   }
 
   /// Only the fields the overloads read are populated; a generated record
@@ -146,15 +161,18 @@ final class KaminoVaultsClientWiringTests {
     return new VaultState(VAULT_STATE, null, null, BASE_AUTHORITY, 0L, TOKEN_MINT, 0L,
         TOKEN_VAULT, TOKEN_PROGRAM, SHARES_MINT, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L,
         null, null, null, null, 0L, 0L, 0L, 0L, 0L, null, null, null, null, null,
-        null, null, 0L, 0L, null, 0L, 0L, null, 0, 0, null, 0L, null, null, null);
+        null, null, 0L, 0L, null, 0L, 0L, null, 0, 0, null, 0L, null, null, null
+    );
   }
 
   private static Reserve reserve() {
     final var liquidity = new ReserveLiquidity(null, RESERVE_LIQUIDITY_SUPPLY, null, 0L, null,
-        null, 0L, 0L, 0L, 0L, null, null, null, null, null, null, 0L, null, null, null);
+        null, 0L, 0L, 0L, 0L, null, null, null, null, null, null, 0L, null, null, null
+    );
     final var collateral = new ReserveCollateral(RESERVE_COLLATERAL_MINT, 0L, null, null, null);
     return new Reserve(RESERVE, null, 0L, null, LENDING_MARKET, null, null, liquidity, null,
-        collateral, null, null, null, 0L, null, null, null);
+        collateral, null, null, null, 0L, null, null, null
+    );
   }
 
   @Test
@@ -162,20 +180,27 @@ final class KaminoVaultsClientWiringTests {
     final var state = vaultState();
     assertIx(
         CLIENT.deposit(VAULT_STATE, TOKEN_VAULT, TOKEN_MINT, BASE_AUTHORITY, SHARES_MINT,
-            USER_TOKEN_ATA, USER_SHARES_ATA, TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 1_000L),
-        CLIENT.deposit(state, USER_TOKEN_ATA, USER_SHARES_ATA, SHARES_TOKEN_PROGRAM, 1_000L));
+            USER_TOKEN_ATA, USER_SHARES_ATA, TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 1_000L
+        ),
+        CLIENT.deposit(state, USER_TOKEN_ATA, USER_SHARES_ATA, SHARES_TOKEN_PROGRAM, 1_000L)
+    );
     assertIx(
         CLIENT.withdrawFromAvailable(VAULT_STATE, TOKEN_VAULT, BASE_AUTHORITY, USER_TOKEN_ATA,
-            TOKEN_MINT, USER_SHARES_ATA, SHARES_MINT, TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 500L),
-        CLIENT.withdrawFromAvailable(state, USER_TOKEN_ATA, USER_SHARES_ATA, SHARES_TOKEN_PROGRAM, 500L));
+            TOKEN_MINT, USER_SHARES_ATA, SHARES_MINT, TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 500L
+        ),
+        CLIENT.withdrawFromAvailable(state, USER_TOKEN_ATA, USER_SHARES_ATA, SHARES_TOKEN_PROGRAM, 500L)
+    );
     assertIx(
         CLIENT.withdraw(VAULT_STATE, TOKEN_VAULT, BASE_AUTHORITY, USER_TOKEN_ATA, TOKEN_MINT,
             USER_SHARES_ATA, SHARES_MINT, TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, RESERVE,
             CTOKEN_VAULT, LENDING_MARKET, LENDING_MARKET_AUTHORITY, RESERVE_LIQUIDITY_SUPPLY,
-            RESERVE_COLLATERAL_MINT, RESERVE_COLLATERAL_TOKEN_PROGRAM, 500L),
+            RESERVE_COLLATERAL_MINT, RESERVE_COLLATERAL_TOKEN_PROGRAM, 500L
+        ),
         CLIENT.withdraw(state, USER_TOKEN_ATA, USER_SHARES_ATA, SHARES_TOKEN_PROGRAM, RESERVE,
             CTOKEN_VAULT, LENDING_MARKET, LENDING_MARKET_AUTHORITY, RESERVE_LIQUIDITY_SUPPLY,
-            RESERVE_COLLATERAL_MINT, RESERVE_COLLATERAL_TOKEN_PROGRAM, 500L));
+            RESERVE_COLLATERAL_MINT, RESERVE_COLLATERAL_TOKEN_PROGRAM, 500L
+        )
+    );
   }
 
   @Test
@@ -190,35 +215,47 @@ final class KaminoVaultsClientWiringTests {
     assertIx(
         CLIENT.withdraw(state, USER_TOKEN_ATA, USER_SHARES_ATA, SHARES_TOKEN_PROGRAM, RESERVE,
             cTokenVault, LENDING_MARKET, marketAuthority, RESERVE_LIQUIDITY_SUPPLY,
-            RESERVE_COLLATERAL_MINT, RESERVE_COLLATERAL_TOKEN_PROGRAM, 500L),
+            RESERVE_COLLATERAL_MINT, RESERVE_COLLATERAL_TOKEN_PROGRAM, 500L
+        ),
         CLIENT.withdraw(state, USER_TOKEN_ATA, USER_SHARES_ATA, SHARES_TOKEN_PROGRAM,
-            RESERVE_COLLATERAL_TOKEN_PROGRAM, fetched, 500L));
+            RESERVE_COLLATERAL_TOKEN_PROGRAM, fetched, 500L
+        )
+    );
 
     // the ATA overloads derive the user's token and shares accounts
     final var userTokenAta = SPL_CLIENT.findATA(TOKEN_PROGRAM, TOKEN_MINT).publicKey();
     final var userSharesAta = SPL_CLIENT.findATA(SHARES_TOKEN_PROGRAM, SHARES_MINT).publicKey();
     assertIx(
         CLIENT.deposit(state, userTokenAta, userSharesAta, SHARES_TOKEN_PROGRAM, 1_000L),
-        CLIENT.deposit(state, SHARES_TOKEN_PROGRAM, 1_000L));
+        CLIENT.deposit(state, SHARES_TOKEN_PROGRAM, 1_000L)
+    );
     assertIx(
         CLIENT.withdrawFromAvailable(state, userTokenAta, userSharesAta, SHARES_TOKEN_PROGRAM, 500L),
-        CLIENT.withdrawFromAvailable(state, SHARES_TOKEN_PROGRAM, 500L));
+        CLIENT.withdrawFromAvailable(state, SHARES_TOKEN_PROGRAM, 500L)
+    );
     assertIx(
         CLIENT.withdraw(state, userTokenAta, userSharesAta, SHARES_TOKEN_PROGRAM,
-            RESERVE_COLLATERAL_TOKEN_PROGRAM, fetched, 500L),
-        CLIENT.withdraw(state, SHARES_TOKEN_PROGRAM, RESERVE_COLLATERAL_TOKEN_PROGRAM, fetched, 500L));
+            RESERVE_COLLATERAL_TOKEN_PROGRAM, fetched, 500L
+        ),
+        CLIENT.withdraw(state, SHARES_TOKEN_PROGRAM, RESERVE_COLLATERAL_TOKEN_PROGRAM, fetched, 500L)
+    );
 
     // redeemInKind: explicit vs Reserve-derived, then the ATA short form
     assertIx(
         CLIENT.redeemInKind(VAULT_STATE, BASE_AUTHORITY, RESERVE, cTokenVault, USER_CTOKEN_TA,
             RESERVE_COLLATERAL_MINT, USER_SHARES_ATA, SHARES_MINT,
-            RESERVE_COLLATERAL_TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 500L),
+            RESERVE_COLLATERAL_TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 500L
+        ),
         CLIENT.redeemInKind(state, fetched, USER_CTOKEN_TA, USER_SHARES_ATA,
-            RESERVE_COLLATERAL_TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 500L));
+            RESERVE_COLLATERAL_TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 500L
+        )
+    );
     final var userCtokenTa = SPL_CLIENT.findATA(RESERVE_COLLATERAL_TOKEN_PROGRAM, RESERVE_COLLATERAL_MINT).publicKey();
     assertIx(
         CLIENT.redeemInKind(state, fetched, userCtokenTa, userSharesAta,
-            RESERVE_COLLATERAL_TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 500L),
-        CLIENT.redeemInKind(state, fetched, RESERVE_COLLATERAL_TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 500L));
+            RESERVE_COLLATERAL_TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 500L
+        ),
+        CLIENT.redeemInKind(state, fetched, RESERVE_COLLATERAL_TOKEN_PROGRAM, SHARES_TOKEN_PROGRAM, 500L)
+    );
   }
 }
